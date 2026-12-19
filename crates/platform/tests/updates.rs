@@ -1,7 +1,6 @@
 use chrono::TimeZone;
 use platform::BoxFut;
 use platform::updates::*;
-use sha2::{Digest, Sha256};
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 use wiremock::matchers::path;
@@ -26,7 +25,7 @@ fn phone_releases_are_skipped() {
         release("desktop-v0.3.0", &["Spotifry-0.3.0-x86_64.AppImage"], false),
         release("desktop-v0.2.0", &["Spotifry-0.2.0-x86_64.AppImage"], false),
     ]);
-    let r = newest_release(&json, System::Linux).unwrap();
+    let r = newest_release_for(&json, System::Linux, "x86_64").unwrap();
     assert_eq!(
         r,
         Release {
@@ -45,7 +44,7 @@ fn drafts_dont_count_and_no_appimage_is_nothing() {
         release("desktop-v0.4.0", &["Spotifry-0.4.0-x86_64.AppImage"], true),
         release("v0.14.0", &["a.apk"], false),
     ]);
-    assert_eq!(newest_release(&json, System::Linux), None);
+    assert_eq!(newest_release_for(&json, System::Linux, "x86_64"), None);
 }
 
 #[test]
@@ -57,7 +56,10 @@ fn each_system_looks_for_its_own_file() {
     ]);
     assert_eq!(newest_release(&json, System::Windows).unwrap().version, "0.7.0");
     assert_eq!(newest_release(&json, System::Mac).unwrap().version, "0.5.0");
-    assert_eq!(newest_release(&json, System::Linux).unwrap().version, "0.6.0");
+    assert_eq!(
+        newest_release_for(&json, System::Linux, "x86_64").unwrap().version,
+        "0.6.0"
+    );
 }
 
 #[test]
@@ -66,7 +68,10 @@ fn the_newest_wins_whatever_the_order() {
         release("d2", &["Spotifry-0.2.0-x86_64.AppImage"], false),
         release("d10", &["Spotifry-0.10.0-x86_64.AppImage"], false),
     ]);
-    assert_eq!(newest_release(&json, System::Linux).unwrap().version, "0.10.0");
+    assert_eq!(
+        newest_release_for(&json, System::Linux, "x86_64").unwrap().version,
+        "0.10.0"
+    );
 }
 
 #[test]
@@ -76,7 +81,7 @@ fn the_release_keeps_its_download_address_size_and_checksum() {
         r#"[{{"html_url":"page","draft":false,"prerelease":false,"assets":[{{"name":"Spotifry-0.8.0-x86_64.AppImage","browser_download_url":"https://github.com/x/f","size":42,"digest":"sha256:{sum}"}}]}}]"#
     );
     assert_eq!(
-        newest_release(&json, System::Linux),
+        newest_release_for(&json, System::Linux, "x86_64"),
         Some(Release {
             version: "0.8.0".into(),
             page: "page".into(),
@@ -86,7 +91,10 @@ fn the_release_keeps_its_download_address_size_and_checksum() {
         })
     );
     let short = json.replace(&"a".repeat(64), "abc");
-    assert_eq!(newest_release(&short, System::Linux).unwrap().sha256, None);
+    assert_eq!(
+        newest_release_for(&short, System::Linux, "x86_64").unwrap().sha256,
+        None
+    );
 }
 
 #[test]
@@ -338,6 +346,7 @@ async fn served(bytes: &[u8]) -> (MockServer, String) {
 #[cfg(unix)]
 #[tokio::test]
 async fn install_downloads_checks_and_replaces_the_running_file() {
+    use sha2::{Digest, Sha256};
     use std::os::unix::fs::PermissionsExt;
     let bytes: Vec<u8> = (0..300_000).map(|i| (i % 251) as u8).collect();
     let sum: String = Sha256::digest(&bytes).iter().map(|b| format!("{b:02x}")).collect();
