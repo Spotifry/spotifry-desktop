@@ -4,6 +4,10 @@ use std::path::{Path, PathBuf};
 
 const JSON: &str = r#"{"url":"https://r.example/a?expire=1800000000","ext":"webm","acodec":"opus","abr":129.5,"asr":48000,"http_headers":{"User-Agent":"UA1"}}"#;
 
+// Linux refuses to run a script another test's fork still holds open for writing ("Text file busy"), so the
+// tests that write and run one take turns.
+static SPAWN: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
 fn name() -> &'static str {
     if cfg!(windows) { "yt-dlp.exe" } else { "yt-dlp" }
 }
@@ -47,6 +51,7 @@ fn finds_on_path_or_data_dir() {
 
 #[tokio::test]
 async fn reads_selected_format() {
+    let _turn = SPAWN.lock().await;
     let dir = tempfile::tempdir().unwrap();
     let bin = fake(
         dir.path(),
@@ -67,6 +72,7 @@ async fn reads_selected_format() {
 
 #[tokio::test]
 async fn ytdlp_never_gets_a_bad_id() {
+    let _turn = SPAWN.lock().await;
     let dir = tempfile::tempdir().unwrap();
     let marker = dir.path().join("ran");
     let body = if cfg!(windows) {
@@ -82,6 +88,7 @@ async fn ytdlp_never_gets_a_bad_id() {
 
 #[tokio::test(start_paused = true)]
 async fn timeout_is_no_audio() {
+    let _turn = SPAWN.lock().await;
     let dir = tempfile::tempdir().unwrap();
     let bin = fake(
         dir.path(),

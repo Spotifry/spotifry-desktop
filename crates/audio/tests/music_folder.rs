@@ -68,6 +68,7 @@ async fn settled(f: &MusicFolder, n: usize) -> Vec<Song> {
 
 #[tokio::test]
 async fn reads_tags_names_and_hides_clips() {
+    const SEP: char = std::path::MAIN_SEPARATOR;
     let dir = make_songs();
     let cache = dir.join(".cache.json");
     let (hide_tx, hide) = watch::channel(true);
@@ -85,9 +86,15 @@ async fn reads_tags_names_and_hides_clips() {
     for s in &songs {
         assert!(s.id.0.starts_with("local:") && s.id.0.contains(dir.to_str().unwrap()));
     }
-    assert!(songs[1].thumbnail_url.as_ref().unwrap().ends_with("Album A/cover.jpg"));
+    assert!(
+        songs[1]
+            .thumbnail_url
+            .as_ref()
+            .unwrap()
+            .ends_with(&format!("Album A{SEP}cover.jpg"))
+    );
     let sore = songs[3].thumbnail_url.clone().unwrap();
-    assert!(sore.ends_with("Loose/sore.mp3"));
+    assert!(sore.ends_with(&format!("Loose{SEP}sore.mp3")));
     let jpeg = audio::music_folder::art(sore.trim_start_matches("file://")).unwrap();
     assert_eq!(image::load_from_memory(&jpeg).unwrap().width(), 320);
     assert!(audio::music_folder::art(dir.join("Album A/cover.jpg")).is_some());
