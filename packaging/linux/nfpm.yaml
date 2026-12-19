@@ -1,4 +1,4 @@
-# Run from the repo root: VERSION=<v> NFPM_ARCH=amd64|arm64 nfpm package --config packaging/linux/nfpm.yaml --packager deb|rpm --target dist/
+# The release workflow replaces NFPM_RUST_TARGET in a temporary copy before running nfpm.
 # The release binary must be at target/<x86_64|aarch64>-unknown-linux-gnu/release/spotifry (amd64 / arm64).
 name: spotifry
 arch: ${NFPM_ARCH}

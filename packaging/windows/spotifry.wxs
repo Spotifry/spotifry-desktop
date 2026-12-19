@@ -22,12 +22,12 @@
     <StandardDirectory Id="DesktopFolder" />
 
     <ComponentGroup Id="AppFiles" Directory="INSTALLFOLDER">
-      <Component Id="MainExe">
+      <Component Id="MainExe" Guid="01BDE279-C802-5763-A46C-D05A01FA42AE">
         <File Id="SpotifryExe" Source="$(Exe)" />
         <RegistryValue Root="HKCU" Key="Software\Spotifry" Name="Installed" Type="integer" Value="1" KeyPath="yes" />
         <RemoveFolder Id="RemoveInstallDir" On="uninstall" />
       </Component>
-      <Component Id="LicenseFile">
+      <Component Id="LicenseFile" Guid="657520AC-C9D5-5DE8-899D-63C242AB232A">
         <File Id="LicenseTxt" Source="$(Root)\LICENSE" Name="LICENSE" />
         <RegistryValue Root="HKCU" Key="Software\Spotifry" Name="License" Type="integer" Value="1" KeyPath="yes" />
       </Component>
@@ -35,20 +35,20 @@
 
     <!-- Listed by hand (not <Files>): per-user components need an HKCU key path (ICE38). Add new notices here. -->
     <ComponentGroup Id="LicenseFiles" Directory="LicensesDir">
-      <Component Id="LicenseNotices">
+      <Component Id="LicenseNotices" Guid="2002A1C2-A380-5D16-92FB-6056DDD88D5A">
         <File Id="MochyNotice" Source="$(Root)\licenses\Mochy-Desktop-NOTICE.txt" />
         <RegistryValue Root="HKCU" Key="Software\Spotifry" Name="Notices" Type="integer" Value="1" KeyPath="yes" />
         <RemoveFolder Id="RemoveLicensesDir" On="uninstall" />
       </Component>
     </ComponentGroup>
 
-    <Component Id="StartMenuShortcut" Directory="StartMenuDir">
+    <Component Id="StartMenuShortcut" Directory="StartMenuDir" Guid="0F173A32-1AB8-5730-AC83-99D607059A48">
       <Shortcut Id="StartShortcut" Name="Spotifry" Target="[INSTALLFOLDER]spotifry.exe" WorkingDirectory="INSTALLFOLDER" />
       <RemoveFolder Id="RemoveStartMenuDir" On="uninstall" />
       <RegistryValue Root="HKCU" Key="Software\Spotifry" Name="StartMenu" Type="integer" Value="1" KeyPath="yes" />
     </Component>
 
-    <Component Id="DesktopShortcut" Directory="DesktopFolder">
+    <Component Id="DesktopShortcut" Directory="DesktopFolder" Guid="0193415A-ECDE-571A-8940-34C8AB39C7D4">
       <Shortcut Id="DeskShortcut" Name="Spotifry" Target="[INSTALLFOLDER]spotifry.exe" WorkingDirectory="INSTALLFOLDER" />
       <RegistryValue Root="HKCU" Key="Software\Spotifry" Name="Desktop" Type="integer" Value="1" KeyPath="yes" />
     </Component>
