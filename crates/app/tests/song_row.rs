@@ -36,8 +36,9 @@ fn clocks() {
 
 #[test]
 fn ctrl_or_shift_click_picks() {
-    let mods = |ctrl, shift| Mods {
-        ctrl,
+    let mods = |cmd, shift| Mods {
+        ctrl: cmd && !cfg!(target_os = "macos"),
+        logo: cmd && cfg!(target_os = "macos"),
         shift,
         ..Mods::default()
     };

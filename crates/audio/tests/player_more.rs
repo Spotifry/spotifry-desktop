@@ -294,7 +294,8 @@ async fn position_counts_song_time_with_silence_skipped() {
     }
     assert!(p.pulled_ms < 6_000, "the silence was played: {} ms pulled", p.pulled_ms);
     assert!(ahead >= 1_000, "song time ran {ahead} ms ahead of the sound");
-    assert!(last <= 8_000, "{last}");
+    // decode pads the final 1024-frame resampler chunk at 8 kHz (64 ms for an 8 s wav)
+    assert!(last <= 8_128, "{last}");
 }
 
 #[tokio::test(flavor = "multi_thread")]

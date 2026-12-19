@@ -506,8 +506,10 @@ mod tests {
             #[cfg(target_os = "windows")]
             {
                 let mut out = String::new();
-                let mut opts = wgpu::naga::back::hlsl::Options::default();
-                opts.shader_model = wgpu::naga::back::hlsl::ShaderModel::V5_1;
+                let opts = wgpu::naga::back::hlsl::Options {
+                    shader_model: wgpu::naga::back::hlsl::ShaderModel::V5_1,
+                    ..Default::default()
+                };
                 let pipeline_opts = Default::default();
                 let mut w = wgpu::naga::back::hlsl::Writer::new(&mut out, &opts, &pipeline_opts);
                 w.write(&module, &info, None)
