@@ -887,15 +887,18 @@ mod tests {
 
     #[test]
     fn cover_allowed_rules() {
-        let folders = [PathBuf::from("/data/spotifry")];
+        // "/data" is not a full path on Windows, which needs a drive
+        let r = if cfg!(windows) { "C:" } else { "" };
+        let folders = [PathBuf::from(format!("{r}/data/spotifry"))];
         assert!(cover_allowed("https://i.ytimg.com/x.jpg", &folders));
         assert!(cover_allowed("http://x/y.png", &[]));
-        assert!(cover_allowed("/data/spotifry/c.jpg", &folders));
-        assert!(cover_allowed("file:///data/spotifry/c.jpg", &folders));
-        assert!(!cover_allowed("/data/spotifry2/c.jpg", &folders));
-        assert!(!cover_allowed("/data/spotifry/../../etc/passwd", &folders));
-        assert!(!cover_allowed("/etc/passwd", &folders));
-        assert!(!cover_allowed("file:///music/../etc/x", &[PathBuf::from("/music")]));
+        assert!(cover_allowed(&format!("{r}/data/spotifry/c.jpg"), &folders));
+        assert!(cover_allowed(&format!("file://{r}/data/spotifry/c.jpg"), &folders));
+        assert!(!cover_allowed(&format!("{r}/data/spotifry2/c.jpg"), &folders));
+        assert!(!cover_allowed(&format!("{r}/data/spotifry/../../etc/passwd"), &folders));
+        assert!(!cover_allowed(&format!("{r}/etc/passwd"), &folders));
+        let music = [PathBuf::from(format!("{r}/music"))];
+        assert!(!cover_allowed(&format!("file://{r}/music/../etc/x"), &music));
         assert!(!cover_allowed("ftp://x", &folders));
         assert!(!cover_allowed("c.jpg", &folders));
     }

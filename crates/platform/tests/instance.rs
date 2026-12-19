@@ -110,10 +110,16 @@ fn second_process_is_secondary_and_raises_with_args() {
     let folder = tempfile::tempdir().unwrap();
     let d = folder.path().to_path_buf();
     let mut child = hold_lock_in_child(&d);
-    let out = acquire(&d, &["/music/a.flac".into(), "https://x.y/p".into()]);
+    // a full path on each system, so it is passed on as it is
+    let song = if cfg!(windows) {
+        "D:/music/a.flac"
+    } else {
+        "/music/a.flac"
+    };
+    let out = acquire(&d, &[song.into(), "https://x.y/p".into()]);
     assert!(matches!(out, Outcome::Secondary { told: true }));
     assert_eq!(child.next_line(), r#"{"Raise":{"activation_token":null}}"#);
-    assert_eq!(child.next_line(), r#"{"Open":["/music/a.flac","https://x.y/p"]}"#);
+    assert_eq!(child.next_line(), format!(r#"{{"Open":["{song}","https://x.y/p"]}}"#));
 }
 
 #[test]
@@ -177,7 +183,7 @@ fn activation_token_is_passed_on() {
 fn relative_args_become_absolute() {
     assert_eq!(
         absolute_args(&["a.mp3".into()], Path::new("/home/u")),
-        vec!["/home/u/a.mp3"]
+        vec![Path::new("/home/u").join("a.mp3").to_string_lossy()]
     );
     assert_eq!(absolute_args(&["https://x".into()], Path::new("/h")), vec!["https://x"]);
 }
