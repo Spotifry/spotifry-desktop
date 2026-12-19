@@ -1,0 +1,1203 @@
+# Index
+This is a list of all equalization profiles. Target is in parentheses if there are results with multiple targets
+from the same source.
+
+- [1Custom SA02](./crinacle/711%20in-ear/1Custom%20SA02) by crinacle on 711
+- [1Custom SA03](./crinacle/711%20in-ear/1Custom%20SA03) by crinacle on 711
+- [1Custom SA05](./crinacle/711%20in-ear/1Custom%20SA05) by crinacle on 711
+- [1MORE Aero (ANC Off)](./HypetheSonics/GRAS%20RA0045%20in-ear/1MORE%20Aero%20(ANC%20Off)) by HypetheSonics on GRAS RA0045
+- [1MORE Aero (ANC On)](./HypetheSonics/GRAS%20RA0045%20in-ear/1MORE%20Aero%20(ANC%20On)) by HypetheSonics on GRAS RA0045
+- [1MORE Aero (transparency mode)](./HypetheSonics/GRAS%20RA0045%20in-ear/1MORE%20Aero%20(transparency%20mode)) by HypetheSonics on GRAS RA0045
+- [1MORE ComfoBuds Mini](./DHRME/in-ear/1MORE%20ComfoBuds%20Mini) by DHRME
+- [1MORE Crystal Piston](./Innerfidelity/in-ear/1MORE%20Crystal%20Piston) by Innerfidelity
+- [1MORE Dual Driver](./crinacle/711%20in-ear/1MORE%20Dual%20Driver) by crinacle on 711
+- [1MORE EVO](./HypetheSonics/GRAS%20RA0045%20in-ear/1MORE%20EVO) by HypetheSonics on GRAS RA0045
+- [1MORE Fit Open Earbuds S50](./HypetheSonics/GRAS%20RA0045%20in-ear/1MORE%20Fit%20Open%20Earbuds%20S50) by HypetheSonics on GRAS RA0045
+- [1MORE Fit Open Earbuds S50](./Regan%20Cipher/in-ear/1MORE%20Fit%20Open%20Earbuds%20S50) by Regan Cipher
+- [1MORE Fit SE S30](./HypetheSonics/GRAS%20RA0045%20in-ear/1MORE%20Fit%20SE%20S30) by HypetheSonics on GRAS RA0045
+- [1MORE MK801](./crinacle/GRAS%2043AG-7%20over-ear/1MORE%20MK801) by crinacle on GRAS 43AG-7
+- [1MORE MK801](./Innerfidelity/over-ear/1MORE%20MK801) by Innerfidelity
+- [1MORE Multi Unit Earphones](./Innerfidelity/in-ear/1MORE%20Multi%20Unit%20Earphones) by Innerfidelity
+- [1MORE Omthing Airfree 2](./Regan%20Cipher/in-ear/1MORE%20Omthing%20Airfree%202) by Regan Cipher
+- [1MORE Penta Driver](./HypetheSonics/GRAS%20RA0045%20in-ear/1MORE%20Penta%20Driver) by HypetheSonics on GRAS RA0045
+- [1MORE Piston](./crinacle/711%20in-ear/1MORE%20Piston) by crinacle on 711
+- [1MORE Piston Classic](./Rtings/HMS%20II.3%20in-ear/1MORE%20Piston%20Classic) by Rtings on HMS II.3
+- [1MORE Piston Fit](./Rtings/HMS%20II.3%20in-ear/1MORE%20Piston%20Fit) by Rtings on HMS II.3
+- [1MORE PistonBuds Pro](./HypetheSonics/GRAS%20RA0045%20in-ear/1MORE%20PistonBuds%20Pro) by HypetheSonics on GRAS RA0045
+- [1MORE PistonBuds Pro Q30](./Regan%20Cipher/in-ear/1MORE%20PistonBuds%20Pro%20Q30) by Regan Cipher
+- [1MORE Quad Driver](./oratory1990/in-ear/1MORE%20Quad%20Driver) by oratory1990
+- [1MORE Quad Driver](./crinacle/711%20in-ear/1MORE%20Quad%20Driver) by crinacle on 711
+- [1MORE Quad Driver](./HypetheSonics/Bruel%20&%20Kjaer%205128%20in-ear/1MORE%20Quad%20Driver) by HypetheSonics on Bruel & Kjaer 5128
+- [1MORE Quad Driver](./Rtings/HMS%20II.3%20in-ear/1MORE%20Quad%20Driver) by Rtings on HMS II.3
+- [1MORE Single Driver](./oratory1990/in-ear/1MORE%20Single%20Driver) by oratory1990
+- [1MORE Single Driver](./crinacle/711%20in-ear/1MORE%20Single%20Driver) by crinacle on 711
+- [1MORE SonoFlow](./oratory1990/over-ear/1MORE%20SonoFlow) by oratory1990
+- [1MORE Stylish](./crinacle/711%20in-ear/1MORE%20Stylish) by crinacle on 711
+- [1MORE Triple Driver](./crinacle/711%20in-ear/1MORE%20Triple%20Driver) by crinacle on 711
+- [1MORE Triple Driver](./HypetheSonics/Bruel%20&%20Kjaer%205128%20in-ear/1MORE%20Triple%20Driver) by HypetheSonics on Bruel & Kjaer 5128
+- [1MORE Triple Driver](./Rtings/HMS%20II.3%20in-ear/1MORE%20Triple%20Driver) by Rtings on HMS II.3
+- [1MORE Triple Driver](./Innerfidelity/in-ear/1MORE%20Triple%20Driver) by Innerfidelity
+- [1MORE Triple Driver LTNG](./oratory1990/in-ear/1MORE%20Triple%20Driver%20LTNG) by oratory1990
+- [1MORE Triple Driver Over Ear](./oratory1990/over-ear/1MORE%20Triple%20Driver%20Over%20Ear) by oratory1990
+- [1MORE Triple Driver Over Ear](./Innerfidelity/over-ear/1MORE%20Triple%20Driver%20Over%20Ear) by Innerfidelity
+- [1MORE Voice of China](./Innerfidelity/in-ear/1MORE%20Voice%20of%20China) by Innerfidelity
+- [634ears MIROAK-II](./Super%20Review/in-ear/634ears%20MIROAK-II) by Super Review
+- [64 Audio A12t](./crinacle/711%20in-ear/64%20Audio%20A12t) by crinacle on 711
+- [64 Audio A12t (CIEM)](./crinacle/711%20in-ear/64%20Audio%20A12t%20(CIEM)) by crinacle on 711
+- [64 Audio A12t (m15 Apex module)](./oratory1990/in-ear/64%20Audio%20A12t%20(m15%20Apex%20module)) by oratory1990
+- [64 Audio A12t (m15 Apex module)](./Super%20Review/in-ear/64%20Audio%20A12t%20(m15%20Apex%20module)) by Super Review
+- [64 Audio A12t (m15 Apex module)](./freeryder05/in-ear/64%20Audio%20A12t%20(m15%20Apex%20module)) by freeryder05
+- [64 Audio A12t (m20 Apex module)](./oratory1990/in-ear/64%20Audio%20A12t%20(m20%20Apex%20module)) by oratory1990
+- [64 Audio A12t (m20 Apex module)](./Super%20Review/in-ear/64%20Audio%20A12t%20(m20%20Apex%20module)) by Super Review
+- [64 Audio A12t (m20 Apex module)](./freeryder05/in-ear/64%20Audio%20A12t%20(m20%20Apex%20module)) by freeryder05
+- [64 Audio A12t (mX Apex module)](./Super%20Review/in-ear/64%20Audio%20A12t%20(mX%20Apex%20module)) by Super Review
+- [64 Audio A12t (mX Apex module)](./freeryder05/in-ear/64%20Audio%20A12t%20(mX%20Apex%20module)) by freeryder05
+- [64 Audio A18s (CIEM)](./crinacle/711%20in-ear/64%20Audio%20A18s%20(CIEM)) by crinacle on 711
+- [64 Audio A2e](./crinacle/711%20in-ear/64%20Audio%20A2e) by crinacle on 711
+- [64 Audio A4t](./crinacle/711%20in-ear/64%20Audio%20A4t) by crinacle on 711
+- [64 Audio A6](./crinacle/711%20in-ear/64%20Audio%20A6) by crinacle on 711
+- [64 Audio A6t](./crinacle/711%20in-ear/64%20Audio%20A6t) by crinacle on 711
+- [64 Audio A6t (m20 Apex module)](./crinacle/711%20in-ear/64%20Audio%20A6t%20(m20%20Apex%20module)) by crinacle on 711
+- [64 Audio Aspire 1](./Super%20Review/in-ear/64%20Audio%20Aspire%201) by Super Review
+- [64 Audio Aspire 2](./Super%20Review/in-ear/64%20Audio%20Aspire%202) by Super Review
+- [64 Audio Aspire 3](./Super%20Review/in-ear/64%20Audio%20Aspire%203) by Super Review
+- [64 Audio Aspire 4](./Super%20Review/in-ear/64%20Audio%20Aspire%204) by Super Review
+- [64 Audio Duo](./crinacle/711%20in-ear/64%20Audio%20Duo) by crinacle on 711
+- [64 Audio Duo](./Super%20Review/in-ear/64%20Audio%20Duo) by Super Review
+- [64 Audio Duo](./Kazi/in-ear/64%20Audio%20Duo) by Kazi
+- [64 Audio Fourte Blanc](./Super%20Review/in-ear/64%20Audio%20Fourte%20Blanc) by Super Review
+- [64 Audio N8  (CIEM)](./crinacle/711%20in-ear/64%20Audio%20N8%20%20(CIEM)) by crinacle on 711
+- [64 Audio N8  (m15 Apex module)](./crinacle/711%20in-ear/64%20Audio%20N8%20%20(m15%20Apex%20module)) by crinacle on 711
+- [64 Audio N8  (m15 Apex module)](./freeryder05/in-ear/64%20Audio%20N8%20%20(m15%20Apex%20module)) by freeryder05
+- [64 Audio N8 (CIEM, m15 Apex module)](./crinacle/711%20in-ear/64%20Audio%20N8%20(CIEM,%20m15%20Apex%20module)) by crinacle on 711
+- [64 Audio N8 (CIEM, m20 Apex module)](./crinacle/711%20in-ear/64%20Audio%20N8%20(CIEM,%20m20%20Apex%20module)) by crinacle on 711
+- [64 Audio N8 (dd disabled)](./crinacle/711%20in-ear/64%20Audio%20N8%20(dd%20disabled)) by crinacle on 711
+- [64 Audio N8 (m2 Apex module)](./freeryder05/in-ear/64%20Audio%20N8%20(m2%20Apex%20module)) by freeryder05
+- [64 Audio N8 (m20 Apex module, modded)](./crinacle/711%20in-ear/64%20Audio%20N8%20(m20%20Apex%20module,%20modded)) by crinacle on 711
+- [64 Audio N8 (modded)](./crinacle/711%20in-ear/64%20Audio%20N8%20(modded)) by crinacle on 711
+- [64 Audio N8 (MX Apex module)](./freeryder05/in-ear/64%20Audio%20N8%20(MX%20Apex%20module)) by freeryder05
+- [64 Audio N8 (vent blocked)](./crinacle/711%20in-ear/64%20Audio%20N8%20(vent%20blocked)) by crinacle on 711
+- [64 Audio N8t (m15 Apex module)](./crinacle/711%20in-ear/64%20Audio%20N8t%20(m15%20Apex%20module)) by crinacle on 711
+- [64 Audio Nio (Fir Audio black module)](./Super%20Review/in-ear/64%20Audio%20Nio%20(Fir%20Audio%20black%20module)) by Super Review
+- [64 Audio Nio (Fir Audio red module)](./Super%20Review/in-ear/64%20Audio%20Nio%20(Fir%20Audio%20red%20module)) by Super Review
+- [64 Audio Nio (m12 Apex module)](./Super%20Review/in-ear/64%20Audio%20Nio%20(m12%20Apex%20module)) by Super Review
+- [64 Audio Nio (m15 Apex module)](./HypetheSonics/GRAS%20RA0045%20in-ear/64%20Audio%20Nio%20(m15%20Apex%20module)) by HypetheSonics on GRAS RA0045
+- [64 Audio Nio (m15 Apex module)](./crinacle/711%20in-ear/64%20Audio%20Nio%20(m15%20Apex%20module)) by crinacle on 711
+- [64 Audio Nio (m15 Apex module)](./Super%20Review/in-ear/64%20Audio%20Nio%20(m15%20Apex%20module)) by Super Review
+- [64 Audio Nio (m20 Apex module)](./HypetheSonics/GRAS%20RA0045%20in-ear/64%20Audio%20Nio%20(m20%20Apex%20module)) by HypetheSonics on GRAS RA0045
+- [64 Audio Nio (m20 Apex module)](./crinacle/711%20in-ear/64%20Audio%20Nio%20(m20%20Apex%20module)) by crinacle on 711
+- [64 Audio Nio (m20 Apex module)](./Super%20Review/in-ear/64%20Audio%20Nio%20(m20%20Apex%20module)) by Super Review
+- [64 Audio Nio (m20 Apex module)](./crinacle/Bruel%20&%20Kjaer%204620%20in-ear/64%20Audio%20Nio%20(m20%20Apex%20module)) by crinacle on Bruel & Kjaer 4620
+- [64 Audio Nio (mX Apex module)](./HypetheSonics/GRAS%20RA0045%20in-ear/64%20Audio%20Nio%20(mX%20Apex%20module)) by HypetheSonics on GRAS RA0045
+- [64 Audio Nio (mX Apex module)](./crinacle/711%20in-ear/64%20Audio%20Nio%20(mX%20Apex%20module)) by crinacle on 711
+- [64 Audio Nio (mX Apex module)](./Super%20Review/in-ear/64%20Audio%20Nio%20(mX%20Apex%20module)) by Super Review
+- [64 Audio Solo](./Super%20Review/in-ear/64%20Audio%20Solo) by Super Review
+- [64 Audio Solo](./Jaytiss/in-ear/64%20Audio%20Solo) by Jaytiss
+- [64 Audio Tia Fourte](./HypetheSonics/GRAS%20RA0045%20in-ear/64%20Audio%20Tia%20Fourte) by HypetheSonics on GRAS RA0045
+- [64 Audio Tia Fourte](./crinacle/711%20in-ear/64%20Audio%20Tia%20Fourte) by crinacle on 711
+- [64 Audio Tia Fourte](./Super%20Review/in-ear/64%20Audio%20Tia%20Fourte) by Super Review
+- [64 Audio Tia Fourte Noir](./HypetheSonics/GRAS%20RA0045%20in-ear/64%20Audio%20Tia%20Fourte%20Noir) by HypetheSonics on GRAS RA0045
+- [64 Audio Tia Fourte Noir](./crinacle/711%20in-ear/64%20Audio%20Tia%20Fourte%20Noir) by crinacle on 711
+- [64 Audio Tia Trio](./crinacle/711%20in-ear/64%20Audio%20Tia%20Trio) by crinacle on 711
+- [64 Audio Tia Trio](./Super%20Review/in-ear/64%20Audio%20Tia%20Trio) by Super Review
+- [64 Audio Tia Trio](./Harpo/in-ear/64%20Audio%20Tia%20Trio) by Harpo
+- [64 Audio Tia Trio](./Kazi/in-ear/64%20Audio%20Tia%20Trio) by Kazi
+- [64 Audio U12t](./crinacle/711%20in-ear/64%20Audio%20U12t) by crinacle on 711
+- [64 Audio U12t](./Kazi/in-ear/64%20Audio%20U12t) by Kazi
+- [64 Audio U12t (Fir Audio red module)](./Super%20Review/in-ear/64%20Audio%20U12t%20(Fir%20Audio%20red%20module)) by Super Review
+- [64 Audio U12t (m12 Apex module)](./Super%20Review/in-ear/64%20Audio%20U12t%20(m12%20Apex%20module)) by Super Review
+- [64 Audio U12t (m15 Apex module)](./HypetheSonics/GRAS%20RA0045%20in-ear/64%20Audio%20U12t%20(m15%20Apex%20module)) by HypetheSonics on GRAS RA0045
+- [64 Audio U12t (m15 Apex module)](./Super%20Review/in-ear/64%20Audio%20U12t%20(m15%20Apex%20module)) by Super Review
+- [64 Audio U12t (m15 Apex module)](./ToneDeafMonk/in-ear/64%20Audio%20U12t%20(m15%20Apex%20module)) by ToneDeafMonk
+- [64 Audio U12t (m20 Apex module)](./HypetheSonics/GRAS%20RA0045%20in-ear/64%20Audio%20U12t%20(m20%20Apex%20module)) by HypetheSonics on GRAS RA0045
+- [64 Audio U12t (m20 Apex module)](./Super%20Review/in-ear/64%20Audio%20U12t%20(m20%20Apex%20module)) by Super Review
+- [64 Audio U12t (m20 Apex module)](./ToneDeafMonk/in-ear/64%20Audio%20U12t%20(m20%20Apex%20module)) by ToneDeafMonk
+- [64 Audio U12t (mX Apex module)](./HypetheSonics/GRAS%20RA0045%20in-ear/64%20Audio%20U12t%20(mX%20Apex%20module)) by HypetheSonics on GRAS RA0045
+- [64 Audio U12t (mX Apex module)](./Super%20Review/in-ear/64%20Audio%20U12t%20(mX%20Apex%20module)) by Super Review
+- [64 Audio U12t (mX Apex module)](./ToneDeafMonk/in-ear/64%20Audio%20U12t%20(mX%20Apex%20module)) by ToneDeafMonk
+- [64 Audio U18S](./crinacle/711%20in-ear/64%20Audio%20U18S) by crinacle on 711
+- [64 Audio U18s (m20 Apex module)](./Super%20Review/in-ear/64%20Audio%20U18s%20(m20%20Apex%20module)) by Super Review
+- [64 Audio U18t](./HypetheSonics/GRAS%20RA0045%20in-ear/64%20Audio%20U18t) by HypetheSonics on GRAS RA0045
+- [64 Audio U18t](./crinacle/711%20in-ear/64%20Audio%20U18t) by crinacle on 711
+- [64 Audio U18t (2014)](./crinacle/711%20in-ear/64%20Audio%20U18t%20(2014)) by crinacle on 711
+- [64 Audio U18t (2017)](./crinacle/711%20in-ear/64%20Audio%20U18t%20(2017)) by crinacle on 711
+- [64 Audio U18t (m15 Apex module)](./Super%20Review/in-ear/64%20Audio%20U18t%20(m15%20Apex%20module)) by Super Review
+- [64 Audio U18t (m20 Apex module)](./Super%20Review/in-ear/64%20Audio%20U18t%20(m20%20Apex%20module)) by Super Review
+- [64 Audio U18t (m20 apex module)](./crinacle/711%20in-ear/64%20Audio%20U18t%20(m20%20apex%20module)) by crinacle on 711
+- [64 Audio U18t (mX Apex module)](./Super%20Review/in-ear/64%20Audio%20U18t%20(mX%20Apex%20module)) by Super Review
+- [64 Audio U4S (Fir Audio black module)](./Super%20Review/in-ear/64%20Audio%20U4S%20(Fir%20Audio%20black%20module)) by Super Review
+- [64 Audio U4S (Fir Audio red module)](./Super%20Review/in-ear/64%20Audio%20U4S%20(Fir%20Audio%20red%20module)) by Super Review
+- [64 Audio U4S (m12 Apex module)](./Super%20Review/in-ear/64%20Audio%20U4S%20(m12%20Apex%20module)) by Super Review
+- [64 Audio U4S (m12 Apex module)](./freeryder05/in-ear/64%20Audio%20U4S%20(m12%20Apex%20module)) by freeryder05
+- [64 Audio U4S (m12 Apex module)](./Jaytiss/in-ear/64%20Audio%20U4S%20(m12%20Apex%20module)) by Jaytiss
+- [64 Audio U4S (m15 Apex module)](./Super%20Review/in-ear/64%20Audio%20U4S%20(m15%20Apex%20module)) by Super Review
+- [64 Audio U4S (m15 Apex module)](./freeryder05/in-ear/64%20Audio%20U4S%20(m15%20Apex%20module)) by freeryder05
+- [64 Audio U4S (m20 Apex module)](./Super%20Review/in-ear/64%20Audio%20U4S%20(m20%20Apex%20module)) by Super Review
+- [64 Audio U4S (m20 Apex module)](./freeryder05/in-ear/64%20Audio%20U4S%20(m20%20Apex%20module)) by freeryder05
+- [64 Audio U4S (mX Apex module)](./Super%20Review/in-ear/64%20Audio%20U4S%20(mX%20Apex%20module)) by Super Review
+- [64 Audio U4S (mX Apex module)](./freeryder05/in-ear/64%20Audio%20U4S%20(mX%20Apex%20module)) by freeryder05
+- [64 Audio U6t (m15 Apex module)](./Super%20Review/in-ear/64%20Audio%20U6t%20(m15%20Apex%20module)) by Super Review
+- [64 Audio U6t (m15 Apex module)](./Jaytiss/in-ear/64%20Audio%20U6t%20(m15%20Apex%20module)) by Jaytiss
+- [64 Audio Volur](./HypetheSonics/GRAS%20RA0045%20in-ear/64%20Audio%20Volur) by HypetheSonics on GRAS RA0045
+- [64 Audio Volur](./Jaytiss/in-ear/64%20Audio%20Volur) by Jaytiss
+- [64 Audio Volur (m12 Apex module)](./Super%20Review/in-ear/64%20Audio%20Volur%20(m12%20Apex%20module)) by Super Review
+- [64 Audio Volur (m12 Apex module)](./ToneDeafMonk/in-ear/64%20Audio%20Volur%20(m12%20Apex%20module)) by ToneDeafMonk
+- [64 Audio Volur (m12 Apex module)](./Jaytiss/in-ear/64%20Audio%20Volur%20(m12%20Apex%20module)) by Jaytiss
+- [64 Audio Volur (m15 Apex module)](./Super%20Review/in-ear/64%20Audio%20Volur%20(m15%20Apex%20module)) by Super Review
+- [64 Audio Volur (m15 Apex module)](./ToneDeafMonk/in-ear/64%20Audio%20Volur%20(m15%20Apex%20module)) by ToneDeafMonk
+- [64 Audio Volur (m15 Apex module)](./Jaytiss/in-ear/64%20Audio%20Volur%20(m15%20Apex%20module)) by Jaytiss
+- [64 Audio Volur (m20 Apex module)](./Super%20Review/in-ear/64%20Audio%20Volur%20(m20%20Apex%20module)) by Super Review
+- [64 Audio Volur (m20 Apex module)](./ToneDeafMonk/in-ear/64%20Audio%20Volur%20(m20%20Apex%20module)) by ToneDeafMonk
+- [64 Audio Volur (m20 Apex module)](./Jaytiss/in-ear/64%20Audio%20Volur%20(m20%20Apex%20module)) by Jaytiss
+- [64 Audio Volur (mX Apex module)](./Super%20Review/in-ear/64%20Audio%20Volur%20(mX%20Apex%20module)) by Super Review
+- [64 Audio Volur (mX Apex module)](./ToneDeafMonk/in-ear/64%20Audio%20Volur%20(mX%20Apex%20module)) by ToneDeafMonk
+- [64 Audio Volur (mX Apex module)](./Jaytiss/in-ear/64%20Audio%20Volur%20(mX%20Apex%20module)) by Jaytiss
+- [7Hz Aurora](./Jaytiss/in-ear/7Hz%20Aurora) by Jaytiss
+- [7Hz Eternal](./crinacle/711%20in-ear/7Hz%20Eternal) by crinacle on 711
+- [7Hz Eternal](./Harpo/in-ear/7Hz%20Eternal) by Harpo
+- [7Hz Eternal](./crinacle/Bruel%20&%20Kjaer%204620%20in-ear/7Hz%20Eternal) by crinacle on Bruel & Kjaer 4620
+- [7Hz Five](./Jaytiss/in-ear/7Hz%20Five) by Jaytiss
+- [7Hz G1](./Hi%20End%20Portable/in-ear/7Hz%20G1) by Hi End Portable
+- [7Hz G1](./Jaytiss/in-ear/7Hz%20G1) by Jaytiss
+- [7Hz Legato](./Harpo/in-ear/7Hz%20Legato) by Harpo
+- [7Hz Legato](./Fahryst/in-ear/7Hz%20Legato) by Fahryst
+- [7Hz Legato](./RikudouGoku/in-ear/7Hz%20Legato) by RikudouGoku
+- [7Hz Legato](./Hi%20End%20Portable/in-ear/7Hz%20Legato) by Hi End Portable
+- [7Hz Legato](./ToneDeafMonk/in-ear/7Hz%20Legato) by ToneDeafMonk
+- [7Hz Salnotes Dioko](./oratory1990/in-ear/7Hz%20Salnotes%20Dioko) by oratory1990
+- [7Hz Salnotes Dioko](./crinacle/711%20in-ear/7Hz%20Salnotes%20Dioko) by crinacle on 711
+- [7Hz Salnotes Dioko](./kr0mka/in-ear/7Hz%20Salnotes%20Dioko) by kr0mka
+- [7Hz Salnotes Dioko](./Ted's%20Squig%20Hoard/in-ear/7Hz%20Salnotes%20Dioko) by Ted's Squig Hoard
+- [7Hz Salnotes Dioko](./Jaytiss/in-ear/7Hz%20Salnotes%20Dioko) by Jaytiss
+- [7Hz Salnotes Dioko](./Filk/in-ear/7Hz%20Salnotes%20Dioko) by Filk
+- [7Hz Salnotes Dioko Spring](./kr0mka/in-ear/7Hz%20Salnotes%20Dioko%20Spring) by kr0mka
+- [7Hz Salnotes Zero](./oratory1990/in-ear/7Hz%20Salnotes%20Zero) by oratory1990
+- [7Hz Salnotes Zero](./HypetheSonics/GRAS%20RA0045%20in-ear/7Hz%20Salnotes%20Zero) by HypetheSonics on GRAS RA0045
+- [7Hz Salnotes Zero](./crinacle/711%20in-ear/7Hz%20Salnotes%20Zero) by crinacle on 711
+- [7Hz Salnotes Zero](./Super%20Review/in-ear/7Hz%20Salnotes%20Zero) by Super Review
+- [7Hz Salnotes Zero](./freeryder05/in-ear/7Hz%20Salnotes%20Zero) by freeryder05
+- [7Hz Salnotes Zero](./Harpo/in-ear/7Hz%20Salnotes%20Zero) by Harpo
+- [7Hz Salnotes Zero](./Fahryst/in-ear/7Hz%20Salnotes%20Zero) by Fahryst
+- [7Hz Salnotes Zero](./Auriculares%20Argentina/in-ear/7Hz%20Salnotes%20Zero) by Auriculares Argentina
+- [7Hz Salnotes Zero](./Ted's%20Squig%20Hoard/in-ear/7Hz%20Salnotes%20Zero) by Ted's Squig Hoard
+- [7Hz Salnotes Zero](./Jaytiss/in-ear/7Hz%20Salnotes%20Zero) by Jaytiss
+- [7Hz Salnotes Zero](./crinacle/Bruel%20&%20Kjaer%204620%20in-ear/7Hz%20Salnotes%20Zero) by crinacle on Bruel & Kjaer 4620
+- [7Hz Salnotes Zero 2](./ToneDeafMonk/in-ear/7Hz%20Salnotes%20Zero%202) by ToneDeafMonk
+- [7Hz Sonus](./Harpo/in-ear/7Hz%20Sonus) by Harpo
+- [7Hz Sonus](./Hi%20End%20Portable/in-ear/7Hz%20Sonus) by Hi End Portable
+- [7Hz Sonus](./ToneDeafMonk/in-ear/7Hz%20Sonus) by ToneDeafMonk
+- [7Hz Sonus](./Jaytiss/in-ear/7Hz%20Sonus) by Jaytiss
+- [7Hz Timeless](./oratory1990/in-ear/7Hz%20Timeless) by oratory1990
+- [7Hz Timeless](./crinacle/711%20in-ear/7Hz%20Timeless) by crinacle on 711
+- [7Hz Timeless](./Super%20Review/in-ear/7Hz%20Timeless) by Super Review
+- [7Hz Timeless](./Harpo/in-ear/7Hz%20Timeless) by Harpo
+- [7Hz Timeless](./kr0mka/in-ear/7Hz%20Timeless) by kr0mka
+- [7Hz Timeless](./Fahryst/in-ear/7Hz%20Timeless) by Fahryst
+- [7Hz Timeless](./RikudouGoku/in-ear/7Hz%20Timeless) by RikudouGoku
+- [7Hz Timeless](./Filk/in-ear/7Hz%20Timeless) by Filk
+- [7Hz Timeless](./Rtings/HMS%20II.3%20in-ear/7Hz%20Timeless) by Rtings on HMS II.3
+- [7Hz Timeless AE](./Fahryst/in-ear/7Hz%20Timeless%20AE) by Fahryst
+- [7Hz Timeless AE](./crinacle/Bruel%20&%20Kjaer%204620%20in-ear/7Hz%20Timeless%20AE) by crinacle on Bruel & Kjaer 4620
+- [7Hz Timeless II](./Jaytiss/in-ear/7Hz%20Timeless%20II) by Jaytiss
+- [7Hz Timeless II (bullet gold nozzle)](./Hi%20End%20Portable/in-ear/7Hz%20Timeless%20II%20(bullet%20gold%20nozzle)) by Hi End Portable
+- [7Hz Timeless II (bullet silver nozzle)](./Hi%20End%20Portable/in-ear/7Hz%20Timeless%20II%20(bullet%20silver%20nozzle)) by Hi End Portable
+- [7Hz Timeless II (flat gold nozzle)](./Hi%20End%20Portable/in-ear/7Hz%20Timeless%20II%20(flat%20gold%20nozzle)) by Hi End Portable
+- [7Hz Timeless II (flat silver nozzle)](./Hi%20End%20Portable/in-ear/7Hz%20Timeless%20II%20(flat%20silver%20nozzle)) by Hi End Portable
+- [7Hz Timless II](./Jaytiss/in-ear/7Hz%20Timless%20II) by Jaytiss
+- [7Hz x Crinacle Zero 2](./crinacle/711%20in-ear/7Hz%20x%20Crinacle%20Zero%202) by crinacle on 711
+- [7Hz x Crinacle Zero 2](./Super%20Review/in-ear/7Hz%20x%20Crinacle%20Zero%202) by Super Review
+- [7Hz x Crinacle Zero 2](./Hi%20End%20Portable/in-ear/7Hz%20x%20Crinacle%20Zero%202) by Hi End Portable
+- [7Hz x Crinacle Zero 2](./ToneDeafMonk/in-ear/7Hz%20x%20Crinacle%20Zero%202) by ToneDeafMonk
+- [7Hz x Crinacle Zero 2](./Regan%20Cipher/in-ear/7Hz%20x%20Crinacle%20Zero%202) by Regan Cipher
+- [7Hz x Crinacle Zero 2](./Jaytiss/in-ear/7Hz%20x%20Crinacle%20Zero%202) by Jaytiss
+- [7Hz x Crinacle Zero 2](./crinacle/Bruel%20&%20Kjaer%204620%20in-ear/7Hz%20x%20Crinacle%20Zero%202) by crinacle on Bruel & Kjaer 4620
+- [7Hz x HBB Elua](./Jaytiss/in-ear/7Hz%20x%20HBB%20Elua) by Jaytiss
+- [7th Acoustics Proxima](./Super%20Review/in-ear/7th%20Acoustics%20Proxima) by Super Review
+- [7th Acoustics Stargazer](./ToneDeafMonk/in-ear/7th%20Acoustics%20Stargazer) by ToneDeafMonk
+- [7th Acoustics Stargazer](./Jaytiss/in-ear/7th%20Acoustics%20Stargazer) by Jaytiss
+- [7th Acoustics Supernova](./Super%20Review/in-ear/7th%20Acoustics%20Supernova) by Super Review
+- [7th Acoustics Supernova](./freeryder05/in-ear/7th%20Acoustics%20Supernova) by freeryder05
+- [7th Acoustics Supernova](./Jaytiss/in-ear/7th%20Acoustics%20Supernova) by Jaytiss
+- [A-Audio Elite (ANC on)](./Innerfidelity/over-ear/A-Audio%20Elite%20(ANC%20on)) by Innerfidelity
+- [A-Audio Elite (bass mode)](./Innerfidelity/over-ear/A-Audio%20Elite%20(bass%20mode)) by Innerfidelity
+- [A-Audio Elite (passive)](./Innerfidelity/over-ear/A-Audio%20Elite%20(passive)) by Innerfidelity
+- [AAW (Advanced AcousticWerkes) ASH](./crinacle/711%20in-ear/AAW%20(Advanced%20AcousticWerkes)%20ASH) by crinacle on 711
+- [AAW (Advanced AcousticWerkes) Canary](./crinacle/711%20in-ear/AAW%20(Advanced%20AcousticWerkes)%20Canary) by crinacle on 711
+- [AAW A2H V2](./crinacle/711%20in-ear/AAW%20A2H%20V2) by crinacle on 711
+- [AAW A3H](./crinacle/711%20in-ear/AAW%20A3H) by crinacle on 711
+- [AAW A3H (2019)](./crinacle/711%20in-ear/AAW%20A3H%20(2019)) by crinacle on 711
+- [AAW A3H Plus](./crinacle/711%20in-ear/AAW%20A3H%20Plus) by crinacle on 711
+- [AAW A3H V2](./crinacle/711%20in-ear/AAW%20A3H%20V2) by crinacle on 711
+- [AAW ACH](./crinacle/711%20in-ear/AAW%20ACH) by crinacle on 711
+- [AAW AXH](./HypetheSonics/GRAS%20RA0045%20in-ear/AAW%20AXH) by HypetheSonics on GRAS RA0045
+- [AAW AXH](./crinacle/711%20in-ear/AAW%20AXH) by crinacle on 711
+- [AAW AXH (2019)](./crinacle/711%20in-ear/AAW%20AXH%20(2019)) by crinacle on 711
+- [AAW Halcyon (bass filter)](./crinacle/711%20in-ear/AAW%20Halcyon%20(bass%20filter)) by crinacle on 711
+- [AAW Halcyon (norm filter)](./crinacle/711%20in-ear/AAW%20Halcyon%20(norm%20filter)) by crinacle on 711
+- [AAW Halcyon (Vokal filter)](./crinacle/711%20in-ear/AAW%20Halcyon%20(Vokal%20filter)) by crinacle on 711
+- [AAW Kingfisher](./crinacle/711%20in-ear/AAW%20Kingfisher) by crinacle on 711
+- [AAW Mockingbird](./crinacle/711%20in-ear/AAW%20Mockingbird) by crinacle on 711
+- [AAW Nightingale](./crinacle/711%20in-ear/AAW%20Nightingale) by crinacle on 711
+- [AAW W500](./crinacle/711%20in-ear/AAW%20W500) by crinacle on 711
+- [AAW W900](./HypetheSonics/GRAS%20RA0045%20in-ear/AAW%20W900) by HypetheSonics on GRAS RA0045
+- [AAW W900](./crinacle/711%20in-ear/AAW%20W900) by crinacle on 711
+- [AAW x Custom Art Project 4+2 (bass filter)](./crinacle/711%20in-ear/AAW%20x%20Custom%20Art%20Project%204+2%20(bass%20filter)) by crinacle on 711
+- [AAW x Custom Art Project 4+2 (norm filter)](./crinacle/711%20in-ear/AAW%20x%20Custom%20Art%20Project%204+2%20(norm%20filter)) by crinacle on 711
+- [AAW x Custom Art Project 4+2 (Vokal filter)](./crinacle/711%20in-ear/AAW%20x%20Custom%20Art%20Project%204+2%20(Vokal%20filter)) by crinacle on 711
+- [AAW Z02](./ToneDeafMonk/in-ear/AAW%20Z02) by ToneDeafMonk
+- [AAW Z06](./ToneDeafMonk/in-ear/AAW%20Z06) by ToneDeafMonk
+- [Abyss AB-1266](./Innerfidelity/over-ear/Abyss%20AB-1266) by Innerfidelity
+- [Abyss AB-1266 Phi](./crinacle/GRAS%2043AG-7%20over-ear/Abyss%20AB-1266%20Phi) by crinacle on GRAS 43AG-7
+- [Abyss AB-1266 Phi](./Kuulokenurkka/over-ear/Abyss%20AB-1266%20Phi) by Kuulokenurkka
+- [Abyss AB-1266 Phi CC](./crinacle/GRAS%2043AG-7%20over-ear/Abyss%20AB-1266%20Phi%20CC) by crinacle on GRAS 43AG-7
+- [Abyss AB-1266 Phi CC Lite](./crinacle/EARS%20+%20711%20over-ear/Abyss%20AB-1266%20Phi%20CC%20Lite) by crinacle on EARS + 711
+- [Abyss AB1-266 Phi TC](./oratory1990/over-ear/Abyss%20AB1-266%20Phi%20TC) by oratory1990
+- [Abyss AB1-266 Phi TC](./Kuulokenurkka/over-ear/Abyss%20AB1-266%20Phi%20TC) by Kuulokenurkka
+- [Abyss Diana MR](./kr0mka/over-ear/Abyss%20Diana%20MR) by kr0mka
+- [Abyss Diana Phi](./crinacle/GRAS%2043AG-7%20over-ear/Abyss%20Diana%20Phi) by crinacle on GRAS 43AG-7
+- [Abyss Diana Phi](./crinacle/EARS%20+%20711%20over-ear/Abyss%20Diana%20Phi) by crinacle on EARS + 711
+- [Abyss Diana V2](./crinacle/GRAS%2043AG-7%20over-ear/Abyss%20Diana%20V2) by crinacle on GRAS 43AG-7
+- [Accidentally Extraordinary 51st Studios](./Innerfidelity/over-ear/Accidentally%20Extraordinary%2051st%20Studios) by Innerfidelity
+- [Accidentally Extraordinary Bamboo](./Innerfidelity/in-ear/Accidentally%20Extraordinary%20Bamboo) by Innerfidelity
+- [ACEFAST Crystal T8](./Kazi/in-ear/ACEFAST%20Crystal%20T8) by Kazi
+- [Acoustic Research AR-H1](./crinacle/GRAS%2043AG-7%20over-ear/Acoustic%20Research%20AR-H1) by crinacle on GRAS 43AG-7
+- [Acoustic Research AR-H1](./Innerfidelity/over-ear/Acoustic%20Research%20AR-H1) by Innerfidelity
+- [Acoustune HS1001](./crinacle/711%20in-ear/Acoustune%20HS1001) by crinacle on 711
+- [Acoustune HS1003](./crinacle/711%20in-ear/Acoustune%20HS1003) by crinacle on 711
+- [Acoustune HS1004](./crinacle/711%20in-ear/Acoustune%20HS1004) by crinacle on 711
+- [Acoustune HS1300](./crinacle/711%20in-ear/Acoustune%20HS1300) by crinacle on 711
+- [Acoustune HS1501](./crinacle/711%20in-ear/Acoustune%20HS1501) by crinacle on 711
+- [Acoustune HS1503](./crinacle/711%20in-ear/Acoustune%20HS1503) by crinacle on 711
+- [Acoustune HS1551](./crinacle/711%20in-ear/Acoustune%20HS1551) by crinacle on 711
+- [Acoustune HS1650](./crinacle/711%20in-ear/Acoustune%20HS1650) by crinacle on 711
+- [Acoustune HS1655](./crinacle/711%20in-ear/Acoustune%20HS1655) by crinacle on 711
+- [Acoustune HS1657](./crinacle/711%20in-ear/Acoustune%20HS1657) by crinacle on 711
+- [Acoustune HS1670](./crinacle/711%20in-ear/Acoustune%20HS1670) by crinacle on 711
+- [Acoustune HS1677](./crinacle/711%20in-ear/Acoustune%20HS1677) by crinacle on 711
+- [Acoustune HS1695](./crinacle/711%20in-ear/Acoustune%20HS1695) by crinacle on 711
+- [Acoustune HS1697](./crinacle/711%20in-ear/Acoustune%20HS1697) by crinacle on 711
+- [Acoustune HS1750](./crinacle/711%20in-ear/Acoustune%20HS1750) by crinacle on 711
+- [Acoustune HS1790](./crinacle/711%20in-ear/Acoustune%20HS1790) by crinacle on 711
+- [Acoustune HS2000MX](./crinacle/711%20in-ear/Acoustune%20HS2000MX) by crinacle on 711
+- [Acoustune RS ONE](./Super%20Review/in-ear/Acoustune%20RS%20ONE) by Super Review
+- [Adam SP-5](./oratory1990/over-ear/Adam%20SP-5) by oratory1990
+- [Advanced 747 (ANC off)](./crinacle/711%20in-ear/Advanced%20747%20(ANC%20off)) by crinacle on 711
+- [Advanced 747 (ANC on)](./crinacle/711%20in-ear/Advanced%20747%20(ANC%20on)) by crinacle on 711
+- [Advanced Alpha (shallow earpads)](./Innerfidelity/over-ear/Advanced%20Alpha%20(shallow%20earpads)) by Innerfidelity
+- [Advanced Elise](./crinacle/711%20in-ear/Advanced%20Elise) by crinacle on 711
+- [Advanced Evo X](./crinacle/711%20in-ear/Advanced%20Evo%20X) by crinacle on 711
+- [Advanced Furai](./crinacle/Bruel%20&%20Kjaer%204620%20in-ear/Advanced%20Furai) by crinacle on Bruel & Kjaer 4620
+- [Advanced GT-R](./oratory1990/over-ear/Advanced%20GT-R) by oratory1990
+- [Advanced GT3 (bass)](./crinacle/711%20in-ear/Advanced%20GT3%20(bass)) by crinacle on 711
+- [Advanced GT3 (ref)](./crinacle/711%20in-ear/Advanced%20GT3%20(ref)) by crinacle on 711
+- [Advanced GT3 (treble)](./crinacle/711%20in-ear/Advanced%20GT3%20(treble)) by crinacle on 711
+- [Advanced GT3 Superbass (bass)](./crinacle/711%20in-ear/Advanced%20GT3%20Superbass%20(bass)) by crinacle on 711
+- [Advanced GT3 Superbass (ref)](./crinacle/711%20in-ear/Advanced%20GT3%20Superbass%20(ref)) by crinacle on 711
+- [Advanced GT3 Superbass (treble)](./crinacle/711%20in-ear/Advanced%20GT3%20Superbass%20(treble)) by crinacle on 711
+- [Advanced M3](./crinacle/711%20in-ear/Advanced%20M3) by crinacle on 711
+- [Advanced M4](./HypetheSonics/GRAS%20RA0045%20in-ear/Advanced%20M4) by HypetheSonics on GRAS RA0045
+- [Advanced M4](./crinacle/711%20in-ear/Advanced%20M4) by crinacle on 711
+- [Advanced M4](./Innerfidelity/in-ear/Advanced%20M4) by Innerfidelity
+- [Advanced M51D](./crinacle/711%20in-ear/Advanced%20M51D) by crinacle on 711
+- [Advanced M55D](./crinacle/711%20in-ear/Advanced%20M55D) by crinacle on 711
+- [Advanced Model X](./crinacle/711%20in-ear/Advanced%20Model%20X) by crinacle on 711
+- [Advanced S2000](./crinacle/711%20in-ear/Advanced%20S2000) by crinacle on 711
+- [Advanced Sleeper](./crinacle/Bruel%20&%20Kjaer%204620%20in-ear/Advanced%20Sleeper) by crinacle on Bruel & Kjaer 4620
+- [Aedle VK1](./Innerfidelity/over-ear/Aedle%20VK1) by Innerfidelity
+- [AfterShokz Aeropex](./Rtings/HMS%20II.3%20earbud/AfterShokz%20Aeropex) by Rtings on HMS II.3
+- [AfterShokz Trekz Air](./Rtings/HMS%20II.3%20earbud/AfterShokz%20Trekz%20Air) by Rtings on HMS II.3
+- [AFUL Acoustics Cantor](./Super%20Review/in-ear/AFUL%20Acoustics%20Cantor) by Super Review
+- [AFUL Acoustics MagicOne](./Super%20Review/in-ear/AFUL%20Acoustics%20MagicOne) by Super Review
+- [AFUL Acoustics MagicOne](./Kazi/in-ear/AFUL%20Acoustics%20MagicOne) by Kazi
+- [AFUL Acoustics MagicOne](./Filk/in-ear/AFUL%20Acoustics%20MagicOne) by Filk
+- [AFUL Acoustics Performer 5+2](./Super%20Review/in-ear/AFUL%20Acoustics%20Performer%205+2) by Super Review
+- [AFUL Cantor](./ToneDeafMonk/in-ear/AFUL%20Cantor) by ToneDeafMonk
+- [AFUL Cantor](./Jaytiss/in-ear/AFUL%20Cantor) by Jaytiss
+- [AFUL Explorer](./Super%20Review/in-ear/AFUL%20Explorer) by Super Review
+- [AFUL Explorer](./Fahryst/in-ear/AFUL%20Explorer) by Fahryst
+- [AFUL Explorer](./Jaytiss/in-ear/AFUL%20Explorer) by Jaytiss
+- [AFUL Explorer 3](./ToneDeafMonk/in-ear/AFUL%20Explorer%203) by ToneDeafMonk
+- [AFUL MagicOne (foam eartips)](./Jaytiss/in-ear/AFUL%20MagicOne%20(foam%20eartips)) by Jaytiss
+- [AFUL Performer 5](./Super%20Review/in-ear/AFUL%20Performer%205) by Super Review
+- [AFUL Performer 5](./Jaytiss/in-ear/AFUL%20Performer%205) by Jaytiss
+- [AFUL Performer 7](./ToneDeafMonk/in-ear/AFUL%20Performer%207) by ToneDeafMonk
+- [AFUL Performer 7](./Jaytiss/in-ear/AFUL%20Performer%207) by Jaytiss
+- [AFUL Performer 8](./Super%20Review/in-ear/AFUL%20Performer%208) by Super Review
+- [AFUL Performer 8](./kr0mka/in-ear/AFUL%20Performer%208) by kr0mka
+- [AFUL Performer 8](./ToneDeafMonk/in-ear/AFUL%20Performer%208) by ToneDeafMonk
+- [AFUL Performer 8](./Jaytiss/in-ear/AFUL%20Performer%208) by Jaytiss
+- [Agasound AGA ONE](./ToneDeafMonk/in-ear/Agasound%20AGA%20ONE) by ToneDeafMonk
+- [Aiaiai TMA-1](./Innerfidelity/over-ear/Aiaiai%20TMA-1) by Innerfidelity
+- [Aiaiai TMA-1 Studio](./Innerfidelity/over-ear/Aiaiai%20TMA-1%20Studio) by Innerfidelity
+- [Aiaiai TMA-2 DJ](./Rtings/Bruel%20&%20Kjaer%205128%20over-ear/Aiaiai%20TMA-2%20DJ) by Rtings on Bruel & Kjaer 5128
+- [Aiaiai TMA-2 HD Wireless](./oratory1990/over-ear/Aiaiai%20TMA-2%20HD%20Wireless) by oratory1990
+- [Aiderlot M5 (bass filter)](./RikudouGoku/in-ear/Aiderlot%20M5%20(bass%20filter)) by RikudouGoku
+- [Aiderlot M5 (no filter)](./RikudouGoku/in-ear/Aiderlot%20M5%20(no%20filter)) by RikudouGoku
+- [Aiderlot M5 (reference filter)](./RikudouGoku/in-ear/Aiderlot%20M5%20(reference%20filter)) by RikudouGoku
+- [Aiderlot M5 (treble filter)](./RikudouGoku/in-ear/Aiderlot%20M5%20(treble%20filter)) by RikudouGoku
+- [Aiderlot M5 Pro](./RikudouGoku/in-ear/Aiderlot%20M5%20Pro) by RikudouGoku
+- [Akai MPC](./Innerfidelity/over-ear/Akai%20MPC) by Innerfidelity
+- [AKG K1000](./Innerfidelity/over-ear/AKG%20K1000) by Innerfidelity
+- [AKG K167 Tiesto](./Innerfidelity/over-ear/AKG%20K167%20Tiesto) by Innerfidelity
+- [AKG K240 MKII](./oratory1990/over-ear/AKG%20K240%20MKII) by oratory1990
+- [AKG K240 MKII](./Rtings/HMS%20II.3%20over-ear/AKG%20K240%20MKII) by Rtings on HMS II.3
+- [AKG K240 MKII](./Headphone.com%20Legacy/over-ear/AKG%20K240%20MKII) by Headphone.com Legacy
+- [AKG K240 Monitor](./Innerfidelity/over-ear/AKG%20K240%20Monitor) by Innerfidelity
+- [AKG K240 Sextett](./oratory1990/over-ear/AKG%20K240%20Sextett) by oratory1990
+- [AKG K240 Sextett](./Innerfidelity/over-ear/AKG%20K240%20Sextett) by Innerfidelity
+- [AKG K240 Sextett (Dekoni Choice Leather DT earpads)](./oratory1990/over-ear/AKG%20K240%20Sextett%20(Dekoni%20Choice%20Leather%20DT%20earpads)) by oratory1990
+- [AKG K240 Studio](./oratory1990/over-ear/AKG%20K240%20Studio) by oratory1990
+- [AKG K240 Studio](./crinacle/GRAS%2043AG-7%20over-ear/AKG%20K240%20Studio) by crinacle on GRAS 43AG-7
+- [AKG K240DF](./Innerfidelity/over-ear/AKG%20K240DF) by Innerfidelity
+- [AKG K250](./oratory1990/over-ear/AKG%20K250) by oratory1990
+- [AKG K267](./oratory1990/over-ear/AKG%20K267) by oratory1990
+- [AKG K267 Tiesto (club)](./Innerfidelity/over-ear/AKG%20K267%20Tiesto%20(club)) by Innerfidelity
+- [AKG K267 Tiesto (stage)](./Innerfidelity/over-ear/AKG%20K267%20Tiesto%20(stage)) by Innerfidelity
+- [AKG K267 Tiesto (studio)](./Innerfidelity/over-ear/AKG%20K267%20Tiesto%20(studio)) by Innerfidelity
+- [AKG K271 MKII](./oratory1990/over-ear/AKG%20K271%20MKII) by oratory1990
+- [AKG K271 MKII](./Innerfidelity/over-ear/AKG%20K271%20MKII) by Innerfidelity
+- [AKG K271 MKII](./Headphone.com%20Legacy/over-ear/AKG%20K271%20MKII) by Headphone.com Legacy
+- [AKG K272HD](./Innerfidelity/over-ear/AKG%20K272HD) by Innerfidelity
+- [AKG K272HD](./Headphone.com%20Legacy/over-ear/AKG%20K272HD) by Headphone.com Legacy
+- [AKG K280 Parabolic](./oratory1990/over-ear/AKG%20K280%20Parabolic) by oratory1990
+- [AKG K3003](./oratory1990/in-ear/AKG%20K3003) by oratory1990
+- [AKG K3003 (bass boost filter)](./Innerfidelity/in-ear/AKG%20K3003%20(bass%20boost%20filter)) by Innerfidelity
+- [AKG K3003 (bass boost filter)](./Headphone.com%20Legacy/in-ear/AKG%20K3003%20(bass%20boost%20filter)) by Headphone.com Legacy
+- [AKG K3003 (high boost filter)](./Innerfidelity/in-ear/AKG%20K3003%20(high%20boost%20filter)) by Innerfidelity
+- [AKG K3003 (high boost filter)](./Headphone.com%20Legacy/in-ear/AKG%20K3003%20(high%20boost%20filter)) by Headphone.com Legacy
+- [AKG K3003 (reference filter)](./Innerfidelity/in-ear/AKG%20K3003%20(reference%20filter)) by Innerfidelity
+- [AKG K3003 (reference filter)](./Headphone.com%20Legacy/in-ear/AKG%20K3003%20(reference%20filter)) by Headphone.com Legacy
+- [AKG K340](./Innerfidelity/over-ear/AKG%20K340) by Innerfidelity
+- [AKG K361](./oratory1990/over-ear/AKG%20K361) by oratory1990
+- [AKG K361](./Kuulokenurkka/over-ear/AKG%20K361) by Kuulokenurkka
+- [AKG K361](./Rtings/Bruel%20&%20Kjaer%205128%20over-ear/AKG%20K361) by Rtings on Bruel & Kjaer 5128
+- [AKG K371](./oratory1990/over-ear/AKG%20K371) by oratory1990
+- [AKG K371](./crinacle/GRAS%2043AG-7%20over-ear/AKG%20K371) by crinacle on GRAS 43AG-7
+- [AKG K371](./Super%20Review/over-ear/AKG%20K371) by Super Review
+- [AKG K371](./Filk/over-ear/AKG%20K371) by Filk
+- [AKG K371](./Rtings/HMS%20II.3%20over-ear/AKG%20K371) by Rtings on HMS II.3
+- [AKG K371 (Brainwavz oval earpads)](./oratory1990/over-ear/AKG%20K371%20(Brainwavz%20oval%20earpads)) by oratory1990
+- [AKG K376](./Innerfidelity/in-ear/AKG%20K376) by Innerfidelity
+- [AKG K44](./Rtings/HMS%20II.3%20over-ear/AKG%20K44) by Rtings on HMS II.3
+- [AKG K450](./Innerfidelity/over-ear/AKG%20K450) by Innerfidelity
+- [AKG K501](./Innerfidelity/over-ear/AKG%20K501) by Innerfidelity
+- [AKG K518LE](./Innerfidelity/over-ear/AKG%20K518LE) by Innerfidelity
+- [AKG K52](./oratory1990/over-ear/AKG%20K52) by oratory1990
+- [AKG K52](./crinacle/GRAS%2043AG-7%20over-ear/AKG%20K52) by crinacle on GRAS 43AG-7
+- [AKG K52](./Auriculares%20Argentina/over-ear/AKG%20K52) by Auriculares Argentina
+- [AKG K550](./Innerfidelity/over-ear/AKG%20K550) by Innerfidelity
+- [AKG K550](./Headphone.com%20Legacy/over-ear/AKG%20K550) by Headphone.com Legacy
+- [AKG K553](./oratory1990/over-ear/AKG%20K553) by oratory1990
+- [AKG K601](./oratory1990/over-ear/AKG%20K601) by oratory1990
+- [AKG K601](./Headphone.com%20Legacy/over-ear/AKG%20K601) by Headphone.com Legacy
+- [AKG K601 (2007)](./Innerfidelity/over-ear/AKG%20K601%20(2007)) by Innerfidelity
+- [AKG K601 (Dekoni sheepskin earpads)](./oratory1990/over-ear/AKG%20K601%20(Dekoni%20sheepskin%20earpads)) by oratory1990
+- [AKG K601 (K701 earpads)](./oratory1990/over-ear/AKG%20K601%20(K701%20earpads)) by oratory1990
+- [AKG K612](./oratory1990/over-ear/AKG%20K612) by oratory1990
+- [AKG K612](./Innerfidelity/over-ear/AKG%20K612) by Innerfidelity
+- [AKG K612 Pro](./crinacle/GRAS%2043AG-7%20over-ear/AKG%20K612%20Pro) by crinacle on GRAS 43AG-7
+- [AKG K612 Pro](./Auriculares%20Argentina/over-ear/AKG%20K612%20Pro) by Auriculares Argentina
+- [AKG K619](./Innerfidelity/over-ear/AKG%20K619) by Innerfidelity
+- [AKG K67 Tiesto](./Innerfidelity/over-ear/AKG%20K67%20Tiesto) by Innerfidelity
+- [AKG K701](./oratory1990/over-ear/AKG%20K701) by oratory1990
+- [AKG K701](./crinacle/GRAS%2043AG-7%20over-ear/AKG%20K701) by crinacle on GRAS 43AG-7
+- [AKG K701](./Auriculares%20Argentina/over-ear/AKG%20K701) by Auriculares Argentina
+- [AKG K701](./Rtings/HMS%20II.3%20over-ear/AKG%20K701) by Rtings on HMS II.3
+- [AKG K701](./Innerfidelity/over-ear/AKG%20K701) by Innerfidelity
+- [AKG K701](./Headphone.com%20Legacy/over-ear/AKG%20K701) by Headphone.com Legacy
+- [AKG K701 (sample A)](./Innerfidelity/over-ear/AKG%20K701%20(sample%20A)) by Innerfidelity
+- [AKG K701 (sample B)](./Innerfidelity/over-ear/AKG%20K701%20(sample%20B)) by Innerfidelity
+- [AKG K702](./oratory1990/over-ear/AKG%20K702) by oratory1990
+- [AKG K702](./crinacle/GRAS%2043AG-7%20over-ear/AKG%20K702) by crinacle on GRAS 43AG-7
+- [AKG K702](./Auriculares%20Argentina/over-ear/AKG%20K702) by Auriculares Argentina
+- [AKG K702](./Rtings/HMS%20II.3%20over-ear/AKG%20K702) by Rtings on HMS II.3
+- [AKG K702](./Innerfidelity/over-ear/AKG%20K702) by Innerfidelity
+- [AKG K702](./Headphone.com%20Legacy/over-ear/AKG%20K702) by Headphone.com Legacy
+- [AKG K702 (Brainwavz XL earpads)](./oratory1990/over-ear/AKG%20K702%20(Brainwavz%20XL%20earpads)) by oratory1990
+- [AKG K702 (Geekria earpads)](./oratory1990/over-ear/AKG%20K702%20(Geekria%20earpads)) by oratory1990
+- [AKG K702 65th Anniversary Edition](./oratory1990/over-ear/AKG%20K702%2065th%20Anniversary%20Edition) by oratory1990
+- [AKG K702 65th Anniversary Edition](./Innerfidelity/over-ear/AKG%20K702%2065th%20Anniversary%20Edition) by Innerfidelity
+- [AKG K712](./oratory1990/over-ear/AKG%20K712) by oratory1990
+- [AKG K712](./crinacle/GRAS%2043AG-7%20over-ear/AKG%20K712) by crinacle on GRAS 43AG-7
+- [AKG K712](./Super%20Review/over-ear/AKG%20K712) by Super Review
+- [AKG K712](./Innerfidelity/over-ear/AKG%20K712) by Innerfidelity
+- [AKG K712](./Headphone.com%20Legacy/over-ear/AKG%20K712) by Headphone.com Legacy
+- [AKG K712 (Dekoni sheepskin earpads)](./oratory1990/over-ear/AKG%20K712%20(Dekoni%20sheepskin%20earpads)) by oratory1990
+- [AKG K712 PRO](./Kuulokenurkka/over-ear/AKG%20K712%20PRO) by Kuulokenurkka
+- [AKG K712 PRO](./Rtings/HMS%20II.3%20over-ear/AKG%20K712%20PRO) by Rtings on HMS II.3
+- [AKG K72](./oratory1990/over-ear/AKG%20K72) by oratory1990
+- [AKG K72](./crinacle/GRAS%2043AG-7%20over-ear/AKG%20K72) by crinacle on GRAS 43AG-7
+- [AKG K7XX](./oratory1990/over-ear/AKG%20K7XX) by oratory1990
+- [AKG K7XX](./crinacle/GRAS%2043AG-7%20over-ear/AKG%20K7XX) by crinacle on GRAS 43AG-7
+- [AKG K7XX](./Super%20Review/over-ear/AKG%20K7XX) by Super Review
+- [AKG K7XX](./Innerfidelity/over-ear/AKG%20K7XX) by Innerfidelity
+- [AKG K81 DJ](./Innerfidelity/over-ear/AKG%20K81%20DJ) by Innerfidelity
+- [AKG K81 DJ](./Headphone.com%20Legacy/over-ear/AKG%20K81%20DJ) by Headphone.com Legacy
+- [AKG K812](./oratory1990/over-ear/AKG%20K812) by oratory1990
+- [AKG K812](./crinacle/GRAS%2043AG-7%20over-ear/AKG%20K812) by crinacle on GRAS 43AG-7
+- [AKG K812](./Innerfidelity/over-ear/AKG%20K812) by Innerfidelity
+- [AKG K812](./Headphone.com%20Legacy/over-ear/AKG%20K812) by Headphone.com Legacy
+- [AKG K812 (serial number 001130)](./Innerfidelity/over-ear/AKG%20K812%20(serial%20number%20001130)) by Innerfidelity
+- [AKG K872](./oratory1990/over-ear/AKG%20K872) by oratory1990
+- [AKG K872 Pro](./crinacle/GRAS%2043AG-7%20over-ear/AKG%20K872%20Pro) by crinacle on GRAS 43AG-7
+- [AKG K92](./oratory1990/over-ear/AKG%20K92) by oratory1990
+- [AKG K92](./crinacle/GRAS%2043AG-7%20over-ear/AKG%20K92) by crinacle on GRAS 43AG-7
+- [AKG N20](./oratory1990/in-ear/AKG%20N20) by oratory1990
+- [AKG N200](./Rtings/HMS%20II.3%20in-ear/AKG%20N200) by Rtings on HMS II.3
+- [AKG N400](./oratory1990/in-ear/AKG%20N400) by oratory1990
+- [AKG N400](./crinacle/711%20in-ear/AKG%20N400) by crinacle on 711
+- [AKG N400](./HypetheSonics/Bruel%20&%20Kjaer%205128%20in-ear/AKG%20N400) by HypetheSonics on Bruel & Kjaer 5128
+- [AKG N5005](./oratory1990/in-ear/AKG%20N5005) by oratory1990
+- [AKG N5005 (bass boost)](./HypetheSonics/GRAS%20RA0045%20in-ear/AKG%20N5005%20(bass%20boost)) by HypetheSonics on GRAS RA0045
+- [AKG N5005 (bass boost)](./crinacle/711%20in-ear/AKG%20N5005%20(bass%20boost)) by crinacle on 711
+- [AKG N5005 (bass boost)](./Fahryst/in-ear/AKG%20N5005%20(bass%20boost)) by Fahryst
+- [AKG N5005 (high)](./HypetheSonics/GRAS%20RA0045%20in-ear/AKG%20N5005%20(high)) by HypetheSonics on GRAS RA0045
+- [AKG N5005 (high)](./crinacle/711%20in-ear/AKG%20N5005%20(high)) by crinacle on 711
+- [AKG N5005 (high)](./Fahryst/in-ear/AKG%20N5005%20(high)) by Fahryst
+- [AKG N5005 (mid high)](./HypetheSonics/GRAS%20RA0045%20in-ear/AKG%20N5005%20(mid%20high)) by HypetheSonics on GRAS RA0045
+- [AKG N5005 (mid high)](./crinacle/711%20in-ear/AKG%20N5005%20(mid%20high)) by crinacle on 711
+- [AKG N5005 (mid high)](./Fahryst/in-ear/AKG%20N5005%20(mid%20high)) by Fahryst
+- [AKG N5005 (reference)](./HypetheSonics/GRAS%20RA0045%20in-ear/AKG%20N5005%20(reference)) by HypetheSonics on GRAS RA0045
+- [AKG N5005 (reference)](./crinacle/711%20in-ear/AKG%20N5005%20(reference)) by crinacle on 711
+- [AKG N5005 (reference)](./Fahryst/in-ear/AKG%20N5005%20(reference)) by Fahryst
+- [AKG N60 NC (wired, passive)](./Innerfidelity/over-ear/AKG%20N60%20NC%20(wired,%20passive)) by Innerfidelity
+- [AKG N60 NC Wireless](./oratory1990/over-ear/AKG%20N60%20NC%20Wireless) by oratory1990
+- [AKG N60 NC Wireless](./Rtings/HMS%20II.3%20over-ear/AKG%20N60%20NC%20Wireless) by Rtings on HMS II.3
+- [AKG N700NC](./Rtings/HMS%20II.3%20over-ear/AKG%20N700NC) by Rtings on HMS II.3
+- [AKG N700NC M2](./oratory1990/over-ear/AKG%20N700NC%20M2) by oratory1990
+- [AKG N700NC M2](./crinacle/GRAS%2043AG-7%20over-ear/AKG%20N700NC%20M2) by crinacle on GRAS 43AG-7
+- [AKG N700NC M2](./Rtings/HMS%20II.3%20over-ear/AKG%20N700NC%20M2) by Rtings on HMS II.3
+- [AKG N700NC M2 (ANC on)](./Filk/over-ear/AKG%20N700NC%20M2%20(ANC%20on)) by Filk
+- [AKG N700NC M2 (passive)](./Filk/over-ear/AKG%20N700NC%20M2%20(passive)) by Filk
+- [AKG N9 Hybrid](./Kuulokenurkka/over-ear/AKG%20N9%20Hybrid) by Kuulokenurkka
+- [AKG N9 Hybrid (ANC on)](./Kuulokenurkka/over-ear/AKG%20N9%20Hybrid%20(ANC%20on)) by Kuulokenurkka
+- [AKG N9 Hybrid (ANC on, studio preset)](./Kuulokenurkka/over-ear/AKG%20N9%20Hybrid%20(ANC%20on,%20studio%20preset)) by Kuulokenurkka
+- [AKG N9 Hybrid (passive)](./Kuulokenurkka/over-ear/AKG%20N9%20Hybrid%20(passive)) by Kuulokenurkka
+- [AKG N90Q](./Innerfidelity/over-ear/AKG%20N90Q) by Innerfidelity
+- [AKG Q350 Quincy Jones](./Innerfidelity/in-ear/AKG%20Q350%20Quincy%20Jones) by Innerfidelity
+- [AKG Q350 Quincy Jones](./Headphone.com%20Legacy/in-ear/AKG%20Q350%20Quincy%20Jones) by Headphone.com Legacy
+- [AKG Q460 Quincy Jones](./Innerfidelity/over-ear/AKG%20Q460%20Quincy%20Jones) by Innerfidelity
+- [AKG Q460 Quincy Jones](./Headphone.com%20Legacy/over-ear/AKG%20Q460%20Quincy%20Jones) by Headphone.com Legacy
+- [AKG Q701](./oratory1990/over-ear/AKG%20Q701) by oratory1990
+- [AKG Q701](./Super%20Review/over-ear/AKG%20Q701) by Super Review
+- [AKG Q701](./Rtings/HMS%20II.3%20over-ear/AKG%20Q701) by Rtings on HMS II.3
+- [AKG Q701 Quincy Jones](./Innerfidelity/over-ear/AKG%20Q701%20Quincy%20Jones) by Innerfidelity
+- [AKG Q701 Quincy Jones](./Headphone.com%20Legacy/over-ear/AKG%20Q701%20Quincy%20Jones) by Headphone.com Legacy
+- [AKG Y50BT](./oratory1990/over-ear/AKG%20Y50BT) by oratory1990
+- [Akoustyx R-120](./Super%20Review/in-ear/Akoustyx%20R-120) by Super Review
+- [Akoustyx R-220](./oratory1990/in-ear/Akoustyx%20R-220) by oratory1990
+- [Akoustyx R-220](./Super%20Review/in-ear/Akoustyx%20R-220) by Super Review
+- [Akoustyx S-6](./Super%20Review/in-ear/Akoustyx%20S-6) by Super Review
+- [Alclair Electro](./crinacle/711%20in-ear/Alclair%20Electro) by crinacle on 711
+- [Alclair Studio3](./crinacle/711%20in-ear/Alclair%20Studio3) by crinacle on 711
+- [Alclair Studio4](./crinacle/711%20in-ear/Alclair%20Studio4) by crinacle on 711
+- [Alclair Studio4](./crinacle/Bruel%20&%20Kjaer%204620%20in-ear/Alclair%20Studio4) by crinacle on Bruel & Kjaer 4620
+- [Alclair Versa](./crinacle/711%20in-ear/Alclair%20Versa) by crinacle on 711
+- [Allen & Heath XD-53](./oratory1990/over-ear/Allen%20&%20Heath%20XD-53) by oratory1990
+- [Alpha & Delta AD01](./Innerfidelity/in-ear/Alpha%20&%20Delta%20AD01) by Innerfidelity
+- [Alpha & Delta D6](./crinacle/Bruel%20&%20Kjaer%204620%20in-ear/Alpha%20&%20Delta%20D6) by crinacle on Bruel & Kjaer 4620
+- [Alpha & Delta KS1](./ToneDeafMonk/in-ear/Alpha%20&%20Delta%20KS1) by ToneDeafMonk
+- [Alpha & Delta KS100](./Regan%20Cipher/in-ear/Alpha%20&%20Delta%20KS100) by Regan Cipher
+- [Alpha & Delta KS3](./crinacle/711%20in-ear/Alpha%20&%20Delta%20KS3) by crinacle on 711
+- [Alpha & Delta KS3](./ToneDeafMonk/in-ear/Alpha%20&%20Delta%20KS3) by ToneDeafMonk
+- [Alpha & Delta KS3](./crinacle/Bruel%20&%20Kjaer%204620%20in-ear/Alpha%20&%20Delta%20KS3) by crinacle on Bruel & Kjaer 4620
+- [Alpha Design Labs H128](./Innerfidelity/over-ear/Alpha%20Design%20Labs%20H128) by Innerfidelity
+- [Alpha Omega Omega (off-off-off)](./Super%20Review/in-ear/Alpha%20Omega%20Omega%20(off-off-off)) by Super Review
+- [Alpha Omega Omega (off-off-off)](./ToneDeafMonk/in-ear/Alpha%20Omega%20Omega%20(off-off-off)) by ToneDeafMonk
+- [Alpha Omega Omega (off-off-on)](./ToneDeafMonk/in-ear/Alpha%20Omega%20Omega%20(off-off-on)) by ToneDeafMonk
+- [Alpha Omega Omega (off-on-off)](./ToneDeafMonk/in-ear/Alpha%20Omega%20Omega%20(off-on-off)) by ToneDeafMonk
+- [Alpha Omega Omega (off-on-on)](./ToneDeafMonk/in-ear/Alpha%20Omega%20Omega%20(off-on-on)) by ToneDeafMonk
+- [Alpha Omega Omega (on-off-off)](./ToneDeafMonk/in-ear/Alpha%20Omega%20Omega%20(on-off-off)) by ToneDeafMonk
+- [Alpha Omega Omega (on-off-on)](./ToneDeafMonk/in-ear/Alpha%20Omega%20Omega%20(on-off-on)) by ToneDeafMonk
+- [Alpha Omega Omega (on-on-off)](./Super%20Review/in-ear/Alpha%20Omega%20Omega%20(on-on-off)) by Super Review
+- [Alpha Omega Omega (on-on-off)](./ToneDeafMonk/in-ear/Alpha%20Omega%20Omega%20(on-on-off)) by ToneDeafMonk
+- [Alpha Omega Omega (on-on-on)](./Super%20Review/in-ear/Alpha%20Omega%20Omega%20(on-on-on)) by Super Review
+- [Alpha Omega Omega (on-on-on)](./ToneDeafMonk/in-ear/Alpha%20Omega%20Omega%20(on-on-on)) by ToneDeafMonk
+- [Alpha Omega Omega on-off-off)](./Super%20Review/in-ear/Alpha%20Omega%20Omega%20on-off-off)) by Super Review
+- [Alpha Omega Ra](./Super%20Review/in-ear/Alpha%20Omega%20Ra) by Super Review
+- [Altec Lansing True Evo](./Rtings/HMS%20II.3%20in-ear/Altec%20Lansing%20True%20Evo) by Rtings on HMS II.3
+- [Altiat Cal.1H](./crinacle/GRAS%2043AG-7%20over-ear/Altiat%20Cal.1H) by crinacle on GRAS 43AG-7
+- [Amazon Echo Buds](./oratory1990/in-ear/Amazon%20Echo%20Buds) by oratory1990
+- [Amazon Echo Buds](./Rtings/HMS%20II.3%20in-ear/Amazon%20Echo%20Buds) by Rtings on HMS II.3
+- [Amazon Echo Buds Gen 2](./Rtings/HMS%20II.3%20in-ear/Amazon%20Echo%20Buds%20Gen%202) by Rtings on HMS II.3
+- [Amazon Echo Buds Gen 3](./Rtings/HMS%20II.3%20in-ear/Amazon%20Echo%20Buds%20Gen%203) by Rtings on HMS II.3
+- [AmazonBasics Lightweight On Ear](./Rtings/HMS%20II.3%20over-ear/AmazonBasics%20Lightweight%20On%20Ear) by Rtings on HMS II.3
+- [Ambient Acoustics AM16](./crinacle/711%20in-ear/Ambient%20Acoustics%20AM16) by crinacle on 711
+- [Ambient Acoustics AM24](./crinacle/711%20in-ear/Ambient%20Acoustics%20AM24) by crinacle on 711
+- [Ambient Acoustics AM7](./crinacle/711%20in-ear/Ambient%20Acoustics%20AM7) by crinacle on 711
+- [Ambient Acoustics AM7 (blue)](./crinacle/711%20in-ear/Ambient%20Acoustics%20AM7%20(blue)) by crinacle on 711
+- [Ambient Acoustics AM7 (red)](./crinacle/711%20in-ear/Ambient%20Acoustics%20AM7%20(red)) by crinacle on 711
+- [Ambient Acoustics AM7 (yellow)](./crinacle/711%20in-ear/Ambient%20Acoustics%20AM7%20(yellow)) by crinacle on 711
+- [Ambient Acoustics MAD16](./crinacle/711%20in-ear/Ambient%20Acoustics%20MAD16) by crinacle on 711
+- [Ambient Acoustics MAD24](./crinacle/711%20in-ear/Ambient%20Acoustics%20MAD24) by crinacle on 711
+- [Ambient Dynamics AD-006 Lyndale](./crinacle/711%20in-ear/Ambient%20Dynamics%20AD-006%20Lyndale) by crinacle on 711
+- [AME Aura](./Jaytiss/in-ear/AME%20Aura) by Jaytiss
+- [AME Gaia](./Jaytiss/in-ear/AME%20Gaia) by Jaytiss
+- [AME Mousa](./Jaytiss/in-ear/AME%20Mousa) by Jaytiss
+- [AME Radioso](./Jaytiss/in-ear/AME%20Radioso) by Jaytiss
+- [AME Raven KR version](./Jaytiss/in-ear/AME%20Raven%20KR%20version) by Jaytiss
+- [Andover Audio PM-50 (medium squared earpads)](./oratory1990/over-ear/Andover%20Audio%20PM-50%20(medium%20squared%20earpads)) by oratory1990
+- [Andover Audio PM-50 (small rounded earpads)](./oratory1990/over-ear/Andover%20Audio%20PM-50%20(small%20rounded%20earpads)) by oratory1990
+- [Anew U1](./Hi%20End%20Portable/in-ear/Anew%20U1) by Hi End Portable
+- [Anker Liberty 4 Pro](./DHRME/in-ear/Anker%20Liberty%204%20Pro) by DHRME
+- [Anker Liberty 5](./DHRME/in-ear/Anker%20Liberty%205) by DHRME
+- [Anker Life P2i](./Regan%20Cipher/in-ear/Anker%20Life%20P2i) by Regan Cipher
+- [Anker P3i](./Regan%20Cipher/in-ear/Anker%20P3i) by Regan Cipher
+- [Anker SoundBuds Curve](./Rtings/HMS%20II.3%20in-ear/Anker%20SoundBuds%20Curve) by Rtings on HMS II.3
+- [Anker SoundBuds Curve Upgraded 2019](./Rtings/HMS%20II.3%20in-ear/Anker%20SoundBuds%20Curve%20Upgraded%202019) by Rtings on HMS II.3
+- [Anker SoundBuds Life](./Rtings/HMS%20II.3%20in-ear/Anker%20SoundBuds%20Life) by Rtings on HMS II.3
+- [Anker SoundBuds Sport](./Rtings/HMS%20II.3%20in-ear/Anker%20SoundBuds%20Sport) by Rtings on HMS II.3
+- [Anker Soundcore Aerofit Pro](./Regan%20Cipher/earbud/Anker%20Soundcore%20Aerofit%20Pro) by Regan Cipher
+- [Anker Soundcore C30i](./Rtings/Bruel%20&%20Kjaer%205128%20in-ear/Anker%20Soundcore%20C30i) by Rtings on Bruel & Kjaer 5128
+- [Anker Soundcore Liberty 2 Pro](./oratory1990/in-ear/Anker%20Soundcore%20Liberty%202%20Pro) by oratory1990
+- [Anker Soundcore Liberty 2 Pro](./crinacle/711%20in-ear/Anker%20Soundcore%20Liberty%202%20Pro) by crinacle on 711
+- [Anker Soundcore Liberty 2 Pro](./Rtings/HMS%20II.3%20in-ear/Anker%20Soundcore%20Liberty%202%20Pro) by Rtings on HMS II.3
+- [Anker Soundcore Liberty 3 Pro](./HypetheSonics/GRAS%20RA0045%20in-ear/Anker%20Soundcore%20Liberty%203%20Pro) by HypetheSonics on GRAS RA0045
+- [Anker Soundcore Liberty 3 Pro](./Harpo/in-ear/Anker%20Soundcore%20Liberty%203%20Pro) by Harpo
+- [Anker Soundcore Liberty 3 Pro](./Regan%20Cipher/in-ear/Anker%20Soundcore%20Liberty%203%20Pro) by Regan Cipher
+- [Anker Soundcore Liberty 3 Pro](./Rtings/HMS%20II.3%20in-ear/Anker%20Soundcore%20Liberty%203%20Pro) by Rtings on HMS II.3
+- [Anker Soundcore Liberty 4](./Rtings/HMS%20II.3%20in-ear/Anker%20Soundcore%20Liberty%204) by Rtings on HMS II.3
+- [Anker Soundcore Liberty 4 NC](./Regan%20Cipher/in-ear/Anker%20Soundcore%20Liberty%204%20NC) by Regan Cipher
+- [Anker Soundcore Liberty 4 NC](./DHRME/in-ear/Anker%20Soundcore%20Liberty%204%20NC) by DHRME
+- [Anker Soundcore Liberty 4 NC](./Rtings/Bruel%20&%20Kjaer%205128%20in-ear/Anker%20Soundcore%20Liberty%204%20NC) by Rtings on Bruel & Kjaer 5128
+- [Anker Soundcore Liberty Air](./Rtings/HMS%20II.3%20in-ear/Anker%20Soundcore%20Liberty%20Air) by Rtings on HMS II.3
+- [Anker Soundcore Liberty Air 2](./oratory1990/in-ear/Anker%20Soundcore%20Liberty%20Air%202) by oratory1990
+- [Anker Soundcore Liberty Air 2](./crinacle/711%20in-ear/Anker%20Soundcore%20Liberty%20Air%202) by crinacle on 711
+- [Anker Soundcore Liberty Air 2](./Rtings/HMS%20II.3%20in-ear/Anker%20Soundcore%20Liberty%20Air%202) by Rtings on HMS II.3
+- [Anker Soundcore Liberty Air 2 Pro](./Rtings/HMS%20II.3%20in-ear/Anker%20Soundcore%20Liberty%20Air%202%20Pro) by Rtings on HMS II.3
+- [Anker Soundcore Liberty Lite](./Rtings/HMS%20II.3%20in-ear/Anker%20Soundcore%20Liberty%20Lite) by Rtings on HMS II.3
+- [Anker Soundcore Life 2](./Rtings/HMS%20II.3%20over-ear/Anker%20Soundcore%20Life%202) by Rtings on HMS II.3
+- [Anker Soundcore Life A2 NC](./Rtings/HMS%20II.3%20in-ear/Anker%20Soundcore%20Life%20A2%20NC) by Rtings on HMS II.3
+- [Anker Soundcore Life Dot 2](./Rtings/HMS%20II.3%20in-ear/Anker%20Soundcore%20Life%20Dot%202) by Rtings on HMS II.3
+- [Anker Soundcore Life P2](./Rtings/HMS%20II.3%20in-ear/Anker%20Soundcore%20Life%20P2) by Rtings on HMS II.3
+- [Anker Soundcore Life P3](./Rtings/HMS%20II.3%20in-ear/Anker%20Soundcore%20Life%20P3) by Rtings on HMS II.3
+- [Anker Soundcore Life Q20](./Rtings/HMS%20II.3%20over-ear/Anker%20Soundcore%20Life%20Q20) by Rtings on HMS II.3
+- [Anker Soundcore Life Q30](./Kuulokenurkka/over-ear/Anker%20Soundcore%20Life%20Q30) by Kuulokenurkka
+- [Anker Soundcore Life Q30](./Rtings/Bruel%20&%20Kjaer%205128%20over-ear/Anker%20Soundcore%20Life%20Q30) by Rtings on Bruel & Kjaer 5128
+- [Anker Soundcore Life Q30 (ANC off)](./oratory1990/over-ear/Anker%20Soundcore%20Life%20Q30%20(ANC%20off)) by oratory1990
+- [Anker Soundcore Life Q30 (ANC on)](./oratory1990/over-ear/Anker%20Soundcore%20Life%20Q30%20(ANC%20on)) by oratory1990
+- [Anker Soundcore Life Q35](./Rtings/HMS%20II.3%20over-ear/Anker%20Soundcore%20Life%20Q35) by Rtings on HMS II.3
+- [Anker Soundcore Life Q35 (ANC off)](./oratory1990/over-ear/Anker%20Soundcore%20Life%20Q35%20(ANC%20off)) by oratory1990
+- [Anker Soundcore Life Q35 (ANC on)](./oratory1990/over-ear/Anker%20Soundcore%20Life%20Q35%20(ANC%20on)) by oratory1990
+- [Anker Soundcore Life Q35 (wired, passive)](./oratory1990/over-ear/Anker%20Soundcore%20Life%20Q35%20(wired,%20passive)) by oratory1990
+- [Anker Soundcore P25i](./Rtings/Bruel%20&%20Kjaer%205128%20in-ear/Anker%20Soundcore%20P25i) by Rtings on Bruel & Kjaer 5128
+- [Anker Soundcore P40i](./Rtings/Bruel%20&%20Kjaer%205128%20in-ear/Anker%20Soundcore%20P40i) by Rtings on Bruel & Kjaer 5128
+- [Anker Soundcore Sleep A20](./DHRME/in-ear/Anker%20Soundcore%20Sleep%20A20) by DHRME
+- [Anker Soundcore Space A40](./Regan%20Cipher/in-ear/Anker%20Soundcore%20Space%20A40) by Regan Cipher
+- [Anker Soundcore Space A40](./Rtings/Bruel%20&%20Kjaer%205128%20in-ear/Anker%20Soundcore%20Space%20A40) by Rtings on Bruel & Kjaer 5128
+- [Anker Soundcore Space NC](./Rtings/HMS%20II.3%20over-ear/Anker%20Soundcore%20Space%20NC) by Rtings on HMS II.3
+- [Anker Soundcore Space One](./oratory1990/over-ear/Anker%20Soundcore%20Space%20One) by oratory1990
+- [Anker Soundcore Space One](./Rtings/HMS%20II.3%20over-ear/Anker%20Soundcore%20Space%20One) by Rtings on HMS II.3
+- [Anker Soundcore Space Q45](./Kuulokenurkka/over-ear/Anker%20Soundcore%20Space%20Q45) by Kuulokenurkka
+- [Anker Soundcore Space Q45](./Filk/over-ear/Anker%20Soundcore%20Space%20Q45) by Filk
+- [Anker Soundcore Space Q45](./Rtings/Bruel%20&%20Kjaer%205128%20over-ear/Anker%20Soundcore%20Space%20Q45) by Rtings on Bruel & Kjaer 5128
+- [Anker Soundcore Space Q45 (ANC on)](./oratory1990/over-ear/Anker%20Soundcore%20Space%20Q45%20(ANC%20on)) by oratory1990
+- [Anker Soundcore Space Q45 (wired, passive)](./oratory1990/over-ear/Anker%20Soundcore%20Space%20Q45%20(wired,%20passive)) by oratory1990
+- [Anker Soundcore Spirit X](./Rtings/HMS%20II.3%20in-ear/Anker%20Soundcore%20Spirit%20X) by Rtings on HMS II.3
+- [Anker Zolo Liberty+](./Rtings/HMS%20II.3%20in-ear/Anker%20Zolo%20Liberty+) by Rtings on HMS II.3
+- [Anthem Five E2 (CIEM)](./crinacle/711%20in-ear/Anthem%20Five%20E2%20(CIEM)) by crinacle on 711
+- [Anthem Five E4 (CIEM)](./crinacle/711%20in-ear/Anthem%20Five%20E4%20(CIEM)) by crinacle on 711
+- [AOSHIDA E20](./Harpo/in-ear/AOSHIDA%20E20) by Harpo
+- [AOSHIDA E20](./ToneDeafMonk/in-ear/AOSHIDA%20E20) by ToneDeafMonk
+- [Apevoix Grit](./Hi%20End%20Portable/in-ear/Apevoix%20Grit) by Hi End Portable
+- [Apple AirPod 4 (transparency)](./Regan%20Cipher/earbud/Apple%20AirPod%204%20(transparency)) by Regan Cipher
+- [Apple AirPods (1st generation)](./oratory1990/earbud/Apple%20AirPods%20(1st%20generation)) by oratory1990
+- [Apple AirPods (1st generation)](./Rtings/HMS%20II.3%20earbud/Apple%20AirPods%20(1st%20generation)) by Rtings on HMS II.3
+- [Apple AirPods (2nd generation)](./Rtings/HMS%20II.3%20earbud/Apple%20AirPods%20(2nd%20generation)) by Rtings on HMS II.3
+- [Apple AirPods (3rd generation)](./Rtings/Bruel%20&%20Kjaer%205128%20earbud/Apple%20AirPods%20(3rd%20generation)) by Rtings on Bruel & Kjaer 5128
+- [Apple AirPods 2](./Super%20Review/earbud/Apple%20AirPods%202) by Super Review
+- [Apple AirPods 3](./Super%20Review/earbud/Apple%20AirPods%203) by Super Review
+- [Apple AirPods 4](./Rtings/Bruel%20&%20Kjaer%205128%20earbud/Apple%20AirPods%204) by Rtings on Bruel & Kjaer 5128
+- [Apple AirPods 4 (ANC on)](./Rtings/Bruel%20&%20Kjaer%205128%20earbud/Apple%20AirPods%204%20(ANC%20on)) by Rtings on Bruel & Kjaer 5128
+- [Apple AirPods 4 (ANC on)](./Regan%20Cipher/earbud/Apple%20AirPods%204%20(ANC%20on)) by Regan Cipher
+- [Apple AirPods Max](./oratory1990/over-ear/Apple%20AirPods%20Max) by oratory1990
+- [Apple AirPods Max](./crinacle/GRAS%2043AG-7%20over-ear/Apple%20AirPods%20Max) by crinacle on GRAS 43AG-7
+- [Apple AirPods Max](./Rtings/Bruel%20&%20Kjaer%205128%20over-ear/Apple%20AirPods%20Max) by Rtings on Bruel & Kjaer 5128
+- [Apple AirPods Max (3rd party pleather earpads)](./oratory1990/over-ear/Apple%20AirPods%20Max%20(3rd%20party%20pleather%20earpads)) by oratory1990
+- [Apple AirPods Pro](./crinacle/711%20in-ear/Apple%20AirPods%20Pro) by crinacle on 711
+- [Apple AirPods Pro](./Super%20Review/in-ear/Apple%20AirPods%20Pro) by Super Review
+- [Apple AirPods Pro](./HypetheSonics/Bruel%20&%20Kjaer%205128%20in-ear/Apple%20AirPods%20Pro) by HypetheSonics on Bruel & Kjaer 5128
+- [Apple AirPods Pro](./Rtings/HMS%20II.3%20in-ear/Apple%20AirPods%20Pro) by Rtings on HMS II.3
+- [Apple Airpods Pro 2](./HypetheSonics/GRAS%20RA0045%20in-ear/Apple%20Airpods%20Pro%202) by HypetheSonics on GRAS RA0045
+- [Apple Airpods Pro 2](./Harpo/in-ear/Apple%20Airpods%20Pro%202) by Harpo
+- [Apple Airpods Pro 2](./Filk/in-ear/Apple%20Airpods%20Pro%202) by Filk
+- [Apple AirPods Pro 2 (51dB + ANC)](./crinacle/711%20in-ear/Apple%20AirPods%20Pro%202%20(51dB%20+%20ANC)) by crinacle on 711
+- [Apple AirPods Pro 2 (56dB + ANC)](./crinacle/711%20in-ear/Apple%20AirPods%20Pro%202%20(56dB%20+%20ANC)) by crinacle on 711
+- [Apple AirPods Pro 2 (60dB + ANC)](./crinacle/711%20in-ear/Apple%20AirPods%20Pro%202%20(60dB%20+%20ANC)) by crinacle on 711
+- [Apple AirPods Pro 2 (65dB + ANC)](./crinacle/711%20in-ear/Apple%20AirPods%20Pro%202%20(65dB%20+%20ANC)) by crinacle on 711
+- [Apple AirPods Pro 2 (69dB + ANC)](./crinacle/711%20in-ear/Apple%20AirPods%20Pro%202%20(69dB%20+%20ANC)) by crinacle on 711
+- [Apple AirPods Pro 2 (73dB + ANC)](./crinacle/711%20in-ear/Apple%20AirPods%20Pro%202%20(73dB%20+%20ANC)) by crinacle on 711
+- [Apple AirPods Pro 2 (77dB + ANC)](./crinacle/711%20in-ear/Apple%20AirPods%20Pro%202%20(77dB%20+%20ANC)) by crinacle on 711
+- [Apple AirPods Pro 2 (81dB + ANC)](./crinacle/711%20in-ear/Apple%20AirPods%20Pro%202%20(81dB%20+%20ANC)) by crinacle on 711
+- [Apple AirPods Pro 2 (84dB + ANC)](./crinacle/711%20in-ear/Apple%20AirPods%20Pro%202%20(84dB%20+%20ANC)) by crinacle on 711
+- [Apple AirPods Pro 2 (88dB + ANC)](./crinacle/711%20in-ear/Apple%20AirPods%20Pro%202%20(88dB%20+%20ANC)) by crinacle on 711
+- [Apple AirPods Pro 2 (91dB + ANC)](./crinacle/711%20in-ear/Apple%20AirPods%20Pro%202%20(91dB%20+%20ANC)) by crinacle on 711
+- [Apple AirPods Pro 2 (ANC mode)](./crinacle/711%20in-ear/Apple%20AirPods%20Pro%202%20(ANC%20mode)) by crinacle on 711
+- [Apple AirPods Pro 2 (passive mode)](./crinacle/711%20in-ear/Apple%20AirPods%20Pro%202%20(passive%20mode)) by crinacle on 711
+- [Apple AirPods Pro 2 (transparency mode)](./crinacle/711%20in-ear/Apple%20AirPods%20Pro%202%20(transparency%20mode)) by crinacle on 711
+- [Apple AirPods Pro2](./Rtings/Bruel%20&%20Kjaer%205128%20in-ear/Apple%20AirPods%20Pro2) by Rtings on Bruel & Kjaer 5128
+- [Apple EarPods](./Super%20Review/earbud/Apple%20EarPods) by Super Review
+- [Apple EarPods](./Innerfidelity/earbud/Apple%20EarPods) by Innerfidelity
+- [Apple EarPods](./Rtings/HMS%20II.3%20earbud/Apple%20EarPods) by Rtings on HMS II.3
+- [Apple EarPods](./Headphone.com%20Legacy/earbud/Apple%20EarPods) by Headphone.com Legacy
+- [Apple In-Ear (2013)](./Innerfidelity/in-ear/Apple%20In-Ear%20(2013)) by Innerfidelity
+- [Apple iPod Ear Buds](./Innerfidelity/earbud/Apple%20iPod%20Ear%20Buds) by Innerfidelity
+- [Apple iPod Ear Buds (sample A)](./Innerfidelity/earbud/Apple%20iPod%20Ear%20Buds%20(sample%20A)) by Innerfidelity
+- [Apple iPod Ear Buds (sample B)](./Innerfidelity/earbud/Apple%20iPod%20Ear%20Buds%20(sample%20B)) by Innerfidelity
+- [Apple ME186 In-Ear Headphones](./oratory1990/in-ear/Apple%20ME186%20In-Ear%20Headphones) by oratory1990
+- [ARC Mira](./crinacle/711%20in-ear/ARC%20Mira) by crinacle on 711
+- [ARC Oculus](./crinacle/711%20in-ear/ARC%20Oculus) by crinacle on 711
+- [ARC Pollux](./crinacle/711%20in-ear/ARC%20Pollux) by crinacle on 711
+- [Aroma Audio Ace (off-off)](./crinacle/711%20in-ear/Aroma%20Audio%20Ace%20(off-off)) by crinacle on 711
+- [Aroma Audio Ace (off-on)](./crinacle/711%20in-ear/Aroma%20Audio%20Ace%20(off-on)) by crinacle on 711
+- [Aroma Audio Ace (on-off)](./crinacle/711%20in-ear/Aroma%20Audio%20Ace%20(on-off)) by crinacle on 711
+- [Aroma Audio Ace (on-on)](./crinacle/711%20in-ear/Aroma%20Audio%20Ace%20(on-on)) by crinacle on 711
+- [Aroma Audio Early](./crinacle/711%20in-ear/Aroma%20Audio%20Early) by crinacle on 711
+- [Aroma Audio Fei Wan](./Fahryst/in-ear/Aroma%20Audio%20Fei%20Wan) by Fahryst
+- [Aroma Audio Fei Wan](./Jaytiss/in-ear/Aroma%20Audio%20Fei%20Wan) by Jaytiss
+- [Aroma Audio Jewel](./Fahryst/in-ear/Aroma%20Audio%20Jewel) by Fahryst
+- [Aroma Audio Shock](./crinacle/711%20in-ear/Aroma%20Audio%20Shock) by crinacle on 711
+- [Aroma Audio Star](./crinacle/711%20in-ear/Aroma%20Audio%20Star) by crinacle on 711
+- [Aroma Audio Thunder](./ToneDeafMonk/in-ear/Aroma%20Audio%20Thunder) by ToneDeafMonk
+- [Aroma Audio Twins (bass)](./crinacle/711%20in-ear/Aroma%20Audio%20Twins%20(bass)) by crinacle on 711
+- [Aroma Audio Twins (treble)](./crinacle/711%20in-ear/Aroma%20Audio%20Twins%20(treble)) by crinacle on 711
+- [Aroma Audio Witch Girl Pro](./crinacle/711%20in-ear/Aroma%20Audio%20Witch%20Girl%20Pro) by crinacle on 711
+- [Aroma Audio Witch Girl S](./crinacle/711%20in-ear/Aroma%20Audio%20Witch%20Girl%20S) by crinacle on 711
+- [Aroma Audio Witch Girl W12](./crinacle/711%20in-ear/Aroma%20Audio%20Witch%20Girl%20W12) by crinacle on 711
+- [Aroma Audio Yao](./crinacle/711%20in-ear/Aroma%20Audio%20Yao) by crinacle on 711
+- [Arpegear Hane (off-off-off-off)](./Super%20Review/in-ear/Arpegear%20Hane%20(off-off-off-off)) by Super Review
+- [Arpegear Hane (off-off-off-on)](./Super%20Review/in-ear/Arpegear%20Hane%20(off-off-off-on)) by Super Review
+- [Arpegear Hane (off-off-on-off)](./Super%20Review/in-ear/Arpegear%20Hane%20(off-off-on-off)) by Super Review
+- [Arpegear Hane (off-on-off-off)](./Super%20Review/in-ear/Arpegear%20Hane%20(off-on-off-off)) by Super Review
+- [Arpegear Hane (on-off-off-off)](./Super%20Review/in-ear/Arpegear%20Hane%20(on-off-off-off)) by Super Review
+- [ARTTI R1](./Fahryst/in-ear/ARTTI%20R1) by Fahryst
+- [ARTTI R1](./ToneDeafMonk/in-ear/ARTTI%20R1) by ToneDeafMonk
+- [ARTTI R1](./Jaytiss/in-ear/ARTTI%20R1) by Jaytiss
+- [ARTTI R2](./ToneDeafMonk/in-ear/ARTTI%20R2) by ToneDeafMonk
+- [ARTTI R3](./ToneDeafMonk/in-ear/ARTTI%20R3) by ToneDeafMonk
+- [ARTTI R6](./ToneDeafMonk/in-ear/ARTTI%20R6) by ToneDeafMonk
+- [ARTTI T10](./Fahryst/in-ear/ARTTI%20T10) by Fahryst
+- [ARTTI T10](./ToneDeafMonk/in-ear/ARTTI%20T10) by ToneDeafMonk
+- [ARTTI T10 Pro](./ToneDeafMonk/in-ear/ARTTI%20T10%20Pro) by ToneDeafMonk
+- [ARTTI T10 Pro](./Jaytiss/in-ear/ARTTI%20T10%20Pro) by Jaytiss
+- [Astell & Kern (Astell&Kern) T8iE](./crinacle/711%20in-ear/Astell%20&%20Kern%20(Astell&Kern)%20T8iE) by crinacle on 711
+- [Astell & Kern AURA](./HypetheSonics/GRAS%20RA0045%20in-ear/Astell%20&%20Kern%20AURA) by HypetheSonics on GRAS RA0045
+- [Astell & Kern Odyssey](./HypetheSonics/GRAS%20RA0045%20in-ear/Astell%20&%20Kern%20Odyssey) by HypetheSonics on GRAS RA0045
+- [Astell & Kern Rosie (2 o'clock)](./crinacle/711%20in-ear/Astell%20&%20Kern%20Rosie%20(2%20o'clock)) by crinacle on 711
+- [Astell & Kern Rosie (max)](./crinacle/711%20in-ear/Astell%20&%20Kern%20Rosie%20(max)) by crinacle on 711
+- [Astell & Kern Rosie (min)](./crinacle/711%20in-ear/Astell%20&%20Kern%20Rosie%20(min)) by crinacle on 711
+- [Astell & Kern T9iE](./crinacle/711%20in-ear/Astell%20&%20Kern%20T9iE) by crinacle on 711
+- [Astell & Kern x Empire Ears Novus](./Fahryst/in-ear/Astell%20&%20Kern%20x%20Empire%20Ears%20Novus) by Fahryst
+- [ASTRO Gaming A10](./Rtings/HMS%20II.3%20over-ear/ASTRO%20Gaming%20A10) by Rtings on HMS II.3
+- [ASTRO Gaming A10 (Gen 2)](./Rtings/HMS%20II.3%20over-ear/ASTRO%20Gaming%20A10%20(Gen%202)) by Rtings on HMS II.3
+- [ASTRO Gaming A20](./Rtings/HMS%20II.3%20over-ear/ASTRO%20Gaming%20A20) by Rtings on HMS II.3
+- [ASTRO Gaming A20 (Gen 2)](./Rtings/HMS%20II.3%20over-ear/ASTRO%20Gaming%20A20%20(Gen%202)) by Rtings on HMS II.3
+- [ASTRO Gaming A30](./Rtings/HMS%20II.3%20over-ear/ASTRO%20Gaming%20A30) by Rtings on HMS II.3
+- [ASTRO Gaming A40 TR](./crinacle/GRAS%2043AG-7%20over-ear/ASTRO%20Gaming%20A40%20TR) by crinacle on GRAS 43AG-7
+- [ASTRO Gaming A40 TR](./Rtings/Bruel%20&%20Kjaer%205128%20over-ear/ASTRO%20Gaming%20A40%20TR) by Rtings on Bruel & Kjaer 5128
+- [ASTRO Gaming A50 (Gen 3 2017)](./Rtings/HMS%20II.3%20over-ear/ASTRO%20Gaming%20A50%20(Gen%203%202017)) by Rtings on HMS II.3
+- [ASTRO Gaming A50 (Gen 4 2019)](./Rtings/Bruel%20&%20Kjaer%205128%20over-ear/ASTRO%20Gaming%20A50%20(Gen%204%202019)) by Rtings on Bruel & Kjaer 5128
+- [ASTRO Gaming A50 X](./Filk/over-ear/ASTRO%20Gaming%20A50%20X) by Filk
+- [ASTRO Gaming A50 X](./Rtings/Bruel%20&%20Kjaer%205128%20over-ear/ASTRO%20Gaming%20A50%20X) by Rtings on Bruel & Kjaer 5128
+- [Astrotec AM90](./Innerfidelity/in-ear/Astrotec%20AM90) by Innerfidelity
+- [Astrotec Archimedes](./Kazi/in-ear/Astrotec%20Archimedes) by Kazi
+- [Astrotec AX35](./Innerfidelity/in-ear/Astrotec%20AX35) by Innerfidelity
+- [Astrotec AX7](./Innerfidelity/in-ear/Astrotec%20AX7) by Innerfidelity
+- [Astrotec Delphinus 5](./crinacle/711%20in-ear/Astrotec%20Delphinus%205) by crinacle on 711
+- [Astrotec Lyra Nature](./Super%20Review/earbud/Astrotec%20Lyra%20Nature) by Super Review
+- [Astrotec Lyra Nature (no foam)](./Super%20Review/earbud/Astrotec%20Lyra%20Nature%20(no%20foam)) by Super Review
+- [Astrotec Volans](./crinacle/711%20in-ear/Astrotec%20Volans) by crinacle on 711
+- [ASUS ROG Cetra True Wireless SpeedNova](./Rtings/Bruel%20&%20Kjaer%205128%20in-ear/ASUS%20ROG%20Cetra%20True%20Wireless%20SpeedNova) by Rtings on Bruel & Kjaer 5128
+- [ASUS ROG Delta S Core (fabric earpads)](./Filk/over-ear/ASUS%20ROG%20Delta%20S%20Core%20(fabric%20earpads)) by Filk
+- [ASUS ROG Delta S Core (leather earpads)](./Filk/over-ear/ASUS%20ROG%20Delta%20S%20Core%20(leather%20earpads)) by Filk
+- [Atomic Floyd SuperDarts](./crinacle/711%20in-ear/Atomic%20Floyd%20SuperDarts) by crinacle on 711
+- [Audeze CRBN](./oratory1990/over-ear/Audeze%20CRBN) by oratory1990
+- [Audeze CRBN](./crinacle/GRAS%2043AG-7%20over-ear/Audeze%20CRBN) by crinacle on GRAS 43AG-7
+- [Audeze EL-8 Closed Back](./Innerfidelity/over-ear/Audeze%20EL-8%20Closed%20Back) by Innerfidelity
+- [Audeze EL-8 Open Back](./Innerfidelity/over-ear/Audeze%20EL-8%20Open%20Back) by Innerfidelity
+- [Audeze Euclid](./oratory1990/in-ear/Audeze%20Euclid) by oratory1990
+- [Audeze Euclid](./crinacle/711%20in-ear/Audeze%20Euclid) by crinacle on 711
+- [Audeze Euclid](./crinacle/Bruel%20&%20Kjaer%204620%20in-ear/Audeze%20Euclid) by crinacle on Bruel & Kjaer 4620
+- [Audeze iSINE 10](./oratory1990/in-ear/Audeze%20iSINE%2010) by oratory1990
+- [Audeze iSINE 10](./crinacle/711%20in-ear/Audeze%20iSINE%2010) by crinacle on 711
+- [Audeze iSINE 10](./freeryder05/in-ear/Audeze%20iSINE%2010) by freeryder05
+- [Audeze iSINE 10 (Cipher cable)](./freeryder05/in-ear/Audeze%20iSINE%2010%20(Cipher%20cable)) by freeryder05
+- [Audeze iSINE 20](./oratory1990/in-ear/Audeze%20iSINE%2020) by oratory1990
+- [Audeze iSINE 20](./crinacle/711%20in-ear/Audeze%20iSINE%2020) by crinacle on 711
+- [Audeze iSINE 20](./Innerfidelity/in-ear/Audeze%20iSINE%2020) by Innerfidelity
+- [Audeze iSINE 20 (Cipher cable)](./crinacle/711%20in-ear/Audeze%20iSINE%2020%20(Cipher%20cable)) by crinacle on 711
+- [Audeze LCD-1](./oratory1990/over-ear/Audeze%20LCD-1) by oratory1990
+- [Audeze LCD-1](./crinacle/GRAS%2043AG-7%20over-ear/Audeze%20LCD-1) by crinacle on GRAS 43AG-7
+- [Audeze LCD-1](./Rtings/HMS%20II.3%20over-ear/Audeze%20LCD-1) by Rtings on HMS II.3
+- [Audeze LCD-1](./crinacle/EARS%20+%20711%20over-ear/Audeze%20LCD-1) by crinacle on EARS + 711
+- [Audeze LCD-1 (2009)](./Innerfidelity/over-ear/Audeze%20LCD-1%20(2009)) by Innerfidelity
+- [Audeze LCD-2](./oratory1990/over-ear/Audeze%20LCD-2) by oratory1990
+- [Audeze LCD-2](./crinacle/GRAS%2043AG-7%20over-ear/Audeze%20LCD-2) by crinacle on GRAS 43AG-7
+- [Audeze LCD-2](./Innerfidelity/over-ear/Audeze%20LCD-2) by Innerfidelity
+- [Audeze LCD-2 (Dekoni fenestrated sheepskin earpads)](./crinacle/EARS%20+%20711%20over-ear/Audeze%20LCD-2%20(Dekoni%20fenestrated%20sheepskin%20earpads)) by crinacle on EARS + 711
+- [Audeze LCD-2 (Fazor)](./oratory1990/over-ear/Audeze%20LCD-2%20(Fazor)) by oratory1990
+- [Audeze LCD-2 (Fazor)](./Innerfidelity/over-ear/Audeze%20LCD-2%20(Fazor)) by Innerfidelity
+- [Audeze LCD-2 (pre-2017)](./oratory1990/over-ear/Audeze%20LCD-2%20(pre-2017)) by oratory1990
+- [Audeze LCD-2 (Rev 2)](./Innerfidelity/over-ear/Audeze%20LCD-2%20(Rev%202)) by Innerfidelity
+- [Audeze LCD-2 (Rev 2)](./Headphone.com%20Legacy/over-ear/Audeze%20LCD-2%20(Rev%202)) by Headphone.com Legacy
+- [Audeze LCD-2 (sample 1)](./Innerfidelity/over-ear/Audeze%20LCD-2%20(sample%201)) by Innerfidelity
+- [Audeze LCD-2 (serial number 5312123)](./Innerfidelity/over-ear/Audeze%20LCD-2%20(serial%20number%205312123)) by Innerfidelity
+- [Audeze LCD-2 (serial number 53211704)](./Innerfidelity/over-ear/Audeze%20LCD-2%20(serial%20number%2053211704)) by Innerfidelity
+- [Audeze LCD-2 (serial number 5325928)](./Innerfidelity/over-ear/Audeze%20LCD-2%20(serial%20number%205325928)) by Innerfidelity
+- [Audeze LCD-2 Classic](./oratory1990/over-ear/Audeze%20LCD-2%20Classic) by oratory1990
+- [Audeze LCD-2 Classic](./crinacle/GRAS%2043AG-7%20over-ear/Audeze%20LCD-2%20Classic) by crinacle on GRAS 43AG-7
+- [Audeze LCD-2 Classic](./Kuulokenurkka/over-ear/Audeze%20LCD-2%20Classic) by Kuulokenurkka
+- [Audeze LCD-2 Classic](./Rtings/HMS%20II.3%20over-ear/Audeze%20LCD-2%20Classic) by Rtings on HMS II.3
+- [Audeze LCD-2 Classic](./Innerfidelity/over-ear/Audeze%20LCD-2%20Classic) by Innerfidelity
+- [Audeze LCD-2 Classic](./crinacle/EARS%20+%20711%20over-ear/Audeze%20LCD-2%20Classic) by crinacle on EARS + 711
+- [Audeze LCD-2 Closed Back](./oratory1990/over-ear/Audeze%20LCD-2%20Closed%20Back) by oratory1990
+- [Audeze LCD-2 Closed Back](./crinacle/GRAS%2043AG-7%20over-ear/Audeze%20LCD-2%20Closed%20Back) by crinacle on GRAS 43AG-7
+- [Audeze LCD-2 Closed Back](./Super%20Review/over-ear/Audeze%20LCD-2%20Closed%20Back) by Super Review
+- [Audeze LCD-2 Closed Back](./crinacle/EARS%20+%20711%20over-ear/Audeze%20LCD-2%20Closed%20Back) by crinacle on EARS + 711
+- [Audeze LCD-24](./oratory1990/over-ear/Audeze%20LCD-24) by oratory1990
+- [Audeze LCD-24](./crinacle/GRAS%2043AG-7%20over-ear/Audeze%20LCD-24) by crinacle on GRAS 43AG-7
+- [Audeze LCD-24](./crinacle/EARS%20+%20711%20over-ear/Audeze%20LCD-24) by crinacle on EARS + 711
+- [Audeze LCD-3](./oratory1990/over-ear/Audeze%20LCD-3) by oratory1990
+- [Audeze LCD-3](./crinacle/GRAS%2043AG-7%20over-ear/Audeze%20LCD-3) by crinacle on GRAS 43AG-7
+- [Audeze LCD-3](./Innerfidelity/over-ear/Audeze%20LCD-3) by Innerfidelity
+- [Audeze LCD-3](./Headphone.com%20Legacy/over-ear/Audeze%20LCD-3) by Headphone.com Legacy
+- [Audeze LCD-3 (Fazor)](./Innerfidelity/over-ear/Audeze%20LCD-3%20(Fazor)) by Innerfidelity
+- [Audeze LCD-3 (Rev 2)](./Innerfidelity/over-ear/Audeze%20LCD-3%20(Rev%202)) by Innerfidelity
+- [Audeze LCD-3 (serial number 2312260)](./Innerfidelity/over-ear/Audeze%20LCD-3%20(serial%20number%202312260)) by Innerfidelity
+- [Audeze LCD-3 (serial number 2312341)](./Innerfidelity/over-ear/Audeze%20LCD-3%20(serial%20number%202312341)) by Innerfidelity
+- [Audeze LCD-3 (serial number 2312454)](./Innerfidelity/over-ear/Audeze%20LCD-3%20(serial%20number%202312454)) by Innerfidelity
+- [Audeze LCD-3 (serial number 2312488)](./Innerfidelity/over-ear/Audeze%20LCD-3%20(serial%20number%202312488)) by Innerfidelity
+- [Audeze LCD-3 (serial number 2717210)](./Innerfidelity/over-ear/Audeze%20LCD-3%20(serial%20number%202717210)) by Innerfidelity
+- [Audeze LCD-4](./oratory1990/over-ear/Audeze%20LCD-4) by oratory1990
+- [Audeze LCD-4](./crinacle/GRAS%2043AG-7%20over-ear/Audeze%20LCD-4) by crinacle on GRAS 43AG-7
+- [Audeze LCD-4](./HypetheSonics/over-ear/Audeze%20LCD-4) by HypetheSonics
+- [Audeze LCD-4](./Innerfidelity/over-ear/Audeze%20LCD-4) by Innerfidelity
+- [Audeze LCD-4](./crinacle/EARS%20+%20711%20over-ear/Audeze%20LCD-4) by crinacle on EARS + 711
+- [Audeze LCD-4z](./oratory1990/over-ear/Audeze%20LCD-4z) by oratory1990
+- [Audeze LCD-4z](./HypetheSonics/over-ear/Audeze%20LCD-4z) by HypetheSonics
+- [Audeze LCD-5](./oratory1990/over-ear/Audeze%20LCD-5) by oratory1990
+- [Audeze LCD-5](./crinacle/GRAS%2043AG-7%20over-ear/Audeze%20LCD-5) by crinacle on GRAS 43AG-7
+- [Audeze LCD-GX](./oratory1990/over-ear/Audeze%20LCD-GX) by oratory1990
+- [Audeze LCD-GX](./crinacle/GRAS%2043AG-7%20over-ear/Audeze%20LCD-GX) by crinacle on GRAS 43AG-7
+- [Audeze LCD-GX](./HypetheSonics/over-ear/Audeze%20LCD-GX) by HypetheSonics
+- [Audeze LCD-i3](./HypetheSonics/GRAS%20RA0045%20in-ear/Audeze%20LCD-i3) by HypetheSonics on GRAS RA0045
+- [Audeze LCD-i3](./crinacle/711%20in-ear/Audeze%20LCD-i3) by crinacle on 711
+- [Audeze LCD-i3 (Cipher bluetooth)](./crinacle/711%20in-ear/Audeze%20LCD-i3%20(Cipher%20bluetooth)) by crinacle on 711
+- [Audeze LCD-i4](./HypetheSonics/GRAS%20RA0045%20in-ear/Audeze%20LCD-i4) by HypetheSonics on GRAS RA0045
+- [Audeze LCD-i4](./crinacle/711%20in-ear/Audeze%20LCD-i4) by crinacle on 711
+- [Audeze LCD-MX4](./oratory1990/over-ear/Audeze%20LCD-MX4) by oratory1990
+- [Audeze LCD-MX4](./crinacle/GRAS%2043AG-7%20over-ear/Audeze%20LCD-MX4) by crinacle on GRAS 43AG-7
+- [Audeze LCD-R](./oratory1990/over-ear/Audeze%20LCD-R) by oratory1990
+- [Audeze LCD-R](./crinacle/GRAS%2043AG-7%20over-ear/Audeze%20LCD-R) by crinacle on GRAS 43AG-7
+- [Audeze LCD-R](./Kuulokenurkka/over-ear/Audeze%20LCD-R) by Kuulokenurkka
+- [Audeze LCD-R (bass boost)](./Kuulokenurkka/over-ear/Audeze%20LCD-R%20(bass%20boost)) by Kuulokenurkka
+- [Audeze LCD-X](./Kuulokenurkka/over-ear/Audeze%20LCD-X) by Kuulokenurkka
+- [Audeze LCD-X](./Auriculares%20Argentina/over-ear/Audeze%20LCD-X) by Auriculares Argentina
+- [Audeze LCD-X](./HypetheSonics/over-ear/Audeze%20LCD-X) by HypetheSonics
+- [Audeze LCD-X](./Innerfidelity/over-ear/Audeze%20LCD-X) by Innerfidelity
+- [Audeze LCD-X](./Headphone.com%20Legacy/over-ear/Audeze%20LCD-X) by Headphone.com Legacy
+- [Audeze LCD-X](./crinacle/EARS%20+%20711%20over-ear/Audeze%20LCD-X) by crinacle on EARS + 711
+- [Audeze LCD-X (2021)](./oratory1990/over-ear/Audeze%20LCD-X%20(2021)) by oratory1990
+- [Audeze LCD-X (2021)](./crinacle/GRAS%2043AG-7%20over-ear/Audeze%20LCD-X%20(2021)) by crinacle on GRAS 43AG-7
+- [Audeze LCD-X (Dekoni sheepskin Earpads)](./oratory1990/over-ear/Audeze%20LCD-X%20(Dekoni%20sheepskin%20Earpads)) by oratory1990
+- [Audeze LCD-X (pre-2021)](./oratory1990/over-ear/Audeze%20LCD-X%20(pre-2021)) by oratory1990
+- [Audeze LCD-X (pre-2021)](./crinacle/GRAS%2043AG-7%20over-ear/Audeze%20LCD-X%20(pre-2021)) by crinacle on GRAS 43AG-7
+- [Audeze LCD-X (pre-2021) (worn earpads)](./crinacle/GRAS%2043AG-7%20over-ear/Audeze%20LCD-X%20(pre-2021)%20(worn%20earpads)) by crinacle on GRAS 43AG-7
+- [Audeze LCD-X (sample 3)](./Innerfidelity/over-ear/Audeze%20LCD-X%20(sample%203)) by Innerfidelity
+- [Audeze LCD-X (serial number 7454971)](./Innerfidelity/over-ear/Audeze%20LCD-X%20(serial%20number%207454971)) by Innerfidelity
+- [Audeze LCD-X (serial number 7456406)](./Innerfidelity/over-ear/Audeze%20LCD-X%20(serial%20number%207456406)) by Innerfidelity
+- [Audeze LCD-XC](./oratory1990/over-ear/Audeze%20LCD-XC) by oratory1990
+- [Audeze LCD-XC](./crinacle/GRAS%2043AG-7%20over-ear/Audeze%20LCD-XC) by crinacle on GRAS 43AG-7
+- [Audeze LCD-XC](./Innerfidelity/over-ear/Audeze%20LCD-XC) by Innerfidelity
+- [Audeze LCD-XC](./Headphone.com%20Legacy/over-ear/Audeze%20LCD-XC) by Headphone.com Legacy
+- [Audeze LCD-XC (pre-2021)](./oratory1990/over-ear/Audeze%20LCD-XC%20(pre-2021)) by oratory1990
+- [Audeze LCD-XC (sample 1)](./Innerfidelity/over-ear/Audeze%20LCD-XC%20(sample%201)) by Innerfidelity
+- [Audeze LCD-XC (sample 2)](./Innerfidelity/over-ear/Audeze%20LCD-XC%20(sample%202)) by Innerfidelity
+- [Audeze Maxwell](./Rtings/Bruel%20&%20Kjaer%205128%20over-ear/Audeze%20Maxwell) by Rtings on Bruel & Kjaer 5128
+- [Audeze Maxwell (Audeze preset)](./Kuulokenurkka/over-ear/Audeze%20Maxwell%20(Audeze%20preset)) by Kuulokenurkka
+- [Audeze Maxwell (bass boost preset)](./Kuulokenurkka/over-ear/Audeze%20Maxwell%20(bass%20boost%20preset)) by Kuulokenurkka
+- [Audeze Maxwell (competition preset)](./Kuulokenurkka/over-ear/Audeze%20Maxwell%20(competition%20preset)) by Kuulokenurkka
+- [Audeze Maxwell (footsteps preset)](./Kuulokenurkka/over-ear/Audeze%20Maxwell%20(footsteps%20preset)) by Kuulokenurkka
+- [Audeze Maxwell (immersive preset)](./Kuulokenurkka/over-ear/Audeze%20Maxwell%20(immersive%20preset)) by Kuulokenurkka
+- [Audeze Maxwell (review eq)](./Kuulokenurkka/over-ear/Audeze%20Maxwell%20(review%20eq)) by Kuulokenurkka
+- [Audeze Maxwell (treble boost preset)](./Kuulokenurkka/over-ear/Audeze%20Maxwell%20(treble%20boost%20preset)) by Kuulokenurkka
+- [Audeze MM-100](./oratory1990/over-ear/Audeze%20MM-100) by oratory1990
+- [Audeze MM-100](./Kuulokenurkka/over-ear/Audeze%20MM-100) by Kuulokenurkka
+- [Audeze MM-100](./Rtings/Bruel%20&%20Kjaer%205128%20over-ear/Audeze%20MM-100) by Rtings on Bruel & Kjaer 5128
+- [Audeze MM-500](./oratory1990/over-ear/Audeze%20MM-500) by oratory1990
+- [Audeze MM-500](./crinacle/GRAS%2043AG-7%20over-ear/Audeze%20MM-500) by crinacle on GRAS 43AG-7
+- [Audeze MM-500](./Kuulokenurkka/over-ear/Audeze%20MM-500) by Kuulokenurkka
+- [Audeze MM-500](./Super%20Review/over-ear/Audeze%20MM-500) by Super Review
+- [Audeze Mobius](./Rtings/HMS%20II.3%20over-ear/Audeze%20Mobius) by Rtings on HMS II.3
+- [Audeze Mobius (ballistics preset)](./crinacle/GRAS%2043AG-7%20over-ear/Audeze%20Mobius%20(ballistics%20preset)) by crinacle on GRAS 43AG-7
+- [Audeze Mobius (default preset)](./oratory1990/over-ear/Audeze%20Mobius%20(default%20preset)) by oratory1990
+- [Audeze Mobius (default preset)](./crinacle/GRAS%2043AG-7%20over-ear/Audeze%20Mobius%20(default%20preset)) by crinacle on GRAS 43AG-7
+- [Audeze Mobius (flat preset)](./crinacle/GRAS%2043AG-7%20over-ear/Audeze%20Mobius%20(flat%20preset)) by crinacle on GRAS 43AG-7
+- [Audeze Mobius (footsteps preset)](./crinacle/GRAS%2043AG-7%20over-ear/Audeze%20Mobius%20(footsteps%20preset)) by crinacle on GRAS 43AG-7
+- [Audeze Mobius (music preset)](./crinacle/GRAS%2043AG-7%20over-ear/Audeze%20Mobius%20(music%20preset)) by crinacle on GRAS 43AG-7
+- [Audeze Mobius (racing preset)](./crinacle/GRAS%2043AG-7%20over-ear/Audeze%20Mobius%20(racing%20preset)) by crinacle on GRAS 43AG-7
+- [Audeze Mobius (RPG preset)](./crinacle/GRAS%2043AG-7%20over-ear/Audeze%20Mobius%20(RPG%20preset)) by crinacle on GRAS 43AG-7
+- [Audeze MX-4](./crinacle/EARS%20+%20711%20over-ear/Audeze%20MX-4) by crinacle on EARS + 711
+- [Audeze Penrose](./Rtings/HMS%20II.3%20over-ear/Audeze%20Penrose) by Rtings on HMS II.3
+- [Audeze SINE](./oratory1990/over-ear/Audeze%20SINE) by oratory1990
+- [Audeze SINE](./Innerfidelity/over-ear/Audeze%20SINE) by Innerfidelity
+- [Audeze SINE (Cipher cable)](./oratory1990/over-ear/Audeze%20SINE%20(Cipher%20cable)) by oratory1990
+- [Audeze SINE (MSR-7 earpads)](./oratory1990/over-ear/Audeze%20SINE%20(MSR-7%20earpads)) by oratory1990
+- [Audeze SINE DX](./crinacle/GRAS%2043AG-7%20over-ear/Audeze%20SINE%20DX) by crinacle on GRAS 43AG-7
+- [Audeze SINE DX](./Innerfidelity/over-ear/Audeze%20SINE%20DX) by Innerfidelity
+- [Audient EVO SR2000](./Auriculares%20Argentina/over-ear/Audient%20EVO%20SR2000) by Auriculares Argentina
+- [Audio Genetic AG2](./crinacle/711%20in-ear/Audio%20Genetic%20AG2) by crinacle on 711
+- [Audio Zenith PMx2 (v1)](./oratory1990/over-ear/Audio%20Zenith%20PMx2%20(v1)) by oratory1990
+- [Audio Zenith PMx2 (v1)](./Innerfidelity/over-ear/Audio%20Zenith%20PMx2%20(v1)) by Innerfidelity
+- [Audio Zenith PMx2 (v2)](./oratory1990/over-ear/Audio%20Zenith%20PMx2%20(v2)) by oratory1990
+- [Audio-Technica ATH-A1000X](./Innerfidelity/over-ear/Audio-Technica%20ATH-A1000X) by Innerfidelity
+- [Audio-Technica ATH-A1000Z](./crinacle/GRAS%2043AG-7%20over-ear/Audio-Technica%20ATH-A1000Z) by crinacle on GRAS 43AG-7
+- [Audio-Technica ATH-A2000X](./crinacle/GRAS%2043AG-7%20over-ear/Audio-Technica%20ATH-A2000X) by crinacle on GRAS 43AG-7
+- [Audio-Technica ATH-A2000Z](./oratory1990/over-ear/Audio-Technica%20ATH-A2000Z) by oratory1990
+- [Audio-Technica ATH-A2000Z](./crinacle/GRAS%2043AG-7%20over-ear/Audio-Technica%20ATH-A2000Z) by crinacle on GRAS 43AG-7
+- [Audio-Technica ATH-A2000Z](./Innerfidelity/over-ear/Audio-Technica%20ATH-A2000Z) by Innerfidelity
+- [Audio-Technica ATH-A55](./Headphone.com%20Legacy/over-ear/Audio-Technica%20ATH-A55) by Headphone.com Legacy
+- [Audio-Technica ATH-A700](./Headphone.com%20Legacy/over-ear/Audio-Technica%20ATH-A700) by Headphone.com Legacy
+- [Audio-Technica ATH-A900](./Headphone.com%20Legacy/over-ear/Audio-Technica%20ATH-A900) by Headphone.com Legacy
+- [Audio-Technica ATH-A900X](./crinacle/GRAS%2043AG-7%20over-ear/Audio-Technica%20ATH-A900X) by crinacle on GRAS 43AG-7
+- [Audio-Technica ATH-A900X](./Innerfidelity/over-ear/Audio-Technica%20ATH-A900X) by Innerfidelity
+- [Audio-Technica ATH-A990Z](./crinacle/GRAS%2043AG-7%20over-ear/Audio-Technica%20ATH-A990Z) by crinacle on GRAS 43AG-7
+- [Audio-Technica ATH-A990Z](./crinacle/EARS%20+%20711%20over-ear/Audio-Technica%20ATH-A990Z) by crinacle on EARS + 711
+- [Audio-Technica ATH-AD1000X](./crinacle/GRAS%2043AG-7%20over-ear/Audio-Technica%20ATH-AD1000X) by crinacle on GRAS 43AG-7
+- [Audio-Technica ATH-AD2000](./crinacle/GRAS%2043AG-7%20over-ear/Audio-Technica%20ATH-AD2000) by crinacle on GRAS 43AG-7
+- [Audio-Technica ATH-AD2000X](./Innerfidelity/over-ear/Audio-Technica%20ATH-AD2000X) by Innerfidelity
+- [Audio-Technica ATH-AD500](./Innerfidelity/over-ear/Audio-Technica%20ATH-AD500) by Innerfidelity
+- [Audio-Technica ATH-AD500](./Headphone.com%20Legacy/over-ear/Audio-Technica%20ATH-AD500) by Headphone.com Legacy
+- [Audio-Technica ATH-AD500X](./oratory1990/over-ear/Audio-Technica%20ATH-AD500X) by oratory1990
+- [Audio-Technica ATH-AD500X](./crinacle/GRAS%2043AG-7%20over-ear/Audio-Technica%20ATH-AD500X) by crinacle on GRAS 43AG-7
+- [Audio-Technica ATH-AD500X](./kr0mka/over-ear/Audio-Technica%20ATH-AD500X) by kr0mka
+- [Audio-Technica ATH-AD700](./Innerfidelity/over-ear/Audio-Technica%20ATH-AD700) by Innerfidelity
+- [Audio-Technica ATH-AD700](./Headphone.com%20Legacy/over-ear/Audio-Technica%20ATH-AD700) by Headphone.com Legacy
+- [Audio-Technica ATH-AD700X](./oratory1990/over-ear/Audio-Technica%20ATH-AD700X) by oratory1990
+- [Audio-Technica ATH-AD700X](./crinacle/GRAS%2043AG-7%20over-ear/Audio-Technica%20ATH-AD700X) by crinacle on GRAS 43AG-7
+- [Audio-Technica ATH-AD700X (2013)](./Rtings/HMS%20II.3%20over-ear/Audio-Technica%20ATH-AD700X%20(2013)) by Rtings on HMS II.3
+- [Audio-Technica ATH-AD900](./Innerfidelity/over-ear/Audio-Technica%20ATH-AD900) by Innerfidelity
+- [Audio-Technica ATH-AD900](./Headphone.com%20Legacy/over-ear/Audio-Technica%20ATH-AD900) by Headphone.com Legacy
+- [Audio-Technica ATH-AD900X](./crinacle/GRAS%2043AG-7%20over-ear/Audio-Technica%20ATH-AD900X) by crinacle on GRAS 43AG-7
+- [Audio-Technica ATH-ADX3000](./Rtings/Bruel%20&%20Kjaer%205128%20over-ear/Audio-Technica%20ATH-ADX3000) by Rtings on Bruel & Kjaer 5128
+- [Audio-Technica ATH-ADX5000](./oratory1990/over-ear/Audio-Technica%20ATH-ADX5000) by oratory1990
+- [Audio-Technica ATH-ADX5000](./crinacle/GRAS%2043AG-7%20over-ear/Audio-Technica%20ATH-ADX5000) by crinacle on GRAS 43AG-7
+- [Audio-Technica ATH-ADX5000](./crinacle/EARS%20+%20711%20over-ear/Audio-Technica%20ATH-ADX5000) by crinacle on EARS + 711
+- [Audio-Technica ATH-ADX5000 (Dekoni elite sheepskin earpads)](./crinacle/GRAS%2043AG-7%20over-ear/Audio-Technica%20ATH-ADX5000%20(Dekoni%20elite%20sheepskin%20earpads)) by crinacle on GRAS 43AG-7
+- [Audio-Technica ATH-ADX5000 (Dekoni fenestrated sheepskin earpads)](./crinacle/GRAS%2043AG-7%20over-ear/Audio-Technica%20ATH-ADX5000%20(Dekoni%20fenestrated%20sheepskin%20earpads)) by crinacle on GRAS 43AG-7
+- [Audio-Technica ATH-ADX5000 (Yaxi A2000Z,AD2000X earpads)](./crinacle/GRAS%2043AG-7%20over-ear/Audio-Technica%20ATH-ADX5000%20(Yaxi%20A2000Z,AD2000X%20earpads)) by crinacle on GRAS 43AG-7
+- [Audio-Technica ATH-ANC23](./Rtings/HMS%20II.3%20in-ear/Audio-Technica%20ATH-ANC23) by Rtings on HMS II.3
+- [Audio-Technica ATH-ANC300TW](./crinacle/711%20in-ear/Audio-Technica%20ATH-ANC300TW) by crinacle on 711
+- [Audio-Technica ATH-ANC33iS](./Rtings/HMS%20II.3%20in-ear/Audio-Technica%20ATH-ANC33iS) by Rtings on HMS II.3
+- [Audio-Technica ATH-ANC50iS (passive)](./Innerfidelity/over-ear/Audio-Technica%20ATH-ANC50iS%20(passive)) by Innerfidelity
+- [Audio-Technica ATH-ANC70](./Rtings/HMS%20II.3%20over-ear/Audio-Technica%20ATH-ANC70) by Rtings on HMS II.3
+- [Audio-Technica ATH-ANC7B](./Rtings/HMS%20II.3%20over-ear/Audio-Technica%20ATH-ANC7B) by Rtings on HMS II.3
+- [Audio-Technica ATH-ANC7b](./Innerfidelity/over-ear/Audio-Technica%20ATH-ANC7b) by Innerfidelity
+- [Audio-Technica ATH-ANC7b](./Headphone.com%20Legacy/over-ear/Audio-Technica%20ATH-ANC7b) by Headphone.com Legacy
+- [Audio-Technica ATH-ANC9](./Rtings/HMS%20II.3%20over-ear/Audio-Technica%20ATH-ANC9) by Rtings on HMS II.3
+- [Audio-Technica ATH-ANC9](./Innerfidelity/over-ear/Audio-Technica%20ATH-ANC9) by Innerfidelity
+- [Audio-Technica ATH-AWAS](./crinacle/GRAS%2043AG-7%20over-ear/Audio-Technica%20ATH-AWAS) by crinacle on GRAS 43AG-7
+- [Audio-Technica ATH-AWKT](./oratory1990/over-ear/Audio-Technica%20ATH-AWKT) by oratory1990
+- [Audio-Technica ATH-AWKT](./crinacle/GRAS%2043AG-7%20over-ear/Audio-Technica%20ATH-AWKT) by crinacle on GRAS 43AG-7
+- [Audio-Technica ATH-AWKT](./kr0mka/over-ear/Audio-Technica%20ATH-AWKT) by kr0mka
+- [Audio-Technica ATH-CK2000Ti](./crinacle/711%20in-ear/Audio-Technica%20ATH-CK2000Ti) by crinacle on 711
+- [Audio-Technica ATH-CK3TW](./crinacle/711%20in-ear/Audio-Technica%20ATH-CK3TW) by crinacle on 711
+- [Audio-Technica ATH-CKM500](./Innerfidelity/in-ear/Audio-Technica%20ATH-CKM500) by Innerfidelity
+- [Audio-Technica ATH-CKN50](./oratory1990/in-ear/Audio-Technica%20ATH-CKN50) by oratory1990
+- [Audio-Technica ATH-CKR7TW](./crinacle/711%20in-ear/Audio-Technica%20ATH-CKR7TW) by crinacle on 711
+- [Audio-Technica ATH-CKS5TW](./crinacle/711%20in-ear/Audio-Technica%20ATH-CKS5TW) by crinacle on 711
+- [Audio-Technica ATH-CKX5iS](./Innerfidelity/in-ear/Audio-Technica%20ATH-CKX5iS) by Innerfidelity
+- [Audio-Technica ATH-CT200iS](./HypetheSonics/Bruel%20&%20Kjaer%205128%20in-ear/Audio-Technica%20ATH-CT200iS) by HypetheSonics on Bruel & Kjaer 5128
+- [Audio-Technica ATH-DSR9BT](./Rtings/HMS%20II.3%20over-ear/Audio-Technica%20ATH-DSR9BT) by Rtings on HMS II.3
+- [Audio-Technica ATH-E70](./crinacle/711%20in-ear/Audio-Technica%20ATH-E70) by crinacle on 711
+- [Audio-Technica ATH-ES55](./Innerfidelity/over-ear/Audio-Technica%20ATH-ES55) by Innerfidelity
+- [Audio-Technica ATH-ESW9](./Headphone.com%20Legacy/over-ear/Audio-Technica%20ATH-ESW9) by Headphone.com Legacy
+- [Audio-Technica ATH-ESW9A](./Headphone.com%20Legacy/over-ear/Audio-Technica%20ATH-ESW9A) by Headphone.com Legacy
+- [Audio-Technica ATH-EW9](./crinacle/GRAS%2043AG-7%20over-ear/Audio-Technica%20ATH-EW9) by crinacle on GRAS 43AG-7
+- [Audio-Technica ATH-FC700](./Innerfidelity/over-ear/Audio-Technica%20ATH-FC700) by Innerfidelity
+- [Audio-Technica ATH-FC700A](./Headphone.com%20Legacy/over-ear/Audio-Technica%20ATH-FC700A) by Headphone.com Legacy
+- [Audio-Technica ATH-G1](./crinacle/GRAS%2043AG-7%20over-ear/Audio-Technica%20ATH-G1) by crinacle on GRAS 43AG-7
+- [Audio-Technica ATH-HL7BT](./Kuulokenurkka/over-ear/Audio-Technica%20ATH-HL7BT) by Kuulokenurkka
+- [Audio-Technica ATH-IEX1](./crinacle/711%20in-ear/Audio-Technica%20ATH-IEX1) by crinacle on 711
+- [Audio-Technica ATH-IM01](./crinacle/711%20in-ear/Audio-Technica%20ATH-IM01) by crinacle on 711
+- [Audio-Technica ATH-IM02](./crinacle/711%20in-ear/Audio-Technica%20ATH-IM02) by crinacle on 711
+- [Audio-Technica ATH-IM02](./Innerfidelity/in-ear/Audio-Technica%20ATH-IM02) by Innerfidelity
+- [Audio-Technica ATH-IM03](./crinacle/711%20in-ear/Audio-Technica%20ATH-IM03) by crinacle on 711
+- [Audio-Technica ATH-L5000](./crinacle/GRAS%2043AG-7%20over-ear/Audio-Technica%20ATH-L5000) by crinacle on GRAS 43AG-7
+- [Audio-Technica ATH-LS200](./crinacle/711%20in-ear/Audio-Technica%20ATH-LS200) by crinacle on 711
+- [Audio-Technica ATH-LS300](./crinacle/711%20in-ear/Audio-Technica%20ATH-LS300) by crinacle on 711
+- [Audio-Technica ATH-LS400](./crinacle/711%20in-ear/Audio-Technica%20ATH-LS400) by crinacle on 711
+- [Audio-Technica ATH-LS50](./crinacle/711%20in-ear/Audio-Technica%20ATH-LS50) by crinacle on 711
+- [Audio-Technica ATH-M10](./Innerfidelity/over-ear/Audio-Technica%20ATH-M10) by Innerfidelity
+- [Audio-Technica ATH-M10](./Headphone.com%20Legacy/over-ear/Audio-Technica%20ATH-M10) by Headphone.com Legacy
+- [Audio-Technica ATH-M20x](./oratory1990/over-ear/Audio-Technica%20ATH-M20x) by oratory1990
+- [Audio-Technica ATH-M20x](./Rtings/HMS%20II.3%20over-ear/Audio-Technica%20ATH-M20x) by Rtings on HMS II.3
+- [Audio-Technica ATH-M30](./crinacle/EARS%20+%20711%20over-ear/Audio-Technica%20ATH-M30) by crinacle on EARS + 711
+- [Audio-Technica ATH-M30x](./Rtings/HMS%20II.3%20over-ear/Audio-Technica%20ATH-M30x) by Rtings on HMS II.3
+- [Audio-Technica ATH-M40](./crinacle/EARS%20+%20711%20over-ear/Audio-Technica%20ATH-M40) by crinacle on EARS + 711
+- [Audio-Technica ATH-M40x](./oratory1990/over-ear/Audio-Technica%20ATH-M40x) by oratory1990
+- [Audio-Technica ATH-M40x](./crinacle/GRAS%2043AG-7%20over-ear/Audio-Technica%20ATH-M40x) by crinacle on GRAS 43AG-7
+- [Audio-Technica ATH-M40x](./Auriculares%20Argentina/over-ear/Audio-Technica%20ATH-M40x) by Auriculares Argentina
+- [Audio-Technica ATH-M40x](./Rtings/HMS%20II.3%20over-ear/Audio-Technica%20ATH-M40x) by Rtings on HMS II.3
+- [Audio-Technica ATH-M50](./Headphone.com%20Legacy/over-ear/Audio-Technica%20ATH-M50) by Headphone.com Legacy
+- [Audio-Technica ATH-M50x](./oratory1990/over-ear/Audio-Technica%20ATH-M50x) by oratory1990
+- [Audio-Technica ATH-M50x](./crinacle/GRAS%2043AG-7%20over-ear/Audio-Technica%20ATH-M50x) by crinacle on GRAS 43AG-7
+- [Audio-Technica ATH-M50x](./Kuulokenurkka/over-ear/Audio-Technica%20ATH-M50x) by Kuulokenurkka
+- [Audio-Technica ATH-M50x](./Auriculares%20Argentina/over-ear/Audio-Technica%20ATH-M50x) by Auriculares Argentina
+- [Audio-Technica ATH-M50x](./Rtings/Bruel%20&%20Kjaer%205128%20over-ear/Audio-Technica%20ATH-M50x) by Rtings on Bruel & Kjaer 5128
+- [Audio-Technica ATH-M50x](./Innerfidelity/over-ear/Audio-Technica%20ATH-M50x) by Innerfidelity
+- [Audio-Technica ATH-M50x](./Headphone.com%20Legacy/over-ear/Audio-Technica%20ATH-M50x) by Headphone.com Legacy
+- [Audio-Technica ATH-M50x](./crinacle/EARS%20+%20711%20over-ear/Audio-Technica%20ATH-M50x) by crinacle on EARS + 711
+- [Audio-Technica ATH-M50x (Dekoni sheepskin earpads)](./oratory1990/over-ear/Audio-Technica%20ATH-M50x%20(Dekoni%20sheepskin%20earpads)) by oratory1990
+- [Audio-Technica ATH-M50x (Massdrop velours earpads)](./oratory1990/over-ear/Audio-Technica%20ATH-M50x%20(Massdrop%20velours%20earpads)) by oratory1990
+- [Audio-Technica ATH-M50xBT](./crinacle/GRAS%2043AG-7%20over-ear/Audio-Technica%20ATH-M50xBT) by crinacle on GRAS 43AG-7
+- [Audio-Technica ATH-M50xBT](./Rtings/HMS%20II.3%20over-ear/Audio-Technica%20ATH-M50xBT) by Rtings on HMS II.3
+- [Audio-Technica ATH-M50xBT2](./Rtings/HMS%20II.3%20over-ear/Audio-Technica%20ATH-M50xBT2) by Rtings on HMS II.3
+- [Audio-Technica ATH-M60x](./oratory1990/over-ear/Audio-Technica%20ATH-M60x) by oratory1990
+- [Audio-Technica ATH-M60x](./Rtings/HMS%20II.3%20over-ear/Audio-Technica%20ATH-M60x) by Rtings on HMS II.3
+- [Audio-Technica ATH-M70x](./oratory1990/over-ear/Audio-Technica%20ATH-M70x) by oratory1990
+- [Audio-Technica ATH-M70x](./crinacle/GRAS%2043AG-7%20over-ear/Audio-Technica%20ATH-M70x) by crinacle on GRAS 43AG-7
+- [Audio-Technica ATH-M70x](./Rtings/HMS%20II.3%20over-ear/Audio-Technica%20ATH-M70x) by Rtings on HMS II.3
+- [Audio-Technica ATH-M70x](./Innerfidelity/over-ear/Audio-Technica%20ATH-M70x) by Innerfidelity
+- [Audio-Technica ATH-MSR7](./Innerfidelity/over-ear/Audio-Technica%20ATH-MSR7) by Innerfidelity
+- [Audio-Technica ATH-MSR7b](./oratory1990/over-ear/Audio-Technica%20ATH-MSR7b) by oratory1990
+- [Audio-Technica ATH-MSR7b](./crinacle/GRAS%2043AG-7%20over-ear/Audio-Technica%20ATH-MSR7b) by crinacle on GRAS 43AG-7
+- [Audio-Technica ATH-MSR7NC](./Rtings/HMS%20II.3%20over-ear/Audio-Technica%20ATH-MSR7NC) by Rtings on HMS II.3
+- [Audio-Technica ATH-MSR7NC (ANC on)](./Innerfidelity/over-ear/Audio-Technica%20ATH-MSR7NC%20(ANC%20on)) by Innerfidelity
+- [Audio-Technica ATH-MSR7NC (passive)](./Innerfidelity/over-ear/Audio-Technica%20ATH-MSR7NC%20(passive)) by Innerfidelity
+- [Audio-Technica ATH-PRO700](./Headphone.com%20Legacy/over-ear/Audio-Technica%20ATH-PRO700) by Headphone.com Legacy
+- [Audio-Technica ATH-R50x](./oratory1990/over-ear/Audio-Technica%20ATH-R50x) by oratory1990
+- [Audio-Technica ATH-R70x](./oratory1990/over-ear/Audio-Technica%20ATH-R70x) by oratory1990
+- [Audio-Technica ATH-R70x](./crinacle/GRAS%2043AG-7%20over-ear/Audio-Technica%20ATH-R70x) by crinacle on GRAS 43AG-7
+- [Audio-Technica ATH-R70x](./Kuulokenurkka/over-ear/Audio-Technica%20ATH-R70x) by Kuulokenurkka
+- [Audio-Technica ATH-R70x](./Auriculares%20Argentina/over-ear/Audio-Technica%20ATH-R70x) by Auriculares Argentina
+- [Audio-Technica ATH-R70x](./Rtings/HMS%20II.3%20over-ear/Audio-Technica%20ATH-R70x) by Rtings on HMS II.3
+- [Audio-Technica ATH-R70x](./Innerfidelity/over-ear/Audio-Technica%20ATH-R70x) by Innerfidelity
+- [Audio-Technica ATH-R70x](./crinacle/EARS%20+%20711%20over-ear/Audio-Technica%20ATH-R70x) by crinacle on EARS + 711
+- [Audio-Technica ATH-R70xa](./oratory1990/over-ear/Audio-Technica%20ATH-R70xa) by oratory1990
+- [Audio-Technica ATH-SPORT7TW](./crinacle/711%20in-ear/Audio-Technica%20ATH-SPORT7TW) by crinacle on 711
+- [Audio-Technica ATH-W1000X](./Innerfidelity/over-ear/Audio-Technica%20ATH-W1000X) by Innerfidelity
+- [Audio-Technica ATH-W5000](./Innerfidelity/over-ear/Audio-Technica%20ATH-W5000) by Innerfidelity
+- [Audio-Technica ATH-W5000](./Headphone.com%20Legacy/over-ear/Audio-Technica%20ATH-W5000) by Headphone.com Legacy
+- [Audio-Technica ATH-W5000 2013](./Innerfidelity/over-ear/Audio-Technica%20ATH-W5000%202013) by Innerfidelity
+- [Audio-Technica ATH-WS55](./Innerfidelity/over-ear/Audio-Technica%20ATH-WS55) by Innerfidelity
+- [Audio-Technica ATH-WS99](./Innerfidelity/over-ear/Audio-Technica%20ATH-WS99) by Innerfidelity
+- [Audio-Technica BPHS1](./Filk/over-ear/Audio-Technica%20BPHS1) by Filk
+- [AudioFly Adagio Club Life](./Innerfidelity/in-ear/AudioFly%20Adagio%20Club%20Life) by Innerfidelity
+- [AudioFly AF140](./Innerfidelity/in-ear/AudioFly%20AF140) by Innerfidelity
+- [AudioFly AF160](./Innerfidelity/in-ear/AudioFly%20AF160) by Innerfidelity
+- [AudioFly AF180](./Innerfidelity/in-ear/AudioFly%20AF180) by Innerfidelity
+- [AudioQuest NightHawk](./oratory1990/over-ear/AudioQuest%20NightHawk) by oratory1990
+- [AudioQuest NightHawk](./crinacle/GRAS%2043AG-7%20over-ear/AudioQuest%20NightHawk) by crinacle on GRAS 43AG-7
+- [AudioQuest NightHawk](./Innerfidelity/over-ear/AudioQuest%20NightHawk) by Innerfidelity
+- [AudioQuest NightHawk (Brainwavz HM5 hybrid earpads)](./oratory1990/in-ear/AudioQuest%20NightHawk%20(Brainwavz%20HM5%20hybrid%20earpads)) by oratory1990
+- [AudioQuest NightHawk (Shure SRH1540 alcantara earpads)](./oratory1990/in-ear/AudioQuest%20NightHawk%20(Shure%20SRH1540%20alcantara%20earpads)) by oratory1990
+- [AudioQuest NightOwl](./oratory1990/over-ear/AudioQuest%20NightOwl) by oratory1990
+- [AudioQuest NightOwl](./crinacle/GRAS%2043AG-7%20over-ear/AudioQuest%20NightOwl) by crinacle on GRAS 43AG-7
+- [AudioQuest NightOwl](./Innerfidelity/over-ear/AudioQuest%20NightOwl) by Innerfidelity
+- [Audiosense AQ3](./crinacle/711%20in-ear/Audiosense%20AQ3) by crinacle on 711
+- [Audiosense AQ3](./crinacle/Bruel%20&%20Kjaer%204620%20in-ear/Audiosense%20AQ3) by crinacle on Bruel & Kjaer 4620
+- [Audiosense AQ4](./crinacle/711%20in-ear/Audiosense%20AQ4) by crinacle on 711
+- [Audiosense AQ4](./Fahryst/in-ear/Audiosense%20AQ4) by Fahryst
+- [Audiosense AQ4](./crinacle/Bruel%20&%20Kjaer%204620%20in-ear/Audiosense%20AQ4) by crinacle on Bruel & Kjaer 4620
+- [Audiosense AQ7](./crinacle/711%20in-ear/Audiosense%20AQ7) by crinacle on 711
+- [Audiosense AQ7](./Super%20Review/in-ear/Audiosense%20AQ7) by Super Review
+- [Audiosense AQ7](./crinacle/Bruel%20&%20Kjaer%204620%20in-ear/Audiosense%20AQ7) by crinacle on Bruel & Kjaer 4620
+- [Audiosense DT100](./crinacle/711%20in-ear/Audiosense%20DT100) by crinacle on 711
+- [Audiosense DT100](./RikudouGoku/in-ear/Audiosense%20DT100) by RikudouGoku
+- [Audiosense DT200](./crinacle/711%20in-ear/Audiosense%20DT200) by crinacle on 711
+- [Audiosense DT200](./Super%20Review/in-ear/Audiosense%20DT200) by Super Review
+- [Audiosense DT200](./freeryder05/in-ear/Audiosense%20DT200) by freeryder05
+- [Audiosense DT200](./kr0mka/in-ear/Audiosense%20DT200) by kr0mka
+- [Audiosense DT200](./RikudouGoku/in-ear/Audiosense%20DT200) by RikudouGoku
+- [Audiosense DT200](./Jaytiss/in-ear/Audiosense%20DT200) by Jaytiss
+- [Audiosense DT200](./Filk/in-ear/Audiosense%20DT200) by Filk
+- [Audiosense DT300](./RikudouGoku/in-ear/Audiosense%20DT300) by RikudouGoku
+- [Audiosense DT600](./crinacle/711%20in-ear/Audiosense%20DT600) by crinacle on 711
+- [Audiosense DT600](./Harpo/in-ear/Audiosense%20DT600) by Harpo
+- [Audiosense DT600](./Fahryst/in-ear/Audiosense%20DT600) by Fahryst
+- [Audiosense DT600](./RikudouGoku/in-ear/Audiosense%20DT600) by RikudouGoku
+- [Audiosense DT600 (80 ohm resistor)](./crinacle/711%20in-ear/Audiosense%20DT600%20(80%20ohm%20resistor)) by crinacle on 711
+- [Audiosense T180](./Super%20Review/in-ear/Audiosense%20T180) by Super Review
+- [Audiosense T180 Pro](./RikudouGoku/in-ear/Audiosense%20T180%20Pro) by RikudouGoku
+- [Audiosense T800](./crinacle/711%20in-ear/Audiosense%20T800) by crinacle on 711
+- [Audiosense T800](./RikudouGoku/in-ear/Audiosense%20T800) by RikudouGoku
+- [AuGlamour F300](./Super%20Review/in-ear/AuGlamour%20F300) by Super Review
+- [AuGlamour RT-3](./Super%20Review/in-ear/AuGlamour%20RT-3) by Super Review
+- [AuGlamour RT-3](./Hi%20End%20Portable/in-ear/AuGlamour%20RT-3) by Hi End Portable
+- [AuGlamour T100](./Hi%20End%20Portable/in-ear/AuGlamour%20T100) by Hi End Portable
+- [AUKEY EP-B44](./Harpo/in-ear/AUKEY%20EP-B44) by Harpo
+- [AUKEY Latitude](./Rtings/HMS%20II.3%20in-ear/AUKEY%20Latitude) by Rtings on HMS II.3
+- [AUKEY Latitude (balanced)](./HypetheSonics/GRAS%20RA0045%20in-ear/AUKEY%20Latitude%20(balanced)) by HypetheSonics on GRAS RA0045
+- [AUKEY Latitude (bass)](./HypetheSonics/GRAS%20RA0045%20in-ear/AUKEY%20Latitude%20(bass)) by HypetheSonics on GRAS RA0045
+- [AUKEY Latitude (treble)](./HypetheSonics/GRAS%20RA0045%20in-ear/AUKEY%20Latitude%20(treble)) by HypetheSonics on GRAS RA0045
+- [AUNE AR5000](./oratory1990/over-ear/AUNE%20AR5000) by oratory1990
+- [AUNE AR5000](./Kuulokenurkka/over-ear/AUNE%20AR5000) by Kuulokenurkka
+- [AUNE AR5000](./Auriculares%20Argentina/over-ear/AUNE%20AR5000) by Auriculares Argentina
+- [AUNE AR5000](./kr0mka/over-ear/AUNE%20AR5000) by kr0mka
+- [AUNE Jasper](./crinacle/711%20in-ear/AUNE%20Jasper) by crinacle on 711
+- [AUNE Jasper](./Super%20Review/in-ear/AUNE%20Jasper) by Super Review
+- [AUNE Jasper](./crinacle/Bruel%20&%20Kjaer%204620%20in-ear/AUNE%20Jasper) by crinacle on Bruel & Kjaer 4620
+- [Aure Audio Elixir](./crinacle/711%20in-ear/Aure%20Audio%20Elixir) by crinacle on 711
+- [Aure Audio Elixir](./crinacle/Bruel%20&%20Kjaer%204620%20in-ear/Aure%20Audio%20Elixir) by crinacle on Bruel & Kjaer 4620
+- [Aure Audio Elixir (foam eartips)](./HypetheSonics/GRAS%20RA0045%20in-ear/Aure%20Audio%20Elixir%20(foam%20eartips)) by HypetheSonics on GRAS RA0045
+- [Aure Audio Flame](./crinacle/711%20in-ear/Aure%20Audio%20Flame) by crinacle on 711
+- [Aure Audio Flame (foam eartips)](./HypetheSonics/GRAS%20RA0045%20in-ear/Aure%20Audio%20Flame%20(foam%20eartips)) by HypetheSonics on GRAS RA0045
+- [Aure Audio Storm](./crinacle/711%20in-ear/Aure%20Audio%20Storm) by crinacle on 711
+- [Aurex HR V9](./Innerfidelity/over-ear/Aurex%20HR%20V9) by Innerfidelity
+- [Auribus Acoustics Everest](./Super%20Review/over-ear/Auribus%20Acoustics%20Everest) by Super Review
+- [Auribus Acoustics Sierra Open](./Super%20Review/over-ear/Auribus%20Acoustics%20Sierra%20Open) by Super Review
+- [Aurisonics Kicker](./crinacle/711%20in-ear/Aurisonics%20Kicker) by crinacle on 711
+- [Aurisonics Rockets](./Innerfidelity/in-ear/Aurisonics%20Rockets) by Innerfidelity
+- [Aurorus Australis](./crinacle/GRAS%2043AG-7%20over-ear/Aurorus%20Australis) by crinacle on GRAS 43AG-7
+- [Aurorus Borealis](./oratory1990/over-ear/Aurorus%20Borealis) by oratory1990
+- [Aurorus Borealis](./crinacle/GRAS%2043AG-7%20over-ear/Aurorus%20Borealis) by crinacle on GRAS 43AG-7
+- [Austrian Audio Hi-X15](./oratory1990/over-ear/Austrian%20Audio%20Hi-X15) by oratory1990
+- [Austrian Audio Hi-X20](./Kuulokenurkka/over-ear/Austrian%20Audio%20Hi-X20) by Kuulokenurkka
+- [Austrian Audio Hi-X55](./oratory1990/over-ear/Austrian%20Audio%20Hi-X55) by oratory1990
+- [Austrian Audio Hi-X60](./oratory1990/over-ear/Austrian%20Audio%20Hi-X60) by oratory1990
+- [Austrian Audio Hi-X60](./Super%20Review/over-ear/Austrian%20Audio%20Hi-X60) by Super Review
+- [Austrian Audio Hi-X60](./Filk/over-ear/Austrian%20Audio%20Hi-X60) by Filk
+- [Austrian Audio Hi-X65](./oratory1990/over-ear/Austrian%20Audio%20Hi-X65) by oratory1990
+- [Austrian Audio The Composer](./Kuulokenurkka/over-ear/Austrian%20Audio%20The%20Composer) by Kuulokenurkka
+- [Austrian Audio The Composer (minimal setting)](./oratory1990/over-ear/Austrian%20Audio%20The%20Composer%20(minimal%20setting)) by oratory1990
+- [Austrian Audio The Composer (standard setting)](./oratory1990/over-ear/Austrian%20Audio%20The%20Composer%20(standard%20setting)) by oratory1990
+- [Avantone Planar](./oratory1990/over-ear/Avantone%20Planar) by oratory1990
+- [Avantree HT5009](./Rtings/HMS%20II.3%20over-ear/Avantree%20HT5009) by Rtings on HMS II.3
+- [AVIOT TE-D01b](./crinacle/711%20in-ear/AVIOT%20TE-D01b) by crinacle on 711
+- [AVIOT TE-D01d](./crinacle/711%20in-ear/AVIOT%20TE-D01d) by crinacle on 711
+- [Aya Siren](./crinacle/711%20in-ear/Aya%20Siren) by crinacle on 711
+- [Aya Siren](./crinacle/Bruel%20&%20Kjaer%204620%20in-ear/Aya%20Siren) by crinacle on Bruel & Kjaer 4620
+- [Aya Trident](./crinacle/711%20in-ear/Aya%20Trident) by crinacle on 711
+- [AZLA 01R Mk2](./crinacle/711%20in-ear/AZLA%2001R%20Mk2) by crinacle on 711
+- [AZLA Azel](./RikudouGoku/in-ear/AZLA%20Azel) by RikudouGoku
+- [AZLA Horizon](./crinacle/711%20in-ear/AZLA%20Horizon) by crinacle on 711
+- [AZLA Orta](./crinacle/711%20in-ear/AZLA%20Orta) by crinacle on 711
+- [AüR Audio Aure](./Kazi/in-ear/A%C3%BCR%20Audio%20Aure) by Kazi
+- [AüR Audio Aure](./Jaytiss/in-ear/A%C3%BCR%20Audio%20Aure) by Jaytiss
+- [Bamboo Forest Bird Jinghong](./RikudouGoku/in-ear/Bamboo%20Forest%20Bird%20Jinghong) by RikudouGoku
+- [Bang & Olufsen Beoplay E8](./crinacle/711%20in-ear/Bang%20&%20Olufsen%20Beoplay%20E8) by crinacle on 711
+- [Bang & Olufsen Beoplay E8](./Rtings/HMS%20II.3%20in-ear/Bang%20&%20Olufsen%20Beoplay%20E8) by Rtings on HMS II.3
+- [Bang & Olufsen Beoplay E8 2.0](./crinacle/711%20in-ear/Bang%20&%20Olufsen%20Beoplay%20E8%202.0) by crinacle on 711
+- [Bang & Olufsen Beoplay E8 2.0](./Rtings/HMS%20II.3%20in-ear/Bang%20&%20Olufsen%20Beoplay%20E8%202.0) by Rtings on HMS II.3
+- [Bang & Olufsen Beoplay Earset 3i](./Rtings/HMS%20II.3%20earbud/Bang%20&%20Olufsen%20Beoplay%20Earset%203i) by Rtings on HMS II.3
+- [Bang & Olufsen Beoplay Earset Wireless](./Rtings/HMS%20II.3%20earbud/Bang%20&%20Olufsen%20Beoplay%20Earset%20Wireless) by Rtings on HMS II.3
+- [Bang & Olufsen BeoPlay Ex](./DHRME/in-ear/Bang%20&%20Olufsen%20BeoPlay%20Ex) by DHRME
+- [Bang & Olufsen Beoplay H3](./Fahryst/in-ear/Bang%20&%20Olufsen%20Beoplay%20H3) by Fahryst
+- [Bang & Olufsen Beoplay H6](./Innerfidelity/over-ear/Bang%20&%20Olufsen%20Beoplay%20H6) by Innerfidelity
+- [Bang & Olufsen Beoplay H6 (2nd Gen)](./Rtings/HMS%20II.3%20over-ear/Bang%20&%20Olufsen%20Beoplay%20H6%20(2nd%20Gen)) by Rtings on HMS II.3
+- [Bang & Olufsen Beoplay H6 (2nd Gen)](./Innerfidelity/over-ear/Bang%20&%20Olufsen%20Beoplay%20H6%20(2nd%20Gen)) by Innerfidelity
+- [Bang & Olufsen BeoPlay H7](./crinacle/GRAS%2043AG-7%20over-ear/Bang%20&%20Olufsen%20BeoPlay%20H7) by crinacle on GRAS 43AG-7
+- [Bang & Olufsen Beoplay H9](./oratory1990/over-ear/Bang%20&%20Olufsen%20Beoplay%20H9) by oratory1990
+- [Bang & Olufsen Beoplay H9 (Gen 1)](./Rtings/HMS%20II.3%20over-ear/Bang%20&%20Olufsen%20Beoplay%20H9%20(Gen%201)) by Rtings on HMS II.3
+- [Bang & Olufsen Beoplay H95](./oratory1990/over-ear/Bang%20&%20Olufsen%20Beoplay%20H95) by oratory1990
+- [Bang & Olufsen Beoplay H95](./Rtings/Bruel%20&%20Kjaer%205128%20over-ear/Bang%20&%20Olufsen%20Beoplay%20H95) by Rtings on Bruel & Kjaer 5128
+- [Bang & Olufsen Beoplay H9i](./oratory1990/over-ear/Bang%20&%20Olufsen%20Beoplay%20H9i) by oratory1990
+- [Bang & Olufsen Beoplay H9i](./Rtings/HMS%20II.3%20over-ear/Bang%20&%20Olufsen%20Beoplay%20H9i) by Rtings on HMS II.3
+- [Bang & Olufsen Beoplay Portal](./Rtings/HMS%20II.3%20over-ear/Bang%20&%20Olufsen%20Beoplay%20Portal) by Rtings on HMS II.3
+- [Bang & Olufsen E8 3.0](./Rtings/HMS%20II.3%20in-ear/Bang%20&%20Olufsen%20E8%203.0) by Rtings on HMS II.3
+- [Baseus AeQur GH02 (active)](./Filk/over-ear/Baseus%20AeQur%20GH02%20(active)) by Filk
+- [Baseus AeQur GH02 (passive)](./Filk/over-ear/Baseus%20AeQur%20GH02%20(passive)) by Filk
+- [Baseus AirGo AS01](./Regan%20Cipher/in-ear/Baseus%20AirGo%20AS01) by Regan Cipher
+- [Baseus Bowie (original EQ)](./Harpo/in-ear/Baseus%20Bowie%20(original%20EQ)) by Harpo
+- [Baseus Bowie D05](./Filk/over-ear/Baseus%20Bowie%20D05) by Filk
+- [Baseus Bowie MA20 (ANC off)](./Filk/in-ear/Baseus%20Bowie%20MA20%20(ANC%20off)) by Filk
+- [Baseus Bowie MA20 (ANC on)](./Filk/in-ear/Baseus%20Bowie%20MA20%20(ANC%20on)) by Filk
+- [Baseus M2s](./Regan%20Cipher/in-ear/Baseus%20M2s) by Regan Cipher
+- [BASN Bmaster](./HypetheSonics/GRAS%20RA0045%20in-ear/BASN%20Bmaster) by HypetheSonics on GRAS RA0045
+- [BASN Bmaster5](./Bakkwatan/in-ear/BASN%20Bmaster5) by Bakkwatan
+- [BASN Metalen](./Jaytiss/in-ear/BASN%20Metalen) by Jaytiss
+- [BASN Mix-PD](./Jaytiss/in-ear/BASN%20Mix-PD) by Jaytiss
+- [BASN MMCX](./Regan%20Cipher/in-ear/BASN%20MMCX) by Regan Cipher
+- [BASN MTPro](./Kazi/in-ear/BASN%20MTPro) by Kazi
+- [BASN MTPro](./Jaytiss/in-ear/BASN%20MTPro) by Jaytiss
+- [Beats Beats Powerbeats 4](./Rtings/HMS%20II.3%20in-ear/Beats%20Beats%20Powerbeats%204) by Rtings on HMS II.3
+- [Beats EP On-Ear](./Rtings/HMS%20II.3%20over-ear/Beats%20EP%20On-Ear) by Rtings on HMS II.3
+- [Beats Fit Pro](./Rtings/HMS%20II.3%20in-ear/Beats%20Fit%20Pro) by Rtings on HMS II.3
+- [Beats Flex](./Rtings/HMS%20II.3%20in-ear/Beats%20Flex) by Rtings on HMS II.3
+- [Beats Mixr](./Innerfidelity/over-ear/Beats%20Mixr) by Innerfidelity
+- [Beats Powerbeats 2 Wireless](./Innerfidelity/over-ear/Beats%20Powerbeats%202%20Wireless) by Innerfidelity
+- [Beats Powerbeats Pro](./oratory1990/in-ear/Beats%20Powerbeats%20Pro) by oratory1990
+- [Beats Powerbeats Pro](./Harpo/in-ear/Beats%20Powerbeats%20Pro) by Harpo
+- [Beats Powerbeats Pro](./Rtings/HMS%20II.3%20in-ear/Beats%20Powerbeats%20Pro) by Rtings on HMS II.3
+- [Beats PowerBeats Pro 2](./DHRME/in-ear/Beats%20PowerBeats%20Pro%202) by DHRME
+- [Beats Powerbeats3 Wireless](./Rtings/HMS%20II.3%20in-ear/Beats%20Powerbeats3%20Wireless) by Rtings on HMS II.3
+- [Beats Pro](./oratory1990/over-ear/Beats%20Pro) by oratory1990
+- [Beats Pro](./Innerfidelity/over-ear/Beats%20Pro) by Innerfidelity
+- [Beats Solo](./Innerfidelity/over-ear/Beats%20Solo) by Innerfidelity
+- [Beats Solo (sample 1)](./Innerfidelity/over-ear/Beats%20Solo%20(sample%201)) by Innerfidelity
+- [Beats Solo (sample 2)](./Innerfidelity/over-ear/Beats%20Solo%20(sample%202)) by Innerfidelity
+- [Beats Solo 4](./Rtings/Bruel%20&%20Kjaer%205128%20over-ear/Beats%20Solo%204) by Rtings on Bruel & Kjaer 5128
+- [Beats Solo Buds](./Rtings/Bruel%20&%20Kjaer%205128%20in-ear/Beats%20Solo%20Buds) by Rtings on Bruel & Kjaer 5128
+- [Beats Solo HD](./Innerfidelity/over-ear/Beats%20Solo%20HD) by Innerfidelity
+- [Beats Solo Pro](./oratory1990/over-ear/Beats%20Solo%20Pro) by oratory1990
+- [Beats Solo Pro](./Rtings/HMS%20II.3%20over-ear/Beats%20Solo%20Pro) by Rtings on HMS II.3
+- [Beats Solo2 (2014)](./Innerfidelity/over-ear/Beats%20Solo2%20(2014)) by Innerfidelity
+- [Beats Solo3 (2016, wired)](./Innerfidelity/over-ear/Beats%20Solo3%20(2016,%20wired)) by Innerfidelity
+- [Beats Solo3 (2016, wireless)](./Innerfidelity/over-ear/Beats%20Solo3%20(2016,%20wireless)) by Innerfidelity
+- [Beats Solo3 (wireless, 2019)](./Rtings/HMS%20II.3%20over-ear/Beats%20Solo3%20(wireless,%202019)) by Rtings on HMS II.3
+- [Beats Solo3 Wireless (2018)](./Rtings/HMS%20II.3%20over-ear/Beats%20Solo3%20Wireless%20(2018)) by Rtings on HMS II.3
+- [Beats Studio](./Innerfidelity/over-ear/Beats%20Studio) by Innerfidelity
+- [Beats Studio 2 (2014)](./Innerfidelity/over-ear/Beats%20Studio%202%20(2014)) by Innerfidelity
+- [Beats Studio 2 (Bluetooth)](./Innerfidelity/over-ear/Beats%20Studio%202%20(Bluetooth)) by Innerfidelity
+- [Beats Studio Buds](./oratory1990/in-ear/Beats%20Studio%20Buds) by oratory1990
+- [Beats Studio Buds](./Rtings/HMS%20II.3%20in-ear/Beats%20Studio%20Buds) by Rtings on HMS II.3
+- [Beats Studio Buds +](./freeryder05/in-ear/Beats%20Studio%20Buds%20+) by freeryder05
+- [Beats Studio Buds +](./Kazi/in-ear/Beats%20Studio%20Buds%20+) by Kazi
+- [Beats Studio Buds +](./Rtings/HMS%20II.3%20in-ear/Beats%20Studio%20Buds%20+) by Rtings on HMS II.3
+- [Beats Studio Pro](./Rtings/Bruel%20&%20Kjaer%205128%20over-ear/Beats%20Studio%20Pro) by Rtings on Bruel & Kjaer 5128
+- [Beats Studio Wireless](./Rtings/HMS%20II.3%20over-ear/Beats%20Studio%20Wireless) by Rtings on HMS II.3
+- [Beats Studio3 Wireless](./oratory1990/over-ear/Beats%20Studio3%20Wireless) by oratory1990
+- [Beats Studio3 Wireless](./Auriculares%20Argentina/over-ear/Beats%20Studio3%20Wireless) by Auriculares Argentina
+- [Beats Studio3 Wireless](./Rtings/HMS%20II.3%20over-ear/Beats%20Studio3%20Wireless) by Rtings on HMS II.3
+- [Beats Tour](./Innerfidelity/in-ear/Beats%20Tour) by Innerfidelity
+- [Beats Tour (2014)](./Innerfidelity/in-ear/Beats%20Tour%20(2014)) by Innerfidelity
+- [Beats urBeats](./Rtings/HMS%20II.3%20in-ear/Beats%20urBeats) by Rtings on HMS II.3
+- [Beats urBeats3](./Rtings/HMS%20II.3%20in-ear/Beats%20urBeats3) by Rtings on HMS II.3
+- [Beats X](./Rtings/HMS%20II.3%20in-ear/Beats%20X) by Rtings on HMS II.3
+- [Behringer HC 200](./Auriculares%20Argentina/over-ear/Behringer%20HC%20200) by Auriculares Argentina
+- [Behringer HPS5000](./Innerfidelity/over-ear/Behringer%20HPS5000) by Innerfidelity
+- [Behringer SD251-BT](./kr0mka/in-ear/Behringer%20SD251-BT) by kr0mka
+- [Betron YSM1000](./Rtings/HMS%20II.3%20in-ear/Betron%20YSM1000) by Rtings on HMS II.3
+- [Beyerdynamic Amiron 100 (eq off)](./DHRME/in-ear/Beyerdynamic%20Amiron%20100%20(eq%20off)) by DHRME
+- [Beyerdynamic Amiron 300 (eq off, ANC Max)](./DHRME/in-ear/Beyerdynamic%20Amiron%20300%20(eq%20off,%20ANC%20Max)) by DHRME
+- [Beyerdynamic Amiron Home](./oratory1990/over-ear/Beyerdynamic%20Amiron%20Home) by oratory1990
+- [Beyerdynamic Amiron Home](./crinacle/GRAS%2043AG-7%20over-ear/Beyerdynamic%20Amiron%20Home) by crinacle on GRAS 43AG-7
+- [Beyerdynamic Amiron Wireless](./Rtings/HMS%20II.3%20over-ear/Beyerdynamic%20Amiron%20Wireless) by Rtings on HMS II.3
+- [Beyerdynamic Amiron Wireless (Bluetooth)](./oratory1990/over-ear/Beyerdynamic%20Amiron%20Wireless%20(Bluetooth)) by oratory1990
+- [Beyerdynamic Amiron Wireless (wired)](./oratory1990/over-ear/Beyerdynamic%20Amiron%20Wireless%20(wired)) by oratory1990
+- [Beyerdynamic Aventho Wireless](./oratory1990/over-ear/Beyerdynamic%20Aventho%20Wireless) by oratory1990
+- [Beyerdynamic Aventho Wireless](./crinacle/GRAS%2043AG-7%20over-ear/Beyerdynamic%20Aventho%20Wireless) by crinacle on GRAS 43AG-7
+- [Beyerdynamic Blue Byrd](./oratory1990/in-ear/Beyerdynamic%20Blue%20Byrd) by oratory1990
+- [Beyerdynamic Custom One Pro (step 1)](./Innerfidelity/over-ear/Beyerdynamic%20Custom%20One%20Pro%20(step%201)) by Innerfidelity
+- [Beyerdynamic Custom One Pro (step 2)](./Innerfidelity/over-ear/Beyerdynamic%20Custom%20One%20Pro%20(step%202)) by Innerfidelity
+- [Beyerdynamic Custom One Pro (step 2)](./Headphone.com%20Legacy/over-ear/Beyerdynamic%20Custom%20One%20Pro%20(step%202)) by Headphone.com Legacy
+- [Beyerdynamic Custom One Pro (step 3)](./Innerfidelity/over-ear/Beyerdynamic%20Custom%20One%20Pro%20(step%203)) by Innerfidelity
+- [Beyerdynamic Custom One Pro (step 4)](./Innerfidelity/over-ear/Beyerdynamic%20Custom%20One%20Pro%20(step%204)) by Innerfidelity
+- [Beyerdynamic Custom One Pro Plus (step 3)](./oratory1990/over-ear/Beyerdynamic%20Custom%20One%20Pro%20Plus%20(step%203)) by oratory1990
+- [Beyerdynamic DJX-1](./Innerfidelity/over-ear/Beyerdynamic%20DJX-1) by Innerfidelity
+- [Beyerdynamic DT 100 (2x 2k Ohm)](./Innerfidelity/over-ear/Beyerdynamic%20DT%20100%20(2x%202k%20Ohm)) by Innerfidelity
+- [Beyerdynamic DT 1350](./crinacle/GRAS%2043AG-7%20over-ear/Beyerdynamic%20DT%201350) by crinacle on GRAS 43AG-7
+- [Beyerdynamic DT 1350](./Headphone.com%20Legacy/over-ear/Beyerdynamic%20DT%201350) by Headphone.com Legacy
+- [Beyerdynamic DT 150 (250 Ohm)](./Innerfidelity/over-ear/Beyerdynamic%20DT%20150%20(250%20Ohm)) by Innerfidelity
+- [Beyerdynamic DT 1770 (leatherette earpads)](./oratory1990/over-ear/Beyerdynamic%20DT%201770%20(leatherette%20earpads)) by oratory1990
+- [Beyerdynamic DT 1770 (velour earpads)](./oratory1990/over-ear/Beyerdynamic%20DT%201770%20(velour%20earpads)) by oratory1990
+- [Beyerdynamic DT 1770 (velour earpads)](./Rtings/HMS%20II.3%20over-ear/Beyerdynamic%20DT%201770%20(velour%20earpads)) by Rtings on HMS II.3
+- [Beyerdynamic DT 1770 Pro (velour earpads)](./crinacle/GRAS%2043AG-7%20over-ear/Beyerdynamic%20DT%201770%20Pro%20(velour%20earpads)) by crinacle on GRAS 43AG-7
+- [Beyerdynamic DT 177X Go (leather earpads)](./oratory1990/over-ear/Beyerdynamic%20DT%20177X%20Go%20(leather%20earpads)) by oratory1990
+- [Beyerdynamic DT 177X Go (velour earpads)](./oratory1990/over-ear/Beyerdynamic%20DT%20177X%20Go%20(velour%20earpads)) by oratory1990
+- [Beyerdynamic DT 1990 (analytic earpads)](./oratory1990/over-ear/Beyerdynamic%20DT%201990%20(analytic%20earpads)) by oratory1990
+- [Beyerdynamic DT 1990 (balanced earpads)](./oratory1990/over-ear/Beyerdynamic%20DT%201990%20(balanced%20earpads)) by oratory1990
+- [Beyerdynamic DT 1990 (balanced earpads)](./crinacle/GRAS%2043AG-7%20over-ear/Beyerdynamic%20DT%201990%20(balanced%20earpads)) by crinacle on GRAS 43AG-7
+- [Beyerdynamic DT 1990 (balanced earpads)](./Rtings/HMS%20II.3%20over-ear/Beyerdynamic%20DT%201990%20(balanced%20earpads)) by Rtings on HMS II.3
+- [Beyerdynamic DT 1990 Pro (analytical earpads)](./crinacle/GRAS%2043AG-7%20over-ear/Beyerdynamic%20DT%201990%20Pro%20(analytical%20earpads)) by crinacle on GRAS 43AG-7
+- [Beyerdynamic DT 1990 Pro (Dekoni Elite velour earpads)](./crinacle/GRAS%2043AG-7%20over-ear/Beyerdynamic%20DT%201990%20Pro%20(Dekoni%20Elite%20velour%20earpads)) by crinacle on GRAS 43AG-7
+- [Beyerdynamic DT 1990 Pro MKII](./Rtings/Bruel%20&%20Kjaer%205128%20over-ear/Beyerdynamic%20DT%201990%20Pro%20MKII) by Rtings on Bruel & Kjaer 5128
+- [Beyerdynamic DT 231](./Headphone.com%20Legacy/over-ear/Beyerdynamic%20DT%20231) by Headphone.com Legacy
+- [Beyerdynamic DT 235](./Innerfidelity/over-ear/Beyerdynamic%20DT%20235) by Innerfidelity
+- [Beyerdynamic DT 235](./Headphone.com%20Legacy/over-ear/Beyerdynamic%20DT%20235) by Headphone.com Legacy
+- [Beyerdynamic DT 240](./oratory1990/over-ear/Beyerdynamic%20DT%20240) by oratory1990
+- [Beyerdynamic DT 240 Pro](./Innerfidelity/over-ear/Beyerdynamic%20DT%20240%20Pro) by Innerfidelity
+- [Sennheiser HD 600](./oratory1990/over-ear/Sennheiser%20HD%20600) by oratory1990
+- [Sony WH-1000XM5](./oratory1990/over-ear/Sony%20WH-1000XM5) by oratory1990
+- [Sony WH-1000XM5](./Rtings/Bruel%20&%20Kjaer%205128%20over-ear/Sony%20WH-1000XM5) by Rtings on Bruel & Kjaer 5128

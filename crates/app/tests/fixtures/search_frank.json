@@ -1,0 +1,8 @@
+[
+  { "id": "frank-nights", "title": "Nights", "artist": "Frank Ocean", "duration_sec": 307, "thumbnail_url": null, "album": "Blonde", "is_video": false },
+  { "id": "frank-ivy", "title": "Ivy", "artist": "Frank Ocean", "duration_sec": 249, "thumbnail_url": null, "album": "Blonde", "is_video": false },
+  { "id": "frank-pink-white", "title": "Pink + White", "artist": "Frank Ocean", "duration_sec": 184, "thumbnail_url": null, "album": "Blonde", "is_video": false },
+  { "id": "frank-self-control", "title": "Self Control", "artist": "Frank Ocean", "duration_sec": 249, "thumbnail_url": null, "album": "Blonde", "is_video": false },
+  { "id": "frank-thinkin", "title": "Thinkin Bout You", "artist": "Frank Ocean", "duration_sec": 200, "thumbnail_url": null, "album": "channel ORANGE", "is_video": false },
+  { "id": "frank-pyramids", "title": "Pyramids", "artist": "Frank Ocean", "duration_sec": 592, "thumbnail_url": null, "album": "channel ORANGE", "is_video": false }
+]

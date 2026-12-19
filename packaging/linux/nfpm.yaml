@@ -1,0 +1,61 @@
+# Run from the repo root: VERSION=<v> NFPM_ARCH=amd64|arm64 nfpm package --config packaging/linux/nfpm.yaml --packager deb|rpm --target dist/
+# The release binary must be at target/<x86_64|aarch64>-unknown-linux-gnu/release/spotifry (amd64 / arm64).
+name: spotifry
+arch: ${NFPM_ARCH}
+platform: linux
+version: ${VERSION}
+release: "1"
+section: sound
+maintainer: Spotifry <noreply@spotifry.invalid>
+description: Music from YouTube, with no ads and no skip limit.
+homepage: https://github.com/Spotifry/spotifry-desktop
+license: GPL-3.0-only
+contents:
+  - src: target/${NFPM_RUST_TARGET}/release/spotifry
+    dst: /usr/bin/spotifry
+    file_info: { mode: 0755 }
+  - src: packaging/linux/spotifry.desktop
+    dst: /usr/share/applications/spotifry.desktop
+  - src: assets/app-icons/spotifry.png
+    dst: /usr/share/icons/hicolor/512x512/apps/spotifry.png
+  - src: assets/app-icons/spotifry.png
+    dst: /usr/share/pixmaps/spotifry.png
+  - src: LICENSE
+    dst: /usr/share/licenses/spotifry/LICENSE
+  - src: licenses/
+    dst: /usr/share/licenses/spotifry/licenses/
+    type: tree
+overrides:
+  deb:
+    depends:
+      - libc6 (>= 2.35)
+      - libgcc-s1
+      - libasound2 | libasound2t64
+      - libfontconfig1
+      - libvulkan1
+      - libxkbcommon0
+      - libxkbcommon-x11-0
+      - libwayland-client0
+      - libx11-6
+      - libx11-xcb1
+      - libxcursor1
+      - libxrandr2
+      - libxi6
+    recommends:
+      - mesa-vulkan-drivers
+      - xdg-desktop-portal
+  rpm:
+    depends:
+      - alsa-lib
+      - fontconfig
+      - vulkan-loader
+      - libxkbcommon
+      - libxkbcommon-x11
+      - libwayland-client
+      - libX11
+      - libX11-xcb
+      - libXcursor
+      - libXrandr
+      - libXi
+    recommends:
+      - xdg-desktop-portal

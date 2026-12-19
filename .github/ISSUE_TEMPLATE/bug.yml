@@ -1,0 +1,48 @@
+name: Bug report
+description: Something does not work
+labels: [bug]
+body:
+  - type: dropdown
+    id: os
+    attributes:
+      label: Which system?
+      options: [Linux, Windows, Mac]
+    validations: {required: true}
+  - type: input
+    id: version
+    attributes:
+      label: Spotifry version
+      description: Settings → About
+      placeholder: "2.0.0"
+    validations: {required: true}
+  - type: input
+    id: system
+    attributes:
+      label: Your system
+      description: "Linux: distro and version, and X11 or Wayland. Windows: 10 or 11, 64 or 32 bit. Mac: Apple silicon or Intel, and the macOS version."
+      placeholder: "Ubuntu 24.04, Wayland"
+    validations: {required: true}
+  - type: dropdown
+    id: how
+    attributes:
+      label: How did you install it?
+      options: [".deb", ".rpm", AppImage, Tarball, "AUR (spotifry-bin)", ".msi", ".dmg", Built from source]
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations: {required: true}
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to repeat it
+  - type: textarea
+    id: extra
+    attributes:
+      label: Graphics card, screenshots
+  - type: textarea
+    id: log
+    attributes:
+      label: Error log
+      description: Settings → About → Copy error log, then paste it here.
+      render: text

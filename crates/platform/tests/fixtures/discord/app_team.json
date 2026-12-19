@@ -1,0 +1,1 @@
+{"id":"111111111111111111","name":"Test bot","owner":{"id":"o1","username":"someone"},"team":{"id":"t1","owner_user_id":"u1","members":[{"membership_state":2,"user":{"id":"u1","username":"a"}},{"membership_state":2,"user":{"id":"u2","username":"b"}}]}}

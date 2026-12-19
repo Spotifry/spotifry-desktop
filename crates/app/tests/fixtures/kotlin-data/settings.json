@@ -1,0 +1,15 @@
+{
+  "accent": {"type": "string", "value": "BLUE"},
+  "accent_color": {"type": "int", "value": -30147},
+  "cache_mb": {"type": "int", "value": 1024},
+  "fade_seconds": {"type": "int", "value": 4},
+  "speed": {"type": "float", "value": 1.25},
+  "year_lookup": {"type": "boolean", "value": true},
+  "not_suggested": {"type": "set", "value": ["aaaaaaa0005", "aaaaaaa0006"]},
+  "desktop_keep_in_tray": {"type": "boolean", "value": false},
+  "desktop_discord_presence": {"type": "boolean", "value": true},
+  "desktop_discord_bot": {"type": "boolean", "value": false},
+  "desktop_update_checked": {"type": "long", "value": 1765900000000},
+  "future_key": {"type": "string", "value": "keep me"},
+  "old_pure_black": {"type": "boolean", "value": true}
+}

@@ -1,0 +1,17 @@
+{
+  "song": "Love Galore",
+  "from": "fixture",
+  "lines": [
+    { "at_ms": 0, "text": "", "words": [] },
+    { "at_ms": 12000, "text": "First line of the test lyrics", "words": [
+      { "start_ms": 12000, "end_ms": 12600, "text": "First " },
+      { "start_ms": 12600, "end_ms": 13000, "text": "line " },
+      { "start_ms": 13000, "end_ms": 13300, "text": "of " },
+      { "start_ms": 13300, "end_ms": 13600, "text": "the " },
+      { "start_ms": 13600, "end_ms": 14000, "text": "test " },
+      { "start_ms": 14000, "end_ms": 14800, "text": "lyrics" }
+    ] },
+    { "at_ms": 16000, "text": "Second line comes after", "words": [] },
+    { "at_ms": 20000, "text": "Third line to close it", "words": [] }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+ "op": 0,
+ "t": "VOICE_STATE_UPDATE",
+ "s": 1,
+ "d": {
+  "guild_id": "100",
+  "user_id": "901",
+  "channel_id": "301",
+  "session_id": "a",
+  "deaf": false,
+  "mute": false,
+  "self_deaf": false,
+  "self_mute": false,
+  "suppress": false,
+  "member": {
+   "user": {
+    "id": "901",
+    "username": "dewi",
+    "discriminator": "0",
+    "global_name": null,
+    "avatar": null,
+    "bot": false
+   },
+   "nick": "Dewi",
+   "roles": [
+    "401"
+   ],
+   "joined_at": "2024-01-01T00:00:00.000000+00:00",
+   "deaf": false,
+   "mute": false,
+   "flags": 0
+  },
+  "self_video": false,
+  "self_stream": false
+ }
+}

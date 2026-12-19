@@ -1,0 +1,26 @@
+# The release job fills @VERSION@, @SHA256_X86_64@ and @SHA256_AARCH64@ and publishes the result as dist/PKGBUILD.
+pkgname=spotifry-bin
+pkgver=@VERSION@
+pkgrel=1
+pkgdesc='Music from YouTube, with no ads and no skip limit.'
+arch=(x86_64 aarch64)
+url='https://github.com/Spotifry/spotifry-desktop'
+license=(GPL-3.0-only)
+depends=(glibc gcc-libs alsa-lib fontconfig vulkan-icd-loader libxkbcommon libxkbcommon-x11 wayland libx11 libxcursor libxrandr libxi)
+optdepends=('xdg-desktop-portal: file pickers')
+provides=(spotifry)
+conflicts=(spotifry)
+source_x86_64=("https://github.com/Spotifry/spotifry-desktop/releases/download/v@VERSION@/Spotifry-@VERSION@-linux-x86_64.tar.gz")
+source_aarch64=("https://github.com/Spotifry/spotifry-desktop/releases/download/v@VERSION@/Spotifry-@VERSION@-linux-aarch64.tar.gz")
+sha256sums_x86_64=('@SHA256_X86_64@')
+sha256sums_aarch64=('@SHA256_AARCH64@')
+
+package() {
+  cd "Spotifry-$pkgver-linux-$CARCH"
+  install -Dm755 spotifry "$pkgdir/usr/bin/spotifry"
+  install -Dm644 spotifry.desktop "$pkgdir/usr/share/applications/spotifry.desktop"
+  install -Dm644 spotifry.png "$pkgdir/usr/share/icons/hicolor/512x512/apps/spotifry.png"
+  install -Dm644 spotifry.png "$pkgdir/usr/share/pixmaps/spotifry.png"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/spotifry/LICENSE"
+  cp -r licenses "$pkgdir/usr/share/licenses/spotifry/licenses"
+}

@@ -1,0 +1,67 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+  <!-- Same UpgradeCode and per-user scope as the old Kotlin installer, so this MSI replaces it. -->
+  <!-- Defines: Version, Exe (path to spotifry.exe), Root (repo root). -->
+  <Package Name="Spotifry" Manufacturer="Spotifry" Version="$(Version)"
+           UpgradeCode="6e0f4f0e-3f0c-4a54-9a8b-7a1f2c5d9b31" Scope="perUser">
+    <MajorUpgrade DowngradeErrorMessage="A newer Spotifry is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <Icon Id="spotifry.ico" SourceFile="$(Root)\assets\app-icons\spotifry.ico" />
+    <Property Id="ARPPRODUCTICON" Value="spotifry.ico" />
+
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="ProgramsDir" Name="Programs">
+        <Directory Id="INSTALLFOLDER" Name="Spotifry">
+          <Directory Id="LicensesDir" Name="licenses" />
+        </Directory>
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="StartMenuDir" Name="Spotifry" />
+    </StandardDirectory>
+    <StandardDirectory Id="DesktopFolder" />
+
+    <ComponentGroup Id="AppFiles" Directory="INSTALLFOLDER">
+      <Component Id="MainExe">
+        <File Id="SpotifryExe" Source="$(Exe)" />
+        <RegistryValue Root="HKCU" Key="Software\Spotifry" Name="Installed" Type="integer" Value="1" KeyPath="yes" />
+        <RemoveFolder Id="RemoveInstallDir" On="uninstall" />
+      </Component>
+      <Component Id="LicenseFile">
+        <File Id="LicenseTxt" Source="$(Root)\LICENSE" Name="LICENSE" />
+        <RegistryValue Root="HKCU" Key="Software\Spotifry" Name="License" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+
+    <!-- Listed by hand (not <Files>): per-user components need an HKCU key path (ICE38). Add new notices here. -->
+    <ComponentGroup Id="LicenseFiles" Directory="LicensesDir">
+      <Component Id="LicenseNotices">
+        <File Id="MochyNotice" Source="$(Root)\licenses\Mochy-Desktop-NOTICE.txt" />
+        <RegistryValue Root="HKCU" Key="Software\Spotifry" Name="Notices" Type="integer" Value="1" KeyPath="yes" />
+        <RemoveFolder Id="RemoveLicensesDir" On="uninstall" />
+      </Component>
+    </ComponentGroup>
+
+    <Component Id="StartMenuShortcut" Directory="StartMenuDir">
+      <Shortcut Id="StartShortcut" Name="Spotifry" Target="[INSTALLFOLDER]spotifry.exe" WorkingDirectory="INSTALLFOLDER" />
+      <RemoveFolder Id="RemoveStartMenuDir" On="uninstall" />
+      <RegistryValue Root="HKCU" Key="Software\Spotifry" Name="StartMenu" Type="integer" Value="1" KeyPath="yes" />
+    </Component>
+
+    <Component Id="DesktopShortcut" Directory="DesktopFolder">
+      <Shortcut Id="DeskShortcut" Name="Spotifry" Target="[INSTALLFOLDER]spotifry.exe" WorkingDirectory="INSTALLFOLDER" />
+      <RegistryValue Root="HKCU" Key="Software\Spotifry" Name="Desktop" Type="integer" Value="1" KeyPath="yes" />
+    </Component>
+
+    <Feature Id="Main" Title="Spotifry" Level="1">
+      <ComponentGroupRef Id="AppFiles" />
+      <ComponentGroupRef Id="LicenseFiles" />
+      <ComponentRef Id="StartMenuShortcut" />
+      <ComponentRef Id="DesktopShortcut" />
+    </Feature>
+
+    <!-- Folder-choice dialog, like dirChooser in the old installer. -->
+    <Property Id="WIXUI_INSTALLDIR" Value="INSTALLFOLDER" />
+    <ui:WixUI Id="WixUI_InstallDir" />
+  </Package>
+</Wix>

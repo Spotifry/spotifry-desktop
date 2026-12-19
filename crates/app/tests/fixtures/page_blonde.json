@@ -1,0 +1,15 @@
+{
+  "url": "https://www.youtube.com/playlist?list=blonde",
+  "name": "Blonde",
+  "by": "Frank Ocean",
+  "kind": "Album",
+  "year": 2016,
+  "thumbnail_url": null,
+  "songs": [
+    { "id": "frank-nikes", "title": "Nikes", "artist": "Frank Ocean", "duration_sec": 314, "thumbnail_url": null, "album": "Blonde", "is_video": false },
+    { "id": "frank-ivy", "title": "Ivy", "artist": "Frank Ocean", "duration_sec": 249, "thumbnail_url": null, "album": "Blonde", "is_video": false },
+    { "id": "frank-pink-white", "title": "Pink + White", "artist": "Frank Ocean", "duration_sec": 184, "thumbnail_url": null, "album": "Blonde", "is_video": false },
+    { "id": "frank-self-control", "title": "Self Control", "artist": "Frank Ocean", "duration_sec": 249, "thumbnail_url": null, "album": "Blonde", "is_video": false },
+    { "id": "frank-nights", "title": "Nights", "artist": "Frank Ocean", "duration_sec": 307, "thumbnail_url": null, "album": "Blonde", "is_video": false }
+  ]
+}

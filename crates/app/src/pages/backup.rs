@@ -1,0 +1,280 @@
+//! Backup and restore steps and their dialogs.
+
+use crate::AppCx;
+use crate::pages::kit::Job;
+use engine::widgets::{DialogButton, Tone, dialog, spinner};
+use engine::{Overlay, Ui, div, id};
+use store::{BackupFile, StoreError, backup_file_name};
+
+const WIDTH: f32 = 440.0;
+const NOTE_FAILED: &str = "Couldn't restore";
+
+#[derive(Debug, Default, PartialEq)]
+pub enum BackupStep {
+    #[default]
+    None,
+    Working(String),
+    Note {
+        title: String,
+        text: String,
+    },
+    Confirm {
+        file: Box<BackupFile>,
+        unusable: usize,
+    },
+}
+
+type Saved = Option<Result<BackupFile, StoreError>>;
+type Read = Option<Result<(BackupFile, usize), StoreError>>;
+
+#[derive(Default)]
+pub struct BackupFlow {
+    pub step: BackupStep,
+    saving: Option<Job<Saved>>,
+    reading: Option<Job<Read>>,
+    restoring: Option<Job<Result<usize, StoreError>>>,
+}
+
+fn note(title: &str, text: &str) -> BackupStep {
+    BackupStep::Note {
+        title: title.into(),
+        text: text.into(),
+    }
+}
+
+fn now_ms() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_millis() as i64)
+}
+
+fn backups(s: &store::Store) -> store::Backups {
+    s.backups(concat!("desktop-", env!("CARGO_PKG_VERSION")))
+}
+
+pub fn confirm_text(summary: &str, unusable: usize) -> String {
+    let skipped = match unusable {
+        0 => String::new(),
+        1 => " 1 setting in the file can't be used here and stays as it is.".into(),
+        n => format!(" {n} settings in the file can't be used here and stay as they are."),
+    };
+    format!(
+        "{summary}.\n\nThese join what's on this computer; nothing newer is overwritten. Your settings are replaced by the ones in the backup.{skipped} The app restarts, so music stops."
+    )
+}
+
+pub fn saved_note(summary: &str) -> BackupStep {
+    note(
+        "Backup saved",
+        &format!("Saved {summary}. It holds your listening history, so keep it somewhere private."),
+    )
+}
+
+pub fn read_failed(e: &StoreError) -> BackupStep {
+    match e {
+        StoreError::Backup(msg) => note(NOTE_FAILED, msg),
+        _ => note(NOTE_FAILED, "Couldn't open that file. Nothing was changed."),
+    }
+}
+
+pub fn restore_failed(e: &StoreError) -> BackupStep {
+    match e {
+        StoreError::PartlyApplied(_) => note(
+            "Restored only in part",
+            "Your playlists, songs and history were added, but your settings or trims may not have been. Restoring the same file again is safe.",
+        ),
+        _ => note(NOTE_FAILED, "Something went wrong, so nothing was added. Try again."),
+    }
+}
+
+impl BackupFlow {
+    pub fn save(&mut self, cx: &mut AppCx) {
+        let store = cx.store.clone();
+        let name = backup_file_name(jiff::Zoned::now().date());
+        self.step = BackupStep::Working("Saving your backup…".into());
+        self.saving = Some(Job::spawn(cx, async move {
+            let path = platform::files::save_backup("Save backup", &name).await?;
+            let made = tokio::task::spawn_blocking(move || backups(&store).save_to(&path, now_ms())).await;
+            Some(made.unwrap_or_else(|_| Err(StoreError::Io(std::io::ErrorKind::Other.into()))))
+        }));
+    }
+
+    pub fn choose(&mut self, cx: &mut AppCx) {
+        let store = cx.store.clone();
+        self.step = BackupStep::Working("Reading the backup…".into());
+        self.reading = Some(Job::spawn(cx, async move {
+            let path = platform::files::open_backup("Restore backup").await?;
+            let read = tokio::task::spawn_blocking(move || backups(&store).read_from(&path)).await;
+            Some(read.unwrap_or_else(|_| Err(StoreError::Io(std::io::ErrorKind::Other.into()))))
+        }));
+    }
+
+    pub fn restore(&mut self, cx: &mut AppCx, file: BackupFile) {
+        let store = cx.store.clone();
+        self.step = BackupStep::Working("Restoring…".into());
+        self.restoring = Some(Job::spawn(cx, async move {
+            tokio::task::spawn_blocking(move || backups(&store).restore(&file, now_ms()))
+                .await
+                .unwrap_or_else(|_| Err(StoreError::Io(std::io::ErrorKind::Other.into())))
+        }));
+    }
+
+    fn poll(&mut self, cx: &mut AppCx) {
+        if let Some(done) = self.saving.as_mut().and_then(Job::take) {
+            self.saving = None;
+            self.step = match done {
+                None => BackupStep::None,
+                Some(Ok(file)) => saved_note(&file.summary()),
+                Some(Err(_)) => note(
+                    "Couldn't save the backup",
+                    "Check that there's room on this computer, then try again.",
+                ),
+            };
+        }
+        if let Some(done) = self.reading.as_mut().and_then(Job::take) {
+            self.reading = None;
+            self.step = match done {
+                None => BackupStep::None,
+                Some(Ok((file, unusable))) => BackupStep::Confirm {
+                    file: Box::new(file),
+                    unusable,
+                },
+                Some(Err(e)) => read_failed(&e),
+            };
+        }
+        if let Some(done) = self.restoring.as_mut().and_then(Job::take) {
+            self.restoring = None;
+            match done {
+                Ok(_) => cx.restart(),
+                Err(e) => self.step = restore_failed(&e),
+            }
+        }
+    }
+
+    /// The open dialog, if any; the caller hands it to `Ui::overlay` every frame.
+    pub fn view(&mut self, ui: &mut Ui, cx: &mut AppCx) -> Option<Overlay> {
+        self.poll(cx);
+        let ok = |label, key, tone, primary, cancel| DialogButton {
+            id: id(key),
+            label,
+            tone,
+            primary,
+            cancel,
+        };
+        match &self.step {
+            BackupStep::None => None,
+            BackupStep::Working(text) => {
+                let accent = ui.theme().accent;
+                let body = engine::row()
+                    .margin(18.0, 0.0, 0.0, 0.0)
+                    .child(spinner(ui, 28.0, accent));
+                Some(dialog(ui, id("app.backup"), text, None, WIDTH, body, vec![]))
+            }
+            BackupStep::Note { title, text } => {
+                let shown = dialog(
+                    ui,
+                    id("app.backup"),
+                    title,
+                    Some(text),
+                    WIDTH,
+                    div(),
+                    vec![ok("OK", "app.backup.ok", Tone::Accent, true, true)],
+                );
+                if ui.clicked(id("app.backup.ok")) {
+                    self.step = BackupStep::None;
+                    return None;
+                }
+                Some(shown)
+            }
+            BackupStep::Confirm { file, unusable } => {
+                let text = confirm_text(&file.summary(), *unusable);
+                let buttons = vec![
+                    ok("Cancel", "app.backup.cancel", Tone::Plain, false, true),
+                    ok("Restore", "app.backup.restore", Tone::Accent, true, false),
+                ];
+                let shown = dialog(
+                    ui,
+                    id("app.backup"),
+                    "Restore this backup?",
+                    Some(&text),
+                    WIDTH,
+                    div(),
+                    buttons,
+                );
+                if ui.clicked(id("app.backup.cancel")) {
+                    self.step = BackupStep::None;
+                    return None;
+                }
+                if ui.clicked(id("app.backup.restore"))
+                    && let BackupStep::Confirm { file, .. } = std::mem::take(&mut self.step)
+                {
+                    self.restore(cx, *file);
+                    return None;
+                }
+                Some(shown)
+            }
+        }
+    }
+}
+
+impl crate::host::Overlay for BackupFlow {
+    fn view(&mut self, ui: &mut Ui, cx: &mut AppCx) -> Option<Overlay> {
+        BackupFlow::view(self, ui, cx)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn confirm_words() {
+        assert_eq!(
+            confirm_text("2 playlists, 30 songs, 1 trim", 0),
+            "2 playlists, 30 songs, 1 trim.\n\nThese join what's on this computer; nothing newer is overwritten. Your settings are replaced by the ones in the backup. The app restarts, so music stops."
+        );
+        assert!(
+            confirm_text("x", 1)
+                .contains(" 1 setting in the file can't be used here and stays as it is. The app restarts")
+        );
+        assert!(
+            confirm_text("x", 2)
+                .contains(" 2 settings in the file can't be used here and stay as they are. The app restarts")
+        );
+    }
+
+    #[test]
+    fn saved_note_words() {
+        assert_eq!(
+            saved_note("3 playlists"),
+            BackupStep::Note {
+                title: "Backup saved".into(),
+                text: "Saved 3 playlists. It holds your listening history, so keep it somewhere private.".into()
+            }
+        );
+    }
+
+    #[test]
+    fn read_errors() {
+        assert_eq!(
+            read_failed(&StoreError::Backup(store::NOT_A_BACKUP.into())),
+            BackupStep::Note {
+                title: "Couldn't restore".into(),
+                text: store::NOT_A_BACKUP.into()
+            }
+        );
+        assert_eq!(
+            read_failed(&StoreError::Io(std::io::ErrorKind::Other.into())),
+            BackupStep::Note {
+                title: "Couldn't restore".into(),
+                text: "Couldn't open that file. Nothing was changed.".into()
+            }
+        );
+    }
+
+    #[test]
+    fn partly_applied() {
+        assert_eq!(restore_failed(&StoreError::PartlyApplied(Box::new(StoreError::Io(std::io::ErrorKind::Other.into())))),
+            BackupStep::Note { title: "Restored only in part".into(), text: "Your playlists, songs and history were added, but your settings or trims may not have been. Restoring the same file again is safe.".into() });
+    }
+}

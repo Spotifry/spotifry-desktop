@@ -1,0 +1,36 @@
+# private: plans, notes and mockups
+/docs/
+/design/
+/PRODUCT.md
+
+# AI tools and their output
+.claude/
+CLAUDE.md
+CLAUDE.local.md
+AGENTS.md
+.impeccable/
+.superpowers/
+graphify-out/
+spike/
+
+# Rust
+/target/
+**/*.rs.bk
+
+# editors
+.idea/
+.vscode/
+*.iml
+
+# signing keys and secrets
+*.jks
+*.keystore
+*.pem
+*.key
+.env
+.env.*
+
+# app leftovers
+*.hprof
+spotifry-backup-*.zip
+node_modules/

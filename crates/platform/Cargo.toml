@@ -1,0 +1,68 @@
+[package]
+name = "platform"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+# unsafe is allowed here: FFI / real-time audio / GPU interop; a workspace lint cannot be partly overridden
+[lints.rust]
+unsafe_code = "allow"
+
+[lints.clippy]
+all = "warn"
+
+[features]
+fake = []
+
+[dependencies]
+model = { path = "../model" }
+tokio = { workspace = true, features = ["sync", "rt", "time"] }
+serde_json.workspace = true
+serde.workspace = true
+thiserror.workspace = true
+base64 = "0.22"
+tracing = "0.1"
+rand.workspace = true
+rfd = "0.18"
+image = { workspace = true, features = ["png"] }
+reqwest.workspace = true
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+futures-util = "0.3"
+open = "5"
+arboard = { version = "3", default-features = false, features = ["wayland-data-control"] }
+dirs = "6"
+sha2 = "0.10"
+twilight-gateway = { version = "0.16.0", default-features = false, features = ["rustls-ring", "rustls-platform-verifier", "zlib-stock"] }
+twilight-model = { version = "0.16.0", default-features = false }
+# 0.6 has Discord's end-to-end voice encryption (DAVE) through `davey`, which Discord requires of bots
+songbird = { version = "0.6.1", default-features = false, features = ["driver", "gateway", "rustls", "tungstenite"] }
+
+[dev-dependencies]
+tempfile = "3"
+wiremock = "0.6"
+tokio = { workspace = true, features = ["macros", "rt", "sync", "time", "test-util"] }
+
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+futures-lite = "2"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+zbus = "6"
+ksni = { version = "0.3", default-features = false, features = ["async-io"] }
+libc = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+souvlaki = "0.9"
+tray-icon = "0.28"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+souvlaki = "0.9"
+tray-icon = "0.28"
+objc2 = "0.6"
+block2 = "0.6"
+objc2-foundation = "0.3"
+objc2-app-kit = "0.3"
+libc = "0.2"

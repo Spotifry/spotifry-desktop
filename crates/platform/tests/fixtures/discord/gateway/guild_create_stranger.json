@@ -1,0 +1,192 @@
+{
+ "op": 0,
+ "t": "GUILD_CREATE",
+ "s": 1,
+ "d": {
+  "id": "200200",
+  "name": "Strangers",
+  "owner_id": "777",
+  "afk_timeout": 300,
+  "default_message_notifications": 0,
+  "emojis": [],
+  "explicit_content_filter": 0,
+  "features": [],
+  "large": false,
+  "mfa_level": 0,
+  "nsfw_level": 0,
+  "preferred_locale": "en-US",
+  "premium_progress_bar_enabled": false,
+  "premium_tier": 0,
+  "system_channel_flags": 0,
+  "verification_level": 0,
+  "stickers": [],
+  "stage_instances": [],
+  "guild_scheduled_events": [],
+  "threads": [],
+  "presences": [],
+  "unavailable": false,
+  "member_count": 3,
+  "joined_at": "2024-01-01T00:00:00.000000+00:00",
+  "channels": [
+   {
+    "id": "200",
+    "type": 4,
+    "name": "Text channels",
+    "position": 0,
+    "guild_id": "100",
+    "permission_overwrites": []
+   },
+   {
+    "id": "201",
+    "type": 0,
+    "name": "general",
+    "position": 1,
+    "guild_id": "100",
+    "permission_overwrites": [],
+    "parent_id": "200"
+   },
+   {
+    "id": "202",
+    "type": 0,
+    "name": "requests",
+    "position": 2,
+    "guild_id": "100",
+    "permission_overwrites": [],
+    "parent_id": "200"
+   },
+   {
+    "id": "301",
+    "type": 2,
+    "name": "Music",
+    "position": 3,
+    "guild_id": "100",
+    "permission_overwrites": []
+   },
+   {
+    "id": "302",
+    "type": 2,
+    "name": "Staff",
+    "position": 4,
+    "guild_id": "100",
+    "permission_overwrites": [
+     {
+      "id": "100",
+      "type": 0,
+      "allow": "0",
+      "deny": "1048576"
+     },
+     {
+      "id": "402",
+      "type": 0,
+      "allow": "1048576",
+      "deny": "0"
+     }
+    ]
+   },
+   {
+    "id": "303",
+    "type": 2,
+    "name": "Hidden",
+    "position": 5,
+    "guild_id": "100",
+    "permission_overwrites": [
+     {
+      "id": "100",
+      "type": 0,
+      "allow": "0",
+      "deny": "1024"
+     }
+    ]
+   },
+   {
+    "id": "304",
+    "type": 2,
+    "name": "Private",
+    "position": 6,
+    "guild_id": "100",
+    "permission_overwrites": [
+     {
+      "id": "100",
+      "type": 0,
+      "allow": "0",
+      "deny": "1048576"
+     }
+    ]
+   }
+  ],
+  "roles": [
+   {
+    "id": "100",
+    "name": "@everyone",
+    "permissions": "1049600",
+    "position": 0,
+    "managed": false,
+    "color": 0,
+    "hoist": false,
+    "mentionable": false,
+    "flags": 0
+   },
+   {
+    "id": "401",
+    "name": "DJ",
+    "permissions": "0",
+    "position": 2,
+    "managed": false,
+    "color": 0,
+    "hoist": false,
+    "mentionable": false,
+    "flags": 0
+   },
+   {
+    "id": "402",
+    "name": "Spotifry Test",
+    "permissions": "0",
+    "position": 1,
+    "managed": true,
+    "color": 0,
+    "hoist": false,
+    "mentionable": false,
+    "flags": 0
+   }
+  ],
+  "members": [
+   {
+    "user": {
+     "id": "111",
+     "username": "spotifry-test",
+     "discriminator": "0",
+     "global_name": null,
+     "avatar": null,
+     "bot": true
+    },
+    "nick": null,
+    "roles": [
+     "402"
+    ],
+    "joined_at": "2024-01-01T00:00:00.000000+00:00",
+    "deaf": false,
+    "mute": false,
+    "flags": 0
+   },
+   {
+    "user": {
+     "id": "901",
+     "username": "dewi",
+     "discriminator": "0",
+     "global_name": null,
+     "avatar": null,
+     "bot": false
+    },
+    "nick": "Dewi",
+    "roles": [
+     "401"
+    ],
+    "joined_at": "2024-01-01T00:00:00.000000+00:00",
+    "deaf": false,
+    "mute": false,
+    "flags": 0
+   }
+  ],
+  "voice_states": []
+ }
+}

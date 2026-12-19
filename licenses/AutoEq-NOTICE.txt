@@ -1,0 +1,4 @@
+AutoEq headphone measurements and targets
+https://github.com/jaakkopasanen/AutoEq
+License: MIT. Copyright (c) Jaakko Pasanen and the AutoEq contributors.
+Spotifry reads the results folder at run time to correct a headphone's sound.

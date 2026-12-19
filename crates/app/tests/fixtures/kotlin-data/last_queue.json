@@ -1,0 +1,3 @@
+{"index":1,"positionMs":42000,"shuffle":false,"repeatMode":0,"from":"Playlist 01","songs":[
+{"id":"aaaaaaa0001","title":"Song 0001","artist":"Artist 01","durationSec":200,"thumbnailUrl":null,"localThumbPath":null,"streamUrl":null},
+{"id":"local:/home/user/Music/Song 0002.flac","title":"Song 0002","artist":"Artist 02","durationSec":180,"thumbnailUrl":null,"localThumbPath":null,"streamUrl":null}]}

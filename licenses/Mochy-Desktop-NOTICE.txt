@@ -1,0 +1,45 @@
+Mochy Desktop
+https://github.com/ryukeicii/Mochy-Desktop
+
+Licence: GNU General Public License v3.0 (GPL-3.0)
+
+Copyright: the Mochy Desktop source carries no copyright header. Its only
+attribution is the package metadata in native/Cargo.toml: authors = ["Mochy"].
+
+Files adapted from Mochy Desktop (format: crates/<crate>/src/<file> adapts native/src/<file>):
+Portions adapted from Mochy Desktop, https://github.com/ryukeicii/Mochy-Desktop, licensed GPL-3.0.
+crates/engine/src/gfx/mod.rs adapts native/src/gfx/mod.rs
+crates/engine/src/gfx/geom.rs adapts native/src/gfx/geom.rs
+crates/engine/src/gfx/scene.rs adapts native/src/gfx/scene.rs
+crates/engine/src/gfx/shaders/quad.wgsl adapts native/src/gfx/shaders/quad.wgsl
+crates/engine/src/gfx/renderer.rs adapts native/src/gfx/renderer.rs
+crates/engine/src/gfx/arena.rs adapts native/src/gfx/arena.rs
+crates/engine/src/gfx/pool.rs adapts native/src/gfx/pool.rs
+crates/engine/src/gfx/schedule.rs adapts native/src/gfx/schedule.rs
+crates/engine/src/gfx/pipelines.rs adapts native/src/gfx/pipelines.rs
+crates/engine/src/gfx/blur.rs adapts native/src/gfx/blur.rs
+crates/engine/src/gfx/progressive.rs adapts native/src/gfx/progressive.rs
+crates/engine/src/gfx/surface.rs adapts native/src/lib.rs (pick_surface_format, pick_color_space, pick_alpha_mode)
+crates/engine/src/gfx/shaders/blur.wgsl adapts native/src/gfx/shaders/blur.wgsl
+crates/engine/src/gfx/shaders/progressive.wgsl adapts native/src/gfx/shaders/progressive.wgsl
+crates/engine/src/gfx/shaders/composite.wgsl adapts native/src/gfx/shaders/composite.wgsl
+crates/engine/src/text/mod.rs adapts native/src/gfx/text.rs
+crates/engine/src/icons.rs adapts native/src/ui/icons.rs
+crates/engine/src/images.rs adapts native/src/images.rs
+crates/engine/src/window/mod.rs adapts native/src/lib.rs (window_event handling, map_scroll_delta, about_to_wait control flow, surface config, show_window/hide_to_tray)
+crates/engine/src/window/chrome.rs adapts native/src/lib.rs (window_attributes, update_edge, drag strip double-click, style_macos_window)
+crates/engine/src/ui/input.rs adapts native/src/lib.rs (key and modifier handling from window_event)
+crates/engine/src/ui/mod.rs adapts native/src/ui/mod.rs (Ui::begin hit resolution, hot/active/clicked/context, memory with frame stamps, id/id_at/id_pair/sub hashing)
+crates/engine/src/ui/layout.rs adapts native/src/ui/layout.rs (El, Look, Content, taffy build without rounding, text leaf measure, painting)
+crates/engine/src/ui/anim.rs adapts native/src/ui/anim.rs (tweens that restart from the current value, cubic_bezier, Spring)
+crates/engine/src/ui/scroll.rs adapts native/src/ui/mod.rs (Scroll, wheel target glide, trackpad direct deltas, scrollbar thumb dragging and track click jump, scrollbar glow after scrolling) and native/src/ui/layout.rs (scroll_y, scroll_x, scroll_reach, scrollbar painting)
+crates/engine/src/ui/drag.rs adapts native/src/ui/drag.rs (Reorder, grip press with slop, rows sliding out of the dragged row's way, lifts)
+crates/engine/src/widgets/mod.rs adapts native/src/widgets.rs (bounce, hover, icon_button, toggle_switch, slider, filter_capsule)
+crates/platform/src/instance.rs adapts native/src/instance.rs
+crates/platform/src/media_linux.rs adapts native/src/mpris/dbus.rs
+crates/platform/src/tray_linux.rs adapts native/src/tray.rs
+crates/platform/src/tray_other.rs adapts native/src/tray_windows.rs
+crates/platform/src/files.rs adapts native/src/system.rs
+crates/sources/src/youtube/json.rs adapts core/src/youtube/json.rs
+crates/sources/src/youtube/clients.rs adapts core/src/youtube/client.rs
+crates/sources/src/youtube/parse.rs adapts core/src/youtube/renderers.rs

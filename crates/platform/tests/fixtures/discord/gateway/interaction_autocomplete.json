@@ -1,0 +1,56 @@
+{
+ "op": 0,
+ "t": "INTERACTION_CREATE",
+ "s": 1,
+ "d": {
+  "id": "7001",
+  "application_id": "555",
+  "type": 4,
+  "token": "tok1",
+  "version": 1,
+  "guild_id": "100",
+  "channel_id": "201",
+  "channel": {
+   "id": "201",
+   "type": 0,
+   "name": "general",
+   "guild_id": "100"
+  },
+  "member": {
+   "user": {
+    "id": "901",
+    "username": "dewi",
+    "discriminator": "0",
+    "global_name": "Dewi",
+    "avatar": null,
+    "bot": false
+   },
+   "nick": "Dewi",
+   "roles": [
+    "401"
+   ],
+   "joined_at": "2024-01-01T00:00:00.000000+00:00",
+   "deaf": false,
+   "mute": false,
+   "flags": 0,
+   "permissions": "0"
+  },
+  "data": {
+   "id": "601",
+   "name": "playlist",
+   "type": 1,
+   "options": [
+    {
+     "name": "name",
+     "type": 3,
+     "value": "gy",
+     "focused": true
+    }
+   ]
+  },
+  "locale": "en-US",
+  "app_permissions": "0",
+  "context": 0,
+  "authorizing_integration_owners": {}
+ }
+}

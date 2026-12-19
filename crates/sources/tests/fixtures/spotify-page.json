@@ -1,0 +1,67 @@
+{
+ "data": {
+  "playlistV2": {
+   "content": {
+    "totalCount": 250,
+    "items": [
+     {
+      "itemV2": {
+       "data": {
+        "name": "A",
+        "artists": {
+         "items": [
+          {
+           "profile": {
+            "name": "X"
+           }
+          },
+          {
+           "profile": {
+            "name": "Y"
+           }
+          }
+         ]
+        },
+        "trackDuration": {
+         "totalMilliseconds": 200000
+        }
+       }
+      }
+     },
+     {
+      "itemV2": {
+       "data": {
+        "name": "B",
+        "artists": {
+         "items": []
+        }
+       }
+      }
+     },
+     {
+      "itemV2": {}
+     },
+     {
+      "itemV2": {
+       "data": {
+        "name": "  ",
+        "artists": {
+         "items": [
+          {
+           "profile": {
+            "name": "Z"
+           }
+          }
+         ]
+        },
+        "trackDuration": {
+         "totalMilliseconds": 1000
+        }
+       }
+      }
+     }
+    ]
+   }
+  }
+ }
+}

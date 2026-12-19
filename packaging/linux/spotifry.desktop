@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Spotifry
+Comment=Music from YouTube, with no ads and no skip limit
+Exec=spotifry %F
+Icon=spotifry
+StartupWMClass=spotifry
+Categories=AudioVideo;Audio;Player;
+MimeType=audio/mpeg;audio/flac;audio/ogg;audio/opus;audio/x-wav;audio/wav;audio/mp4;audio/aac;audio/webm;
+Terminal=false

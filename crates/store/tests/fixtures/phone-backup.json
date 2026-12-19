@@ -1,0 +1,21 @@
+{"format":1,"appVersion":"1.9.0","createdAt":1700000000000,
+"songs":[
+ {"id":"dQw4w9WgXcQ","title":"Song One","artist":"Artist A","durationSec":212,"thumbnailUrl":"https://img.example/1.jpg","savedAt":1699000000000},
+ {"id":"abcdefghijk","title":"Song Two","artist":"Artist B","durationSec":180,"thumbnailUrl":null,"savedAt":null}],
+"playlists":[{"name":"Mix","createdAt":1698000000000,"order":"title","nameStyle":"neon","nameShow":"text","logoTint":false,
+ "songs":[{"songId":"dQw4w9WgXcQ","addedAt":1698000001000},{"songId":"abcdefghijk","addedAt":1698000002000}]}],
+"history":[{"songId":"dQw4w9WgXcQ","playedAt":1699500000000},{"songId":"abcdefghijk","playedAt":1699600000000}],
+"plays":[{"songId":"dQw4w9WgXcQ","count":3,"lastPlayedAt":1699500000000}],
+"listens":[{"startedAt":1699500000000,"songId":"dQw4w9WgXcQ","secondsHeard":200,"skipped":false},
+ {"startedAt":1699600000000,"songId":"abcdefghijk","secondsHeard":12,"skipped":true}],
+"settings":{
+ "monochrome":{"type":"boolean","value":true},
+ "fade_seconds":{"type":"int","value":4},
+ "last_check":{"type":"long","value":1699000000000},
+ "speed":{"type":"float","value":1.25},
+ "user_name":{"type":"string","value":"Sam"},
+ "artist_names":{"type":"set","value":["A","B"]},
+ "x":{"type":"newtype","value":1}},
+"trims":{"dQw4w9WgXcQ":"1000,200000"},
+"notes":[{"songId":"dQw4w9WgXcQ","text":"great intro","editedAt":1699700000000},{"songId":"abcdefghijk","text":"  ","editedAt":1}],
+"artistLogos":["Artist A.png"]}

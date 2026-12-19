@@ -1,0 +1,14 @@
+{
+  "accent": {"type": "string", "value": "EMBER"},
+  "fade_seconds": {"type": "int", "value": 5},
+  "speed": {"type": "float", "value": 1.25},
+  "desktop_update_checked": {"type": "long", "value": 1765900000000},
+  "eq_on": {"type": "boolean", "value": true},
+  "not_suggested": {"type": "set", "value": ["a1", "b2"]},
+  "tune_bass": {"type": "int", "value": 3},
+  "change_log": {"type": "string", "value": "x"},
+  "some_future_key": {"type": "string", "value": "y"},
+  "future": {"type": "double2", "value": [1, 2]},
+  "big": {"type": "int", "value": 4294967296},
+  "odd": 5
+}

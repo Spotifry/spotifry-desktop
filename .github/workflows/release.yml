@@ -1,0 +1,352 @@
+name: release
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      draft_release:
+        description: Also make a draft GitHub release from this build
+        type: boolean
+        default: false
+      aur:
+        description: Only push the PKGBUILD of the published release to the AUR (run after publishing)
+        type: boolean
+        default: false
+permissions:
+  contents: read
+env:
+  APT_DEPS: libasound2-dev libudev-dev libxkbcommon-dev libwayland-dev libdbus-1-dev libfontconfig1-dev pkg-config mesa-vulkan-drivers cmake
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        run: |
+          v=$(packaging/version.sh)
+          [ -n "$v" ] || { echo "no version found"; exit 1; }
+          if [ "${GITHUB_REF_TYPE}" = tag ] && [ "${GITHUB_REF_NAME}" != "v$v" ]; then
+            echo "tag ${GITHUB_REF_NAME} does not match the app version v$v"; exit 1
+          fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+
+  test-linux:
+    if: ${{ !inputs.aur }}
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: x86_64-unknown-linux-gnu-test
+      - run: sudo apt-get update && sudo apt-get install -y $APT_DEPS dbus
+      # a session bus, so the MPRIS and tray tests run
+      - run: dbus-run-session -- cargo test --workspace --locked
+
+  linux:
+    if: ${{ !inputs.aur }}
+    needs: version
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            nfpm_arch: amd64
+            nfpm_file: nfpm_2.49.0_Linux_x86_64.tar.gz
+            runner: ubuntu-22.04 # glibc 2.35 is the oldest system the build runs on
+          - arch: aarch64
+            nfpm_arch: arm64
+            nfpm_file: nfpm_2.49.0_Linux_arm64.tar.gz
+            runner: ubuntu-22.04-arm
+    runs-on: ${{ matrix.runner }}
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      APPIMAGETOOL_CACHE: ${{ runner.temp }}/appimagetool
+      TARGET: ${{ matrix.arch }}-unknown-linux-gnu
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ env.TARGET }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ env.TARGET }}
+      - run: sudo apt-get update && sudo apt-get install -y $APT_DEPS squashfs-tools
+      - run: cargo build --release --locked --target "$TARGET" -p app
+      - name: Tarball and AppImage
+        run: |
+          bin=target/$TARGET/release/spotifry
+          packaging/linux/build-linux.sh "$bin" dist
+          packaging/linux/build-appimage.sh "$bin" dist
+      - name: nfpm
+        run: |
+          base=https://github.com/goreleaser/nfpm/releases/download/v2.49.0
+          file=${{ matrix.nfpm_file }}
+          curl -fsSL -o "$RUNNER_TEMP/$file" "$base/$file"
+          curl -fsSL -o "$RUNNER_TEMP/checksums.txt" "$base/checksums.txt"
+          (cd "$RUNNER_TEMP" && grep " $file\$" checksums.txt | sha256sum -c -)
+          tar -xzf "$RUNNER_TEMP/$file" -C "$RUNNER_TEMP" nfpm
+          export NFPM_ARCH=${{ matrix.nfpm_arch }} NFPM_RUST_TARGET=$TARGET
+          for p in deb rpm; do
+            "$RUNNER_TEMP/nfpm" package --config packaging/linux/nfpm.yaml --packager "$p" --target dist/
+          done
+      - run: rm -rf dist/tools dist/AppDir
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-${{ matrix.arch }}
+          path: dist/*
+          if-no-files-found: error
+
+  # one PKGBUILD for both CPUs, so it waits for both tarballs
+  pkgbuild:
+    if: ${{ !inputs.aur }}
+    needs: [version, linux]
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: linux-*
+          path: dist
+          merge-multiple: true
+      - run: |
+          x86=$(sha256sum "dist/Spotifry-$VERSION-linux-x86_64.tar.gz" | cut -d' ' -f1)
+          arm=$(sha256sum "dist/Spotifry-$VERSION-linux-aarch64.tar.gz" | cut -d' ' -f1)
+          mkdir out
+          sed -e "s/@VERSION@/$VERSION/g" -e "s/@SHA256_X86_64@/$x86/" -e "s/@SHA256_AARCH64@/$arm/" packaging/linux/PKGBUILD.in > out/PKGBUILD
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-pkgbuild
+          path: out/PKGBUILD
+          if-no-files-found: error
+
+  linux-check:
+    needs: [version, linux, pkgbuild]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { image: 'debian:12', arch: x86_64, runner: ubuntu-latest }
+          - { image: 'ubuntu:22.04', arch: x86_64, runner: ubuntu-latest }
+          - { image: 'ubuntu:24.04', arch: x86_64, runner: ubuntu-latest }
+          - { image: 'fedora:latest', arch: x86_64, runner: ubuntu-latest }
+          - { image: 'archlinux:latest', arch: x86_64, runner: ubuntu-latest } # no ARM image for Arch
+          - { image: 'debian:12', arch: aarch64, runner: ubuntu-24.04-arm }
+          - { image: 'ubuntu:22.04', arch: aarch64, runner: ubuntu-24.04-arm }
+          - { image: 'ubuntu:24.04', arch: aarch64, runner: ubuntu-24.04-arm }
+          - { image: 'fedora:latest', arch: aarch64, runner: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.runner }}
+    container: ${{ matrix.image }}
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux-${{ matrix.arch }}
+          path: dist
+      - uses: actions/download-artifact@v4
+        if: startsWith(matrix.image, 'archlinux')
+        with:
+          name: linux-pkgbuild
+          path: dist
+      - name: Install (deb)
+        if: startsWith(matrix.image, 'debian') || startsWith(matrix.image, 'ubuntu')
+        run: |
+          apt-get update
+          apt-get install -y ./dist/*.deb
+      - name: Install (rpm)
+        if: startsWith(matrix.image, 'fedora')
+        run: dnf install -y ./dist/*.rpm
+      - name: Install (PKGBUILD)
+        if: startsWith(matrix.image, 'archlinux')
+        run: |
+          pacman -Syu --noconfirm base-devel sudo
+          useradd -m builder
+          mkdir /home/builder/pkg
+          cp dist/PKGBUILD "dist/Spotifry-$VERSION-linux-x86_64.tar.gz" /home/builder/pkg/
+          # build from the local tarball, not the release download
+          sed -i "s|^source_x86_64=.*|source_x86_64=(\"Spotifry-\$pkgver-linux-x86_64.tar.gz\")|" /home/builder/pkg/PKGBUILD
+          chown -R builder /home/builder/pkg
+          echo 'builder ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/builder
+          su builder -c 'cd ~/pkg && makepkg -si --noconfirm'
+      - name: Check the install
+        run: |
+          test -x /usr/bin/spotifry
+          test -f /usr/share/applications/spotifry.desktop
+          ! ldd /usr/bin/spotifry | grep 'not found'
+          spotifry --version | grep "$VERSION"
+      - name: Check the AppImage
+        if: matrix.image == 'ubuntu:22.04'
+        run: |
+          chmod +x dist/Spotifry-*-${{ matrix.arch }}.AppImage
+          ./dist/Spotifry-*-${{ matrix.arch }}.AppImage --appimage-extract-and-run --version | grep "$VERSION"
+
+  windows:
+    if: ${{ !inputs.aur }}
+    needs: version
+    runs-on: windows-latest
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: x86_64-pc-windows-msvc
+      - run: cargo build --release --locked --target x86_64-pc-windows-msvc -p app
+      - run: cargo test --workspace --locked
+      - name: Build the installer and the portable zip
+        shell: pwsh
+        env:
+          WINDOWS_CERTIFICATE_PFX_BASE64: ${{ secrets.WINDOWS_CERTIFICATE_PFX_BASE64 }}
+          WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+        run: |
+          .\packaging\windows\build-windows.ps1 -Version $env:VERSION -Exe target\x86_64-pc-windows-msvc\release\spotifry.exe -Out dist
+      - name: Check the exe version
+        run: target\x86_64-pc-windows-msvc\release\spotifry.exe --version
+      - name: Install the MSI and start the app
+        shell: pwsh
+        run: |
+          $msi = (Get-ChildItem dist -Filter *.msi | Select-Object -First 1).FullName
+          $p = Start-Process msiexec -ArgumentList "/i `"$msi`" /qn /l*v $env:RUNNER_TEMP\msi.log" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { Get-Content $env:RUNNER_TEMP\msi.log -Tail 60; throw "msiexec failed: $($p.ExitCode)" }
+          $exe = Join-Path $env:LOCALAPPDATA 'Programs\Spotifry\spotifry.exe'
+          if (-not (Test-Path $exe)) { throw "the installer did not put $exe in place" }
+          Write-Host "starting $exe"
+          $app = Start-Process $exe -PassThru
+          Start-Sleep -Seconds 20
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $screen = [System.Windows.Forms.SystemInformation]::VirtualScreen
+          $bmp = New-Object System.Drawing.Bitmap $screen.Width, $screen.Height
+          [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($screen.Left, $screen.Top, 0, 0, $bmp.Size)
+          $bmp.Save("$env:GITHUB_WORKSPACE\app-started.png")
+          if ($app.HasExited) { throw "the app closed by itself" }
+          Stop-Process -Id $app.Id -Force
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-screenshot
+          path: app-started.png
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: dist/*
+          if-no-files-found: error
+
+  macos:
+    if: ${{ !inputs.aur }}
+    needs: version
+    runs-on: macos-latest
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      MACOSX_DEPLOYMENT_TARGET: '11.0'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: apple-darwin-universal
+      - run: cargo build --release --locked --target aarch64-apple-darwin -p app
+      - run: cargo build --release --locked --target x86_64-apple-darwin -p app
+      - run: cargo test --workspace --locked
+      - name: Build the dmg
+        env:
+          MACOS_CERTIFICATE_P12_BASE64: ${{ secrets.MACOS_CERTIFICATE_P12_BASE64 }}
+          MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+          MACOS_SIGNING_IDENTITY: ${{ secrets.MACOS_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+        run: |
+          packaging/macos/build-macos.sh target/aarch64-apple-darwin/release/spotifry target/x86_64-apple-darwin/release/spotifry "$VERSION" dist
+      - name: Start the app
+        run: |
+          hdiutil attach -nobrowse -mountpoint "$RUNNER_TEMP/dmg" "dist/Spotifry-$VERSION-macos-universal.dmg"
+          cp -R "$RUNNER_TEMP/dmg/Spotifry.app" "$RUNNER_TEMP/Spotifry.app"
+          hdiutil detach "$RUNNER_TEMP/dmg"
+          "$RUNNER_TEMP/Spotifry.app/Contents/MacOS/spotifry" &
+          pid=$!
+          sleep 30
+          screencapture app-started.png || true
+          kill -0 "$pid" || { echo "the app closed by itself"; exit 1; }
+          kill "$pid"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: macos-screenshot
+          path: app-started.png
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos
+          path: dist/*
+          if-no-files-found: error
+
+  release:
+    # a draft: the notes are written and the release published by hand
+    if: ${{ startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.draft_release && !inputs.aur) }}
+    needs: [version, test-linux, linux, pkgbuild, linux-check, windows, macos]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: '{linux-*,windows,macos}'
+          path: dist
+          merge-multiple: true
+      - name: Checksums
+        run: |
+          cd dist
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      - run: gh release create "v$VERSION" --draft --title "Spotifry $VERSION" --notes "" dist/*
+
+  aur:
+    # run by hand with the aur input, after the release is published
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.aur }}
+    needs: version
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Check the key exists
+        env:
+          KEY: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
+        run: '[ -n "$KEY" ] || { echo "secret AUR_SSH_PRIVATE_KEY is not set"; exit 1; }'
+      - run: gh release download "v$VERSION" --repo "$GITHUB_REPOSITORY" --pattern PKGBUILD --dir aur
+      - name: Make .SRCINFO
+        run: |
+          docker run --rm -v "$PWD/aur:/pkg" archlinux:latest bash -c '
+            pacman -Syu --noconfirm base-devel &&
+            useradd -m b && chown -R b /pkg && su b -c "cd /pkg && makepkg --printsrcinfo > .SRCINFO"'
+      - name: Push to the AUR
+        env:
+          AUR_SSH_PRIVATE_KEY: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          echo "$AUR_SSH_PRIVATE_KEY" > ~/.ssh/aur && chmod 600 ~/.ssh/aur
+          ssh-keyscan aur.archlinux.org >> ~/.ssh/known_hosts
+          export GIT_SSH_COMMAND="ssh -i ~/.ssh/aur"
+          git clone ssh://aur@aur.archlinux.org/spotifry-bin.git repo
+          cp aur/PKGBUILD aur/.SRCINFO repo/
+          cd repo
+          git config user.name Spotifry
+          git config user.email noreply@spotifry.invalid
+          git add PKGBUILD .SRCINFO
+          git commit -m "update to $VERSION"
+          git push
