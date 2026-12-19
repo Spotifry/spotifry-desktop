@@ -49,16 +49,24 @@ An ad-free music player for Linux, Windows and Mac.
 - **320 kbps from JioSaavn.** Unofficial: reads JioSaavn's public website.
 - **Lossless from Monochrome.** Unofficial: the server isn't ours and can stop working any day. Uses much more data.
 
-**If YouTube refuses to play.** If you installed [yt-dlp](https://github.com/yt-dlp/yt-dlp), Spotifry uses it as a fallback. Nothing is bundled.
-
-<p align="center">
-  <img src=".github/assets/desktop-lyrics.jpg" alt="Now playing, with lyrics" width="440">
-  <img src=".github/assets/desktop-playlist.jpg" alt="A playlist in grid view" width="440">
-</p>
-<p align="center">
-  <img src=".github/assets/desktop-rotation.jpg" alt="Your rotation" width="440">
-  <img src=".github/assets/desktop-radio.jpg" alt="Radio" width="440">
-</p>
+<table>
+  <tr>
+    <td align="center">
+      <img src=".github/assets/desktop-lyrics.jpg" alt="Now playing, with lyrics" width="440">
+    </td>
+    <td align="center">
+      <img src=".github/assets/desktop-playlist.jpg" alt="A playlist in grid view" width="440">
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <img src=".github/assets/desktop-rotation.jpg" alt="Your rotation" width="440">
+    </td>
+    <td align="center">
+      <img src=".github/assets/desktop-radio.jpg" alt="Radio" width="440">
+    </td>
+  </tr>
+</table>
 
 ---
 
@@ -98,6 +106,9 @@ Spotifry draws its window on your graphics card, so Linux needs Vulkan drivers (
 
 > [!NOTE]
 > YouTube changes its site from time to time. When that breaks search or playback, it can stay broken until a new Spotifry release comes out.
+
+
+**If YouTube playback fails:** Spotifry can use [yt-dlp](https://github.com/yt-dlp/yt-dlp) as a fallback if you have it installed on your system. It isn't bundled with Spotifry, so you'll need to install it separately.
 
 ---
 
