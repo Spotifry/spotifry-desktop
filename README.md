@@ -1,6 +1,7 @@
 <div align="center">
 
 # Spotifry
+<p align="center"><img src=".github/assets/desktop-home.jpg" alt="Spotifry Home, with a song playing" width="900"></p>
 
 **Ads are for someone else. Music for your ears.**
 An ad-free music player for Linux, Windows and Mac.
@@ -15,8 +16,6 @@ An ad-free music player for Linux, Windows and Mac.
 
 > [!IMPORTANT]
 > Spotifry is not affiliated with or endorsed by YouTube, Google, Spotify, JioSaavn or Monochrome. Songs come from YouTube, fetched by your computer itself. Optional switches in Settings add other sources for songs they also have. There is no Spotifry server in between.
-
-<p align="center"><img src=".github/assets/desktop-home.jpg" alt="Spotifry Home, with a song playing" width="900"></p>
 
 ---
 
