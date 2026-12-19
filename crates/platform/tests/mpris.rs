@@ -1,4 +1,4 @@
-use model::{RepeatMode, Song, SongId};
+use model::{Song, SongId};
 use platform::NowPlaying;
 use platform::media::{Playback, art_url, playback_of, track_path};
 
@@ -55,6 +55,7 @@ fn art_urls() {
 #[cfg(target_os = "linux")]
 mod bus {
     use super::*;
+    use model::RepeatMode;
     use platform::media::MediaControls;
     use platform::{DesktopEvent, MediaCommand};
     use std::sync::Arc;

@@ -63,7 +63,6 @@ jobs:
     runs-on: ${{ matrix.runner }}
     env:
       VERSION: ${{ needs.version.outputs.version }}
-      APPIMAGETOOL_CACHE: ${{ runner.temp }}/appimagetool
       TARGET: ${{ matrix.arch }}-unknown-linux-gnu
     steps:
       - uses: actions/checkout@v4
@@ -76,6 +75,8 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y $APT_DEPS squashfs-tools
       - run: cargo build --release --locked --target "$TARGET" -p app
       - name: Tarball and AppImage
+        env:
+          APPIMAGETOOL_CACHE: ${{ runner.temp }}/appimagetool
         run: |
           bin=target/$TARGET/release/spotifry
           packaging/linux/build-linux.sh "$bin" dist

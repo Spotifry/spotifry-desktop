@@ -1,7 +1,6 @@
 use serde_json::{Value, json};
 use std::io::{self, Read, Write};
 use std::path::PathBuf;
-use std::time::Duration;
 
 use super::Activity;
 
@@ -40,6 +39,7 @@ fn open(dirs: Option<&[PathBuf]>) -> Option<Box<dyn Pipe>> {
 fn open(dirs: Option<&[PathBuf]>) -> Option<Box<dyn Pipe>> {
     use std::os::unix::fs::MetadataExt;
     use std::os::unix::net::UnixStream;
+    use std::time::Duration;
     let bases: Vec<PathBuf> = match dirs {
         Some(d) => d.to_vec(),
         None => {

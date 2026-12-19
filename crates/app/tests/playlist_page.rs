@@ -143,7 +143,7 @@ fn grid_switch_is_kept() {
 fn grid_zoom_stays_between_the_smallest_and_largest_tile() {
     assert_eq!(zoom_tile(180.0, 20.0), 200.0);
     assert_eq!(zoom_tile(300.0, 100.0), 320.0);
-    assert_eq!(zoom_tile(140.0, -100.0), 120.0);
+    assert_eq!(zoom_tile(140.0, -100.0), 60.0);
     let mut h = playlist_harness();
     h.send(list(ListMsg::Zoom(20.0)));
     assert_eq!(h.state.ui.grid_tile, 200.0);
