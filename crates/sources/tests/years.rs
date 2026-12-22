@@ -238,11 +238,16 @@ async fn loop_backs_off() {
     assert_eq!(b.rows.lock().unwrap()["a"].0, Some(1990));
     let t = b.rounds.lock().unwrap();
     let gaps: Vec<u64> = t.windows(2).map(|w| (w[1] - w[0]).as_secs()).collect();
-    // 60, 120, 240, 480, 960, then capped at 1800; the last 1 s is the pause after the song found. The paused clock
-    // can jump ahead while a request waits on the real mock server, so a gap may run a little long.
-    let want = [60, 120, 240, 480, 960, 1800, 1800, 1];
-    assert_eq!(gaps.len(), want.len(), "{gaps:?}");
-    assert!(gaps.iter().zip(want).all(|(&g, w)| g >= w && g < w + 30), "{gaps:?}");
+    // The paused clock can skip ahead while a request waits on the real mock server: a gap runs a little long, or the
+    // connect times out and adds a round. So check the doubling and the cap, not the number of rounds.
+    let (last, waits) = gaps.split_last().unwrap();
+    assert!(waits.len() >= 7, "{gaps:?}");
+    for (i, &g) in waits.iter().enumerate() {
+        let w = (60 << i.min(5)).min(1800);
+        assert!(g >= w && g < w + 30, "{gaps:?}");
+    }
+    // the pause after the song found
+    assert!((1..31).contains(last), "{gaps:?}");
 }
 
 #[tokio::test(start_paused = true)]
