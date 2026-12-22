@@ -312,7 +312,9 @@ pub fn start_updates(s: &Services, list: ReleaseList, now: i64) -> Arc<Updates> 
             let (mut rx, f) = ($rx, $f);
             s.rt.spawn(async move {
                 loop {
-                    f(rx.borrow_and_update().clone());
+                    // its own statement: `f` reads this channel again, which deadlocks behind a waiting writer
+                    let value = rx.borrow_and_update().clone();
+                    f(value);
                     if rx.changed().await.is_err() {
                         break;
                     }
