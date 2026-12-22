@@ -1116,8 +1116,9 @@ impl Engine {
             if let Some(g) = look.glow {
                 layer = layer.glow(g);
             }
-            // a clipping box rounds what it lays back too, or a blurred child spills past its corners
-            if look.clip {
+            // a clipping box rounds what it lays back too, or a blurred child spills past its corners;
+            // a box that is blurred itself must keep its soft edge
+            if look.clip && look.blur == 0.0 {
                 layer = layer.radii(radii);
             }
             for m in look.masks.iter().take(2) {
