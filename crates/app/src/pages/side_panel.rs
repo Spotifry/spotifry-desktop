@@ -5,7 +5,7 @@ use crate::pages::lyrics::{LyricsState, lyrics_for, shift_of};
 use crate::pages::{now_playing, queue, song_cover};
 use crate::widgets::{clock, cover};
 use crate::{AppCx, AppState, Effect, Msg, NavMsg, Route, ShellMsg, art_at};
-use engine::widgets::press;
+use engine::widgets::{hover, press};
 use engine::{Color, Cursor, El, Motion, Role, Shadow, Side, TextStyle, Ui, col, div, icon, id, id_at, row, text};
 use sources::{LyricLine, Lyrics};
 
@@ -103,22 +103,22 @@ pub fn button<'a>(ui: &mut Ui, cx: &mut AppCx<'a, '_>) -> El<'a> {
     } else if on {
         th.accent
     } else {
-        th.ink(0.82)
+        th.ink(0.7)
     };
+    let hot = if allowed { hover(ui, bid) } else { 0.0 };
     let btn = row()
         .id(bid)
-        .size(40.0, 40.0)
+        .size(30.0, 30.0)
         .no_shrink()
         .align_center()
         .justify_center()
-        .radius(12.0)
-        .bg(th.ink(0.07))
-        .border(1.0, th.ink(0.09))
+        .radius(8.0)
+        .bg(th.ink(0.08 * hot))
         .role(Role::Button)
         .label(tip)
         .disabled(!allowed)
         .tooltip(tip, None, engine::Side::Bottom)
-        .child(icon(if on { "panel-on" } else { "panel" }, 20.0, tint));
+        .child(icon(if on { "panel-on" } else { "panel" }, 16.0, tint));
     if allowed { btn.cursor(Cursor::Pointer) } else { btn }
 }
 
@@ -369,7 +369,7 @@ fn summary<'a>(ui: &mut Ui, cx: &mut AppCx<'a, '_>, pw: f32, win_h: f32) -> El<'
         ui.keep_moving();
     }
     let fit = fit_rows(free.unwrap_or(0.0));
-    let mut next = section(&th, "Up next", None, true).id(list);
+    let mut next = section(&th, "Up next", None, true).passive(list);
     if upcoming.is_empty() {
         next = next.child(text(
             "Nothing after this song.",

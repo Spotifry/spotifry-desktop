@@ -358,11 +358,11 @@ impl Page for HomePage {
             let body = super::home_edit::view(ui, cx, &mut done);
             self.editing = !done;
             let greet = hello(greeting(hour, &cx.settings.name()));
-            return col().id(pid).w_full().child(greet).child(body).child(div().h(64.0));
+            return col().passive(pid).w_full().child(greet).child(body).child(div().h(64.0));
         }
         let layout = Layout::read(&cx.settings);
         let shown = st.shown_song();
-        let mut page = col().id(pid).w_full();
+        let mut page = col().passive(pid).w_full();
         match &shown {
             Some((hero, state)) => {
                 let greet = row()

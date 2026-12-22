@@ -94,3 +94,17 @@ fn back_titles() {
     assert_eq!(back_title(&Route::Playlist(PlaylistId(9)), &d), "Playlist");
     assert_eq!(back_title(&Route::Found(link_named("Blonde")), &d), "Blonde");
 }
+
+#[test]
+fn forward_returns_what_back_left_until_you_go_elsewhere() {
+    let mut n = NavStack::new(Route::Home);
+    n.go(Route::Radio);
+    let k = n.key();
+    assert!(n.back());
+    assert!(n.forward());
+    assert_eq!((n.current(), n.key()), (&Route::Radio, k));
+    assert!(n.back());
+    n.go(Route::Settings);
+    assert!(!n.forward());
+    assert_eq!(n.take_dropped(), vec![k]);
+}

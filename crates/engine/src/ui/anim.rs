@@ -85,15 +85,6 @@ impl Motion {
     pub fn mark(reduce: bool) -> Tween {
         Tween::new(if reduce { 0 } else { 250 }, Curve::Standard)
     }
-
-    // how far a new page slides in from: the right going deeper, the left going back; a tab only fades
-    pub fn page_shift(m: Move, reduce: bool) -> f32 {
-        match (reduce, m) {
-            (true, _) | (_, Move::Tab) => 0.0,
-            (_, Move::Deeper) => 24.0,
-            (_, Move::Back) => -24.0,
-        }
-    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

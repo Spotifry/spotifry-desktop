@@ -332,7 +332,7 @@ impl Page for RotationPage {
 
         let top = if narrow {
             row()
-                .id(id("rot.top"))
+                .passive(id("rot.top"))
                 .gap(44.0)
                 .align_center()
                 .margin(14.0, 0.0, 0.0, 0.0)
@@ -340,7 +340,7 @@ impl Page for RotationPage {
                 .child(middle.grow(1.0))
         } else {
             div()
-                .id(id("rot.top"))
+                .passive(id("rot.top"))
                 .grid(&[Track::Px(360.0), Track::MinZeroFr(1.0)])
                 .gap(44.0)
                 .align_center()
@@ -558,7 +558,7 @@ fn days_section<'a>(ui: &mut Ui, stats: &ListeningStats, th: &engine::Theme) -> 
             }
         }
     })
-    .id(gid)
+    .passive(gid)
     .w_full()
     .h(7.0 * step - GAP);
     let months = div().h(14.0).w_full().margin(0.0, 0.0, 12.0, 0.0).children(

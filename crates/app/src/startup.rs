@@ -212,6 +212,7 @@ pub fn run() -> anyhow::Result<()> {
                     // the key missing means hidden until the panel is opened once
                     state.ui.panel_pref = services.store.prefs.get_bool("desktop_side_panel", false);
                     state.ui.playlist_grid = services.store.settings.playlist_grid();
+                    state.ui.mini_wide = services.store.settings.mini_wide();
                     state.ui.grid_tile =
                         crate::pages::song_list::zoom_tile(services.store.settings.grid_tile() as f32, 0.0);
                     state.ui.space_tip_done = services.store.settings.space_tip_shown();

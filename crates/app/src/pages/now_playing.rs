@@ -3,7 +3,7 @@
 use crate::pages::radio::{on_air_line, star_button};
 use crate::pages::{equalizer, lyrics};
 use crate::widgets::time_text;
-use crate::{AppCx, AppState, Dialog, Effect, NavMsg, Route, ShellMsg, art_at, desktop};
+use crate::{AppCx, AppState, Dialog, Effect, LoadKey, NavMsg, Route, ShellMsg, art_at, desktop};
 use engine::widgets::{SliderLook, slider, spinner};
 use engine::{
     Color, Curve, El, Fit, Mask, Motion, Role, Side, Span, TextStyle, Tween, Ui, col, div, icon, id, image, row, spans,
@@ -35,6 +35,8 @@ pub struct NowPlayingState {
     pub opened_at: Instant,
     /// Where the progress bar is held while dragged; the seek goes on release.
     pub seek_drag: Option<u64>,
+    /// The artist clicked, while their page is looked up.
+    pub artist: Option<String>,
 }
 
 impl Default for NowPlayingState {
@@ -45,6 +47,7 @@ impl Default for NowPlayingState {
             sound_path: false,
             opened_at: Instant::now(),
             seek_drag: None,
+            artist: None,
         }
     }
 }
@@ -67,6 +70,9 @@ pub enum Msg {
     Volume(f32),
     Mute,
     EditNote,
+    /// The artist's page, by name; `GoArtist` follows once the lookup answers.
+    OpenArtist(String),
+    GoArtist,
 }
 
 /// "Discord · General" while the bot plays into a channel, else "Playing from <list>", else "Now playing".
@@ -76,6 +82,34 @@ pub fn from_line(detail: &audio::PlayerDetail, discord: Option<&str>) -> String 
         (None, Some(f)) => format!("Playing from {f}"),
         (None, None) => "Now playing".into(),
     }
+}
+
+/// The by-line with the artist as a link to their page; a radio station has none.
+fn by_row<'a>(ui: &mut Ui, cx: &mut AppCx, song: &Song, radio: bool) -> El<'a> {
+    let th = *ui.theme();
+    let style = |a: f32| TextStyle::albert(15.0, 400).color(th.ink(a)).lines(1);
+    if radio || song.artist.is_empty() {
+        return text(by_line(song), style(0.85));
+    }
+    let aid = id("np.artist");
+    if ui.clicked(aid) {
+        np_msg(cx, Msg::OpenArtist(song.artist.clone()));
+    }
+    let asked = cx.state.pages.now_playing.artist.as_deref() == Some(song.artist.as_str());
+    if asked && super::song_list::artist_link(cx.state, &song.artist).is_some() {
+        np_msg(cx, Msg::GoArtist);
+    }
+    let name = div()
+        .id(aid)
+        .min_w(0.0)
+        .role(Role::Button)
+        .label(format!("Open {}", song.artist))
+        .cursor(engine::Cursor::Pointer)
+        .child(text(song.artist.clone(), style(if ui.hovered(aid) { 1.0 } else { 0.85 })));
+    let album = song.album.clone().filter(|a| !a.is_empty());
+    row()
+        .child(name)
+        .child_opt(album.map(|a| text(format!(" · {a}"), style(0.85))))
 }
 
 /// "Artist", or "Artist · Album" when the song carries one.
@@ -111,6 +145,21 @@ pub(crate) fn update(state: &mut AppState, m: Msg) -> Vec<Effect> {
         Msg::FullLyrics(on) => np.full_lyrics = on,
         Msg::SoundPath(on) => np.sound_path = on,
         Msg::SeekDrag(at) => np.seek_drag = at,
+        Msg::OpenArtist(name) => {
+            np.artist = Some(name.clone());
+            if super::song_list::artist_link(state, &name).is_some() {
+                return update(state, Msg::GoArtist);
+            }
+            let key = LoadKey::ArtistLookup(name);
+            if state.loaded.start(&key) {
+                return vec![Effect::Load(key)];
+            }
+        }
+        Msg::GoArtist => {
+            if let Some(link) = np.artist.take().and_then(|n| super::song_list::artist_link(state, &n)) {
+                return crate::update(state, crate::Msg::Nav(NavMsg::Go(Route::Found(link))));
+            }
+        }
         Msg::Seek(ms) => {
             np.seek_drag = None;
             // the player sends its place only every quarter second: show the jump now, not the old place
@@ -219,6 +268,7 @@ pub fn view<'a>(ui: &mut Ui, cx: &mut AppCx<'a, '_>) -> El<'a> {
     let Some((song, player)) = state.shown_song() else {
         let empty = col()
             .id(id("np.empty"))
+            .cursor(engine::Cursor::Default)
             .absolute()
             .left(LEFT)
             .top(0.0)
@@ -255,7 +305,7 @@ pub fn view<'a>(ui: &mut Ui, cx: &mut AppCx<'a, '_>) -> El<'a> {
         );
 
     if np.full_lyrics {
-        return layer.child(lyrics::view_full(ui, cx).id(id("np.full")));
+        return layer.child(lyrics::view_full(ui, cx).id(id("np.full")).cursor(engine::Cursor::Default));
     }
 
     // the bleed cover rises in, then the words
@@ -381,9 +431,7 @@ fn left_block<'a>(
         .child(
             text(song.title.clone(), TextStyle::manrope(38.0, 700).color(th.ink).lines(2)).margin(10.0, 0.0, 0.0, 0.0),
         )
-        .child(
-            text(by_line(song), TextStyle::albert(15.0, 400).color(th.ink(0.85)).lines(1)).margin(4.0, 0.0, 0.0, 0.0),
-        );
+        .child(by_row(ui, cx, song, radio).margin(4.0, 0.0, 0.0, 0.0));
     if !radio && let Some(note) = state.data.notes.get(&song.id).filter(|n| !n.is_empty()) {
         let nid = id("np.note");
         if ui.clicked(nid) {
@@ -779,6 +827,7 @@ fn tabs<'a>(ui: &mut Ui, cx: &mut AppCx) -> El<'a> {
         let (el, _, _) = slider(ui, id("np.volume"), 100.0, 0.0, 100.0, 1.0, look);
         div()
             .id(id("np.volume.bot"))
+            .cursor(engine::Cursor::Default)
             .group_opacity(0.35)
             .tooltip("Set the bot's volume in Discord", None, Side::Top)
             .child(el)
@@ -792,6 +841,7 @@ fn tabs<'a>(ui: &mut Ui, cx: &mut AppCx) -> El<'a> {
     };
     row()
         .id(id("np.tabs"))
+        .cursor(engine::Cursor::Default)
         .absolute()
         .right(56.0)
         .bottom(36.0)

@@ -1116,6 +1116,10 @@ impl Engine {
             if let Some(g) = look.glow {
                 layer = layer.glow(g);
             }
+            // a clipping box rounds what it lays back too, or a blurred child spills past its corners
+            if look.clip {
+                layer = layer.radii(radii);
+            }
             for m in look.masks.iter().take(2) {
                 layer = layer.mask(shift_mask(*m, rect));
             }

@@ -72,7 +72,7 @@ fn card_json() {
     );
     assert_eq!(
         j["buttons"][1],
-        json!({"label":"Get Spotifry","url":"https://alnyz.github.io/spotifry/"})
+        json!({"label":"Get Spotifry","url":"https://spotifry.alnyz.space/"})
     );
 }
 

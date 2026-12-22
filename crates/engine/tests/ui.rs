@@ -223,10 +223,6 @@ fn reduce_motion_snaps() {
     assert_eq!(Motion::moving(false), Tween::new(300, Curve::Standard));
     assert_eq!(Motion::mark(false), Tween::new(250, Curve::Standard));
     assert_eq!(Motion::small(false), Tween::new(150, Curve::Standard));
-    assert_eq!(Motion::page_shift(engine::Move::Deeper, false), 24.0);
-    assert_eq!(Motion::page_shift(engine::Move::Back, false), -24.0);
-    assert_eq!(Motion::page_shift(engine::Move::Tab, false), 0.0);
-    assert_eq!(Motion::page_shift(engine::Move::Deeper, true), 0.0);
 }
 
 #[test]
@@ -1268,4 +1264,31 @@ fn shift_wheel_zooms_a_zone_instead_of_scrolling() {
     assert_eq!(frame(&mut ui), 0.0);
     frame(&mut ui);
     assert_eq!(ui.scroll_offset(id("page")), (0.0, 48.0));
+}
+
+#[test]
+fn sideways_swipe_turns_on_release() {
+    let mut ui = testing::ui_only();
+    let mut frame = |swipe: Option<(f32, f32)>, wait: u32| {
+        testing::advance(&mut ui, wait);
+        match swipe {
+            Some((dx, dy)) => testing::touchpad(&mut ui, dx, dy),
+            None => testing::touchpad_end(&mut ui),
+        }
+        testing::layout(&mut ui, 800.0, 600.0, |_| div());
+        (ui.back_pressed(), ui.forward_pressed(), ui.pan_progress())
+    };
+    assert_eq!(frame(Some((-60.0, 0.0)), 500), (false, false, Some((false, 0.5))));
+    assert_eq!(frame(Some((-100.0, 0.0)), 16), (false, false, Some((false, 1.0))));
+    assert_eq!(frame(None, 16), (true, false, None));
+    // the momentum that follows turns nothing more
+    assert_eq!(frame(Some((-200.0, 0.0)), 16), (false, false, None));
+    frame(Some((200.0, 0.0)), 500);
+    assert_eq!(frame(None, 16), (false, true, None));
+    // taken back before lifting
+    frame(Some((-200.0, 0.0)), 500);
+    frame(Some((150.0, 0.0)), 16);
+    assert_eq!(frame(None, 16), (false, false, None));
+    // a slanted scroll is a scroll
+    assert_eq!(frame(Some((200.0, 150.0)), 500), (false, false, None));
 }

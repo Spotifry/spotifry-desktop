@@ -105,7 +105,7 @@ fn tune_row<'a>(ui: &mut Ui, rid: engine::Id, c: Slide) -> (El<'a>, Option<f32>,
             label.child(words(h, TextStyle::albert(13.0, 400).color(th.ink(0.52)).lines(3)).margin(3.0, 0.0, 0.0, 0.0));
     }
     let el = row()
-        .id(rid)
+        .passive(rid)
         .w_full()
         .align_center()
         .gap(24.0)

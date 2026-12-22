@@ -8,8 +8,8 @@ pub use chrome::Chrome;
 pub use clipboard::Clipboard;
 
 use crate::gfx::renderer::Renderer;
-use crate::gfx::surface::{pick_alpha_mode, pick_color_space, pick_surface_format};
-use crate::gfx::{Gpu, GpuPrefs, Rect, Scene};
+use crate::gfx::surface::{pick_alpha_mode, pick_color_space, pick_see_through_mode, pick_surface_format};
+use crate::gfx::{Color, Gpu, GpuPrefs, Rect, Scene};
 use crate::images::{Fetcher, ImageCache, Spawner};
 use crate::text::TextSystem;
 use crate::ui::input::{Button, ButtonEvent, Input, Key, KeyPress, Mods, Wheel};
@@ -23,7 +23,7 @@ use winit::dpi::{LogicalPosition, LogicalSize};
 use winit::event::{ElementState, Ime, MouseButton, MouseScrollDelta, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop, EventLoopProxy};
 use winit::keyboard::{Key as WKey, ModifiersState, NamedKey};
-use winit::window::{CursorIcon, Fullscreen, ResizeDirection, Window, WindowId};
+use winit::window::{CursorIcon, Fullscreen, ResizeDirection, Window, WindowId, WindowLevel};
 
 // on linux a redraw still missing this long after it was asked for is asked for again
 const FRAME_STALL: Duration = Duration::from_millis(250);
@@ -31,11 +31,14 @@ const FRAME_STALL: Duration = Duration::from_millis(250);
 // how often an idle visible window sweeps expired textures and text layouts
 const IDLE_SWEEP: Duration = Duration::from_secs(5);
 
+// its own title, so a tiling script can be told to leave the mini player floating
+const MINI_TITLE: &str = "Spotifry mini";
+
 // a wheel notch in logical pixels
 const LINE: f32 = 48.0;
 
 // wayland touchpads report small unaccelerated pixel deltas, so they are scaled up on linux
-const LINUX_PIXEL_SCROLL_SCALE: f32 = 3.3;
+pub(crate) const LINUX_PIXEL_SCROLL_SCALE: f32 = 3.3;
 
 pub struct WindowOptions {
     pub title: String,
@@ -180,6 +183,9 @@ pub struct WindowCtl {
     focused: bool,
     maximized: bool,
     fullscreen: bool,
+    // the mini player's size while it is up, and the size and maximised state to go back to
+    mini: Option<(f32, f32)>,
+    full: Option<((f32, f32), bool)>,
     scale: f32,
     // the unmaximised size and maximised state a dropped wayland window comes back with
     restore_size: Option<LogicalSize<f32>>,
@@ -214,6 +220,8 @@ impl WindowCtl {
             focused: true,
             maximized: false,
             fullscreen: false,
+            mini: None,
+            full: None,
             scale: 1.0,
             restore_size: None,
             restore_maximized: false,
@@ -276,13 +284,19 @@ impl WindowCtl {
         self.hidden = true;
         self.input = Input::default();
         self.state.redraw_pending_since = None;
-        if chrome::is_wayland(&window) {
-            // an invisible wayland window stays mapped, so it goes; the surface first so wgpu lets go of it
+        if !chrome::is_wayland(&window) {
+            window.set_visible(false);
+        }
+    }
+
+    // an invisible wayland window stays mapped, so it goes: between frames, since a frame still holds its texture
+    fn drop_hidden(&mut self) {
+        let Some(window) = self.window.clone() else { return };
+        if self.hidden && chrome::is_wayland(&window) {
             self.remember(&window);
+            // the surface first so wgpu lets go of the window
             self.surface = None;
             self.window = None;
-        } else {
-            window.set_visible(false);
         }
     }
 
@@ -308,8 +322,6 @@ impl WindowCtl {
                 return;
             }
             self.remember(&window);
-            self.surface = None;
-            self.window = None;
         }
         self.pending_show = Some(PendingShow { token });
     }
@@ -371,6 +383,75 @@ impl WindowCtl {
         self.fullscreen
     }
 
+    // shrinks to a small fixed window that stays on top, or brings the full one back
+    pub fn set_mini(&mut self, size: Option<(f32, f32)>) {
+        if size.is_some() && self.mini.is_none() {
+            self.full = Some((self.size(), self.maximized));
+        }
+        if size.is_none() && self.mini.is_none() {
+            return;
+        }
+        self.mini = size;
+        let Some(window) = self.window.clone() else { return };
+        // wayland ignores a size asked of a tiled or maximised window, so it gets a new one
+        if chrome::is_wayland(&window) {
+            if size.is_some() {
+                self.fullscreen = false;
+                self.maximized = false;
+                self.restore_size = None;
+                self.restore_maximized = false;
+            } else {
+                let (full, maximized) = self.full.take().unwrap_or((self.options.size, false));
+                self.restore_size = Some(LogicalSize::new(full.0, full.1));
+                self.restore_maximized = maximized;
+            }
+            self.pending_show = Some(PendingShow { token: None });
+            return;
+        }
+        if size.is_some() {
+            window.set_fullscreen(None);
+            window.set_maximized(false);
+            self.fullscreen = false;
+            self.maximized = false;
+            self.apply_mini(&window);
+        } else {
+            let min = self.options.min_size;
+            window.set_title(&self.options.title);
+            window.set_transparent(false);
+            window.set_window_level(WindowLevel::Normal);
+            window.set_max_inner_size(None::<LogicalSize<f32>>);
+            window.set_min_inner_size(Some(LogicalSize::new(min.0, min.1)));
+            let (full, maximized) = self.full.take().unwrap_or((self.options.size, false));
+            let _ = window.request_inner_size(LogicalSize::new(full.0, full.1));
+            window.set_maximized(maximized);
+        }
+        // wayland resizes at once and sends no event for it
+        self.configure();
+    }
+
+    // wayland ignores the window level: the desktop's own "keep above" does it there
+    fn apply_mini(&self, window: &Window) {
+        let Some((w, h)) = self.mini else { return };
+        let size = LogicalSize::new(w, h);
+        window.set_title(MINI_TITLE);
+        window.set_transparent(true);
+        window.set_window_level(WindowLevel::AlwaysOnTop);
+        window.set_min_inner_size(Some(size));
+        window.set_max_inner_size(Some(size));
+        let _ = window.request_inner_size(size);
+    }
+
+    // whether pixels with no alpha show what is behind the window, so the mini player can round its corners
+    pub fn see_through(&self) -> bool {
+        self.config.as_ref().is_some_and(|c| {
+            self.mini.is_some()
+                && matches!(
+                    c.alpha_mode,
+                    wgpu::CompositeAlphaMode::PreMultiplied | wgpu::CompositeAlphaMode::PostMultiplied
+                )
+        })
+    }
+
     pub fn set_title(&mut self, title: &str) {
         self.options.title = title.to_string();
         if let Some(w) = &self.window {
@@ -422,6 +503,11 @@ impl WindowCtl {
         }
         config.width = size.width;
         config.height = size.height;
+        let caps = surface.get_capabilities(&self.gpu.adapter);
+        config.alpha_mode = self
+            .mini
+            .and_then(|_| pick_see_through_mode(&caps))
+            .unwrap_or_else(|| pick_alpha_mode(&caps));
         surface.configure(&self.gpu.device, config);
         self.scale = window.scale_factor() as f32;
         self.state.dirty = true;
@@ -633,6 +719,8 @@ impl<A: App, M: FnOnce(&mut WindowCtl, &mut Ui) -> A> Runner<A, M> {
             focused: true,
             maximized: false,
             fullscreen: false,
+            mini: None,
+            full: None,
             restore_size: None,
             restore_maximized: false,
             pending_show: None,
@@ -661,6 +749,8 @@ impl<A: App, M: FnOnce(&mut WindowCtl, &mut Ui) -> A> Runner<A, M> {
     // builds the window again after wayland dropped it, with its old size and maximised state
     fn rebuild(&mut self, event_loop: &ActiveEventLoop, token: Option<String>) {
         let Some(ctl) = &mut self.ctl else { return };
+        ctl.surface = None;
+        ctl.window = None;
         // hidden until the adapter exists (winit requirement), like the first window
         let mut attrs = chrome::attributes(&ctl.options)
             .with_maximized(ctl.restore_maximized)
@@ -671,12 +761,22 @@ impl<A: App, M: FnOnce(&mut WindowCtl, &mut Ui) -> A> Runner<A, M> {
         if let Some(token) = token {
             attrs = with_token(attrs, token);
         }
+        if let Some((w, h)) = ctl.mini {
+            let size = LogicalSize::new(w, h);
+            attrs = attrs
+                .with_title(MINI_TITLE)
+                .with_inner_size(size)
+                .with_min_inner_size(size)
+                .with_max_inner_size(size)
+                .with_transparent(true);
+        }
         match event_loop.create_window(attrs) {
             Ok(w) => {
                 if let Some(wake) = self.wake.clone() {
                     self.a11y = crate::a11y::attach(event_loop, &w, wake);
                 }
                 w.set_visible(true);
+                ctl.apply_mini(&w);
                 ctl.window = Some(Arc::new(w));
             }
             Err(e) => return eprintln!("couldn't bring the window back ({e})"),
@@ -710,13 +810,14 @@ impl<A: App, M: FnOnce(&mut WindowCtl, &mut Ui) -> A> Runner<A, M> {
         }
         let at = ctl.input.pointer.unwrap_or((0.0, 0.0));
         if down && button == Button::Left && !ctl.fullscreen {
+            let mini = ctl.mini.is_some();
             if let Some(edge) = self.edge {
                 let _ = window.drag_resize_window(edge);
                 return;
             }
             if ui.drag_at(at.0, at.1) {
                 let now = Instant::now();
-                if !cfg!(target_os = "macos") && is_double(self.drag_pressed, now, at) {
+                if !mini && !cfg!(target_os = "macos") && is_double(self.drag_pressed, now, at) {
                     self.drag_pressed = None;
                     ctl.toggle_maximize();
                 } else {
@@ -731,7 +832,7 @@ impl<A: App, M: FnOnce(&mut WindowCtl, &mut Ui) -> A> Runner<A, M> {
 
     fn update_edge(&mut self, window: &Window, x: f32, y: f32) {
         let Some(ctl) = &self.ctl else { return };
-        let edge = if cfg!(target_os = "macos") || ctl.maximized || ctl.fullscreen {
+        let edge = if cfg!(target_os = "macos") || ctl.maximized || ctl.fullscreen || ctl.mini.is_some() {
             None
         } else {
             let (w, h) = ctl.size();
@@ -824,7 +925,11 @@ impl<A: App, M: FnOnce(&mut WindowCtl, &mut Ui) -> A> Runner<A, M> {
 
         let (lw, lh) = (size.width as f32 / ctl.scale, size.height as f32 / ctl.scale);
         self.scene.begin(lw, lh, ctl.scale);
-        self.scene.background = ui.theme().bg;
+        self.scene.background = if ctl.see_through() {
+            Color::TRANSPARENT
+        } else {
+            ui.theme().bg
+        };
         ui.input.clone_from(&ctl.input);
         ctl.input.end_frame();
         let reader = self
@@ -987,6 +1092,9 @@ impl<A: App, M: FnOnce(&mut WindowCtl, &mut Ui) -> A> ApplicationHandler for Run
 
     // draws only on input, a wake, motion or a due timer; otherwise sleeps
     fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
+        if let Some(ctl) = &mut self.ctl {
+            ctl.drop_hidden();
+        }
         if let Some(show) = self.ctl.as_mut().and_then(|c| c.pending_show.take()) {
             self.rebuild(event_loop, show.token);
         }

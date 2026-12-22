@@ -26,6 +26,8 @@ pub struct KeyCtx {
     pub radio: bool,
     /// The song is a local file: it cannot be saved.
     pub local: bool,
+    /// The mini player is showing.
+    pub mini: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -46,6 +48,8 @@ pub enum Action {
     Settings,
     Back,
     Escape,
+    ToggleMini,
+    MiniShape,
 }
 
 pub fn shortcut(p: &KeyPress, c: &KeyCtx) -> Option<Action> {
@@ -71,6 +75,10 @@ pub fn shortcut(p: &KeyPress, c: &KeyCtx) -> Option<Action> {
             return Some(Action::Tab(tab));
         }
     }
+    // with Shift, since ⌘ M alone minimises on a Mac
+    if cmd && p.shift && !p.alt && ch('m') {
+        return Some(Action::ToggleMini);
+    }
     let back = if c.mac {
         p.meta && !p.ctrl && !p.alt && ch('[')
     } else {
@@ -86,7 +94,8 @@ pub fn shortcut(p: &KeyPress, c: &KeyCtx) -> Option<Action> {
         return None;
     }
     if p.text == Some('?') || ch('?') || (p.shift && bare && ch('/')) {
-        return Some(Action::OpenKeys);
+        // the list does not fit the mini player
+        return (!c.mini).then_some(Action::OpenKeys);
     }
     if cmd_only {
         match p.key {
@@ -110,6 +119,7 @@ pub fn shortcut(p: &KeyPress, c: &KeyCtx) -> Option<Action> {
     match p.key {
         Key::Space if !c.button_focused => Some(Action::Toggle),
         Key::Char('m') => Some(Action::Mute),
+        Key::Char('w') if c.mini => Some(Action::MiniShape),
         Key::Char('s') if !c.radio => Some(Action::Shuffle),
         Key::Char('r') if !c.radio => Some(Action::Repeat),
         Key::Char('l') if !c.radio && !c.local => Some(Action::Save),
@@ -168,6 +178,8 @@ pub const SHORTCUTS: [(&str, &[Shortcut]); 3] = [
                 keys: "F11",
                 mac: Some("⌃ ⌘ F"),
             },
+            s("Mini player and back", "C Shift M"),
+            s("Wide or tall mini player", "W"),
             s("This list", "?"),
         ],
     ),
@@ -253,6 +265,7 @@ const KEYS: &[Key] = &[
     Key::Char('s'),
     Key::Char('r'),
     Key::Char('l'),
+    Key::Char('w'),
 ];
 
 /// The first shortcut pressed this frame; the press is used up. An open dialog or the list swallows the rest.
@@ -305,11 +318,14 @@ pub fn handle(ui: &mut engine::Ui, cx: &mut AppCx) {
         keys_open: st.ui.keys_shown,
         radio: song.is_some_and(|s| audio::is_radio_id(&s.id.0)),
         local: song.is_some_and(|s| s.id.is_local()),
+        mini: st.ui.mini,
     };
     if let Some(a) = read(ui, &c) {
         apply(a, cx);
     } else if ui.back_pressed() {
         apply(Action::Back, cx);
+    } else if ui.forward_pressed() {
+        cx.nav.forward();
     }
 }
 
@@ -354,6 +370,8 @@ fn apply(a: Action, cx: &mut AppCx) {
         Action::Tab(t) => cx.msg(Msg::Nav(NavMsg::Tab(NavStack::root_of(t)))),
         Action::Settings => cx.msg(Msg::Nav(NavMsg::Tab(NavStack::root_of(Tab::Settings)))),
         Action::Back => cx.nav.back(),
+        Action::ToggleMini => cx.msg(shell(ShellMsg::Mini(!st.ui.mini))),
+        Action::MiniShape => cx.msg(shell(ShellMsg::MiniShape)),
         Action::Escape => {
             if let Some(m) = escape(st) {
                 cx.msg(m);

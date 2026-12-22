@@ -734,6 +734,7 @@ fn jump_list<'a>(ui: &mut Ui, cx: &mut AppCx, items: &[JumpItem], typed: &str, s
     let th = *ui.theme();
     let mut list = col()
         .id(id("search.list"))
+        .cursor(engine::Cursor::Default)
         .absolute()
         .left(-14.0)
         .right(180.0)
@@ -1106,7 +1107,7 @@ pub(crate) fn page_tiles<'a>(
         })
         .collect();
     row()
-        .id(gid)
+        .passive(gid)
         .w_full()
         .grid(&[Track::MinZeroFr(1.0); TILE_COLUMNS])
         .gap_xy(28.0, gap)

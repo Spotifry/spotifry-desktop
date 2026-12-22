@@ -2,6 +2,7 @@
 
 pub mod corner;
 pub mod host;
+pub mod mini;
 pub mod rail;
 pub mod title_bar;
 
@@ -57,6 +58,7 @@ pub fn window_op(op: WindowOp, win: &mut WindowCtl, state: &AppState) -> Option<
         }
         WindowOp::LeaveFullscreen => win.set_fullscreen(false),
         WindowOp::Raise => win.raise(state.desktop.activation_token.clone()),
+        WindowOp::Mini(wide) => win.set_mini(wide.map(mini::size)),
         WindowOp::Close => {
             let m = close_msg(state);
             if m.is_none() {

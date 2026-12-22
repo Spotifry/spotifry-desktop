@@ -1,5 +1,5 @@
 use app::pages::home::{HeroButton, MixKind, Msg as HomeMsg, greeting, hero_button, hero_kicker, hour_kind, mix_cards};
-use app::testkit::{fake_state, harness, song};
+use app::testkit::{Harness, fake_state, harness, song};
 use app::{AppState, Dialog, Effect, Msg, Route, SongMenuExtra};
 use audio::Command;
 use model::Song;
@@ -188,4 +188,12 @@ fn hero_pause_shows_the_space_tip_once() {
     let e = h.send(Msg::Home(HomeMsg::PlayHero)).to_vec();
     assert!(matches!(&e[0], Effect::Player(Command::Toggle)));
     assert!(h.state.ui.space_tip);
+}
+
+#[test]
+fn empty_space_keeps_the_arrow() {
+    let mut h = Harness::start(1280, 800);
+    h.state = playing_from("Home");
+    let cover = engine::id("home.cover");
+    assert_eq!(h.cursor_beside(cover, 900.0), engine::Cursor::Default);
 }

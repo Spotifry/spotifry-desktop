@@ -804,7 +804,7 @@ fn timed<'a>(
         );
     }
     *ui.memory::<LyricsFollow>(sid) = f;
-    col().id(sid).scroll_y(sid).no_scrollbar().w(w).h(h).child(inner)
+    col().scroll_y(sid).no_scrollbar().w(w).h(h).child(inner)
 }
 
 /// Lyrics without times: "Not timed", then the lines, scrolling.
@@ -825,7 +825,7 @@ fn plain<'a>(ui: &mut Ui, lines: &'a [String], w: f32, h: f32, full: bool) -> El
         ));
     }
     let sid = id(if full { "lyr.plain.full" } else { "lyr.plain" });
-    col().id(sid).scroll_y(sid).no_scrollbar().w(w).h(h).child(inner)
+    col().scroll_y(sid).no_scrollbar().w(w).h(h).child(inner)
 }
 
 fn message<'a>(ui: &Ui, s: &'static str, alpha: f32, w: f32, h: f32) -> El<'a> {

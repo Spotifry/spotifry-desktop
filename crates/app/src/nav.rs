@@ -47,6 +47,7 @@ pub enum NavMsg {
     Tab(Route),
     Replace(Route),
     Back,
+    Forward,
 }
 
 impl Route {
@@ -108,6 +109,8 @@ pub fn back_title(r: &Route, data: &LibraryData) -> String {
 pub struct NavStack {
     stack: Vec<(Route, u64)>,
     serial: u64,
+    /// Visits left by Back, the next one last.
+    forward: Vec<(Route, u64)>,
     last_move: Move,
     dropped: Vec<u64>,
 }
@@ -122,6 +125,7 @@ impl NavStack {
         Self {
             stack: vec![(start, 0)],
             serial: 1,
+            forward: Vec::new(),
             last_move: Move::Tab,
             dropped: Vec::new(),
         }
@@ -173,15 +177,33 @@ impl NavStack {
         if to == *self.current() {
             return;
         }
+        self.drop_forward();
         let v = self.visit(to);
         self.stack.push(v);
         self.last_move = Move::Deeper;
+    }
+
+    fn drop_forward(&mut self) {
+        self.dropped.extend(self.forward.drain(..).map(|v| v.1));
+    }
+
+    pub fn can_forward(&self) -> bool {
+        !self.forward.is_empty()
+    }
+
+    /// False when Back hasn't left anything to return to.
+    pub fn forward(&mut self) -> bool {
+        let Some(v) = self.forward.pop() else { return false };
+        self.stack.push(v);
+        self.last_move = Move::Deeper;
+        true
     }
 
     pub fn tab(&mut self, root: Route) {
         if self.stack.len() == 1 && *self.current() == root {
             return;
         }
+        self.drop_forward();
         self.dropped.extend(self.stack.iter().map(|v| v.1));
         let v = self.visit(root);
         self.stack = vec![v];
@@ -193,6 +215,7 @@ impl NavStack {
         if to == *self.current() {
             return;
         }
+        self.drop_forward();
         let v = self.visit(to);
         let old = self.stack.pop().map_or(0, |o| o.1);
         self.dropped.push(old);
@@ -203,13 +226,11 @@ impl NavStack {
     /// False at a tab's root, where there is nowhere to go back to.
     pub fn back(&mut self) -> bool {
         if self.stack.len() > 1 {
-            let old = self.stack.pop().map_or(0, |o| o.1);
-            self.dropped.push(old);
+            self.forward.extend(self.stack.pop());
         } else {
             let Some(root) = self.previous() else { return false };
-            self.dropped.push(self.stack[0].1);
             let v = self.visit(root);
-            self.stack[0] = v;
+            self.forward.push(std::mem::replace(&mut self.stack[0], v));
         }
         self.last_move = Move::Back;
         true
@@ -223,6 +244,9 @@ pub(crate) fn update(nav: &mut NavStack, m: NavMsg) {
         NavMsg::Replace(r) => nav.replace(r),
         NavMsg::Back => {
             nav.back();
+        }
+        NavMsg::Forward => {
+            nav.forward();
         }
     }
 }

@@ -117,7 +117,7 @@ fn fs(in: VOut) -> @location(0) vec4<f32> {
     return c;
 }
 
-// copies the frame into the window as opaque output so wayland compositors never blend behind it
+// copies the frame into the window; an opaque surface ignores the alpha, the mini player's corners need it
 @fragment
 fn fs_present(in: VOut) -> @location(0) vec4<f32> {
     let c = textureSampleLevel(tex, samp, in.p / params.tex.xy, 0.0);
@@ -125,5 +125,5 @@ fn fs_present(in: VOut) -> @location(0) vec4<f32> {
     if (params.adjust.z > 0.5) {
         rgb = to_linear(rgb);
     }
-    return vec4(rgb, 1.0);
+    return vec4(rgb, c.a);
 }

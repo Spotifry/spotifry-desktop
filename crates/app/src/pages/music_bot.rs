@@ -753,7 +753,7 @@ impl MusicBotPage {
         let wide = ui.rect(box_id).is_none_or(|r| r.w >= WIDE);
         let rights = if wide {
             row()
-                .id(box_id)
+                .passive(box_id)
                 .w_full()
                 .align_start()
                 .child(everyone)
@@ -761,7 +761,7 @@ impl MusicBotPage {
                 .child(djs)
         } else {
             col()
-                .id(box_id)
+                .passive(box_id)
                 .w_full()
                 .child(everyone)
                 .child(div().w_full().h(1.0).bg(th.ink(0.07)))

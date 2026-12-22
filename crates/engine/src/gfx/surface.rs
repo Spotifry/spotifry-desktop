@@ -52,6 +52,12 @@ pub(crate) fn pick_alpha_mode(caps: &wgpu::SurfaceCapabilities) -> wgpu::Composi
         .unwrap_or(wgpu::CompositeAlphaMode::Auto)
 }
 
+pub(crate) fn pick_see_through_mode(caps: &wgpu::SurfaceCapabilities) -> Option<wgpu::CompositeAlphaMode> {
+    [wgpu::CompositeAlphaMode::PreMultiplied, wgpu::CompositeAlphaMode::PostMultiplied]
+        .into_iter()
+        .find(|m| caps.alpha_modes.contains(m))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -90,6 +96,7 @@ mod tests {
         assert_eq!(format, wgpu::TextureFormat::Bgra8Unorm);
         assert_eq!(pick_color_space(&caps, format), wgpu::SurfaceColorSpace::Srgb);
         assert_eq!(pick_alpha_mode(&caps), wgpu::CompositeAlphaMode::Opaque);
+        assert_eq!(pick_see_through_mode(&caps), Some(wgpu::CompositeAlphaMode::PreMultiplied));
         assert!(!present_needs_linear(format, wgpu::SurfaceColorSpace::Srgb));
         assert!(present_needs_linear(
             wgpu::TextureFormat::Bgra8UnormSrgb,

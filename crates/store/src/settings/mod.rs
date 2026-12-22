@@ -288,6 +288,7 @@ impl Settings {
     }
     flag!(side_panel, set_side_panel, "desktop_side_panel", true);
     flag!(playlist_grid, set_playlist_grid, "desktop_playlist_grid", false);
+    flag!(mini_wide, set_mini_wide, "desktop_mini_wide", false);
     /// The grid's tile width in px, kept as set; the page clamps it.
     pub fn grid_tile(&self) -> i32 {
         self.prefs.get_int("desktop_grid_tile", 180)

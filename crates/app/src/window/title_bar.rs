@@ -1,7 +1,7 @@
 //! The 52 px bar across the top: brand, window buttons and the frosted strip pages scroll under.
 
 use crate::AppCx;
-use engine::widgets::{window_controls, window_controls_for};
+use engine::widgets::{icon_button, window_controls, window_controls_for};
 use engine::{Backdrop, Chrome, Color, El, Mask, TextStyle, Ui, div, id, row, text};
 
 const STRIP_H: f32 = 76.0;
@@ -10,7 +10,10 @@ pub fn view<'a>(ui: &mut Ui, cx: &mut AppCx<'a, '_>) -> El<'a> {
     // Now playing puts its own Back where the brand sits and needs no frost
     let plain = *cx.nav.current() == crate::Route::NowPlaying;
     // the welcome screens have no panel to open
-    let panel = (!crate::pages::FirstLaunch::is_fresh(cx)).then(|| crate::pages::side_panel::button(ui, cx));
+    let panel = (!crate::pages::FirstLaunch::is_fresh(cx)).then(|| {
+        let mini = mini_button(ui, cx);
+        row().gap(4.0).child(mini).child(crate::pages::side_panel::button(ui, cx))
+    });
     let chip = crate::pages::saving_chip(ui, cx);
     match cx.win.as_deref_mut() {
         Some(win) => {
@@ -43,6 +46,14 @@ pub fn view_for<'a>(ui: &mut Ui, chrome: Chrome, win: Option<&mut engine::Window
         None => window_controls_for(ui, chrome, false).0,
     };
     bar(ui, chrome, controls, None, None, false, None)
+}
+
+fn mini_button<'a>(ui: &mut Ui, cx: &mut AppCx<'a, '_>) -> El<'a> {
+    let bid = id("title.mini");
+    if ui.clicked(bid) {
+        cx.msg(crate::Msg::Shell(crate::ShellMsg::Mini(true)));
+    }
+    icon_button(ui, bid, "mini", 30.0, 16.0, "Mini player")
 }
 
 /// "Update" and its kin, by the window buttons; pressing it runs the update.
@@ -109,7 +120,12 @@ fn bar<'a>(
         .child(div().grow(1.0))
         .children(chip.map(|c| c.margin(0.0, 12.0, 0.0, 0.0)))
         .children(pill.map(|p| p.margin(0.0, 12.0, 0.0, 0.0)))
-        .child_opt(panel.map(|p| p.margin(0.0, 8.0, 0.0, 0.0)))
+        // the line keeps the app's buttons apart from the window's
+        .children(panel.map(|p| {
+            row().align_center().child(p).child_if(chrome.own_controls, || {
+                div().w(1.0).h(16.0).margin(0.0, 10.0, 0.0, 10.0).bg(ink.mul_alpha(0.14))
+            })
+        }))
         .child(controls);
     div()
         .absolute()

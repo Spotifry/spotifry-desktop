@@ -67,6 +67,10 @@ impl NavCtl {
         self.queued.push(NavMsg::Back);
     }
 
+    pub fn forward(&mut self) {
+        self.queued.push(NavMsg::Forward);
+    }
+
     #[cfg(test)]
     pub(crate) fn queued(&self) -> &[NavMsg] {
         &self.queued

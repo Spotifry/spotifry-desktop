@@ -804,7 +804,7 @@ fn playlists_view<'a>(ui: &mut Ui, cx: &mut AppCx) -> El<'a> {
     }
     let mut page = col().w_full().child(bar).child(
         row()
-            .id(gid)
+            .passive(gid)
             .w_full()
             .grid(&[Track::MinZeroFr(1.0); 5])
             .gap_xy(30.0, COL_GAP)

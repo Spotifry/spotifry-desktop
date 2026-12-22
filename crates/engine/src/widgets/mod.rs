@@ -32,7 +32,7 @@ fn small(ui: &Ui) -> Tween {
 }
 
 // 0 to 1 as the pointer comes onto the box (150 ms)
-fn hover(ui: &mut Ui, id: Id) -> f32 {
+pub fn hover(ui: &mut Ui, id: Id) -> f32 {
     let on = ui.hovered(id);
     let tween = small(ui);
     ui.flag(sub(id, 0x48), on, tween)

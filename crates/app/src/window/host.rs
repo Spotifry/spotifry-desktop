@@ -2,7 +2,7 @@
 
 use crate::pages::{FirstLaunch, MenuExtra, make_page, show_batch_ends};
 use crate::{AppCx, Effect, Msg, Page, PlaylistOp, Route, SongMenuExtra, art_at};
-use engine::{Color, Curve, El, Id, Motion, Move, Tween, Ui, col, div, id, sub};
+use engine::{Color, Curve, El, Id, Tween, Ui, col, div, icon, id, row, sub};
 use model::Song;
 use std::collections::HashMap;
 use std::time::Instant;
@@ -27,10 +27,15 @@ pub fn page_frame(_win_w: f32) -> PageFrame {
     }
 }
 
-/// How far a new page slides in from.
-pub fn page_shift(m: Move, reduce: bool) -> f32 {
-    Motion::page_shift(m, reduce)
+/// A page change, one page at a time so two are never drawn over each other: the old fades out, then the new one fades in as it rises.
+/// Gives (out, in).
+fn page_fade(reduce: bool) -> (Tween, Tween) {
+    let ms = if reduce { (0, 120) } else { (70, 220) };
+    (Tween::new(ms.0, Curve::Accelerate), Tween::new(ms.1, Curve::Decelerate))
 }
+
+// moved, never scaled: a scaled page measures narrower and its grids reflow
+const PAGE_RISE: f32 = 14.0;
 
 const BASE_CLEAR: Color = Color::rgba8(8, 9, 11, 0.0);
 const WASH_H: f32 = 560.0;
@@ -278,6 +283,9 @@ pub fn view<'a>(ui: &mut Ui, cx: &mut AppCx<'a, '_>) -> El<'a> {
     cx.bottom_inset = 110.0;
     show_batch_ends(cx);
     toasts(ui, cx);
+    if cx.state.ui.mini {
+        return super::mini::view(ui, cx);
+    }
     let root = div().w_pct(1.0).h_pct(1.0).bg(ui.theme().bg);
     let Some(host) = cx.host.take() else { return root };
     let win_w = cx.win.as_ref().map_or(1280.0, |w| w.size().0);
@@ -294,16 +302,13 @@ pub fn view<'a>(ui: &mut Ui, cx: &mut AppCx<'a, '_>) -> El<'a> {
         host.enter(key, route.clone(), now, ui);
     }
     let reduce = cx.reduce_motion();
-    let exit = host
-        .leaving
-        .as_ref()
-        .map(|l| progress(ui, l.since, Motion::exit(reduce)));
+    let (out, fade_in) = page_fade(reduce);
+    let exit = host.leaving.as_ref().map(|l| progress(ui, l.since, out));
     if exit.is_some_and(|x| x >= 1.0) {
         host.settle_leaving();
     }
     let since = host.shown.as_ref().map_or(now, |s| s.since);
-    let enter = progress(ui, since, Motion::enter(reduce));
-    let dx = page_shift(cx.state.nav.last_move(), reduce) * (1.0 - enter);
+    let enter = progress(ui, since + out.ms as f32 / 1000.0, fade_in);
     host.scroll.insert(key, ui.scroll_offset(scroll_id(key)).1);
 
     let room = crate::pages::side_panel::room(ui, cx);
@@ -324,8 +329,9 @@ pub fn view<'a>(ui: &mut Ui, cx: &mut AppCx<'a, '_>) -> El<'a> {
     let list_back = pinned_back(ui, cx, &route, key);
     let content = pages.get_mut(&key).map_or_else(div, |p| p.view(ui, cx));
     let page = frame_page(content, &route, key, win_w, room, panel_w)
-        .group_opacity(enter)
-        .translate(dx, 0.0);
+        // never quite 0: a transparent page isn't measured, and its grids would jump on the first frame seen
+        .group_opacity(enter.max(0.002))
+        .translate(0.0, if reduce { 0.0 } else { (1.0 - enter) * PAGE_RISE });
 
     // side panel, corner player, select bar and the shortcut list join this stack with their tasks
     let on_np = route == Route::NowPlaying;
@@ -344,6 +350,7 @@ pub fn view<'a>(ui: &mut Ui, cx: &mut AppCx<'a, '_>) -> El<'a> {
         crate::keys::draw_tip(ui, cx);
     }
     crate::keys::handle(ui, cx);
+    let swipe = swipe_bubble(ui, cx);
     root.child(wash)
         .child_opt(old)
         .child(page)
@@ -354,6 +361,32 @@ pub fn view<'a>(ui: &mut Ui, cx: &mut AppCx<'a, '_>) -> El<'a> {
         .child_opt(list_back)
         .child(rail)
         .child(corner)
+        .child_opt(swipe)
+}
+
+/// The arrow that follows a back or forward swipe in from its edge, filled once lifting the fingers will turn the page.
+fn swipe_bubble<'a>(ui: &mut Ui, cx: &AppCx) -> Option<El<'a>> {
+    let (forward, p) = ui.pan_progress()?;
+    let nav = &cx.state.nav;
+    let possible = if forward { nav.can_forward() } else { nav.previous().is_some() };
+    if !possible || cx.overlays.is_open() {
+        return None;
+    }
+    let th = *ui.theme();
+    let armed = p >= 1.0;
+    let (glyph, side) = if forward { ("chevron", -1.0) } else { ("back", 1.0) };
+    let bubble = row()
+        .size(48.0, 48.0)
+        .justify_center()
+        .align_center()
+        .circle()
+        .bg(if armed { th.accent } else { th.ink(0.18) })
+        .child(icon(glyph, 22.0, if armed { th.bg } else { th.ink }))
+        .group_opacity(0.35 + 0.65 * p)
+        .translate(side * 40.0 * (p - 1.0), 0.0);
+    let slot = col().absolute().top(0.0).bottom(0.0).justify_center().z(10);
+    let slot = if forward { slot.right(16.0) } else { slot.left(16.0) };
+    Some(slot.child(bubble))
 }
 
 /// Once a frame: ends toasts whose time is up and hands the current one (or the player's notice) to the engine.

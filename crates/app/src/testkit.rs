@@ -243,6 +243,16 @@ impl Harness {
         self.live().ui.rect(id).is_some()
     }
 
+    /// The cursor with the pointer at a point of the box's row, `x` from the window's left.
+    pub fn cursor_beside(&mut self, id: Id, x: f32) -> engine::Cursor {
+        self.wait_until("the box to show", |h| h.shows(id));
+        let ui = &mut self.live().ui;
+        let r = ui.rect(id).expect("shown");
+        testing::pointer(ui, x, r.y + r.h / 2.0);
+        self.input_frames();
+        self.live().ui.cursor()
+    }
+
     /// Whether keys moved the focus and a focus ring was drawn at the last frame.
     pub fn focus_ring_shown(&mut self) -> bool {
         let ui = &self.live().ui;

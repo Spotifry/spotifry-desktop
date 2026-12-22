@@ -188,3 +188,13 @@ mod shell {
         assert_eq!(escape(&st), Some(Msg::Nav(NavMsg::Back)));
     }
 }
+
+#[test]
+fn mini_player_keys() {
+    let toggle = KeyPress { shift: true, ..ctrl(M) };
+    let mini = KeyCtx { mini: true, ..ctx() };
+    assert_eq!(shortcut(&toggle, &ctx()), Some(Action::ToggleMini));
+    assert_eq!(shortcut(&toggle, &mini), Some(Action::ToggleMini));
+    assert_eq!(shortcut(&plain(Key::Char('w')), &mini), Some(Action::MiniShape));
+    assert_eq!(shortcut(&plain(Key::Char('w')), &ctx()), None);
+}

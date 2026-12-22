@@ -1,4 +1,4 @@
-use crate::{Effect, Pref};
+use crate::{Effect, Pref, WindowOp};
 use std::time::Duration;
 
 /// Shell flags: the shortcut list, picks, the Space tip and the volume.
@@ -21,6 +21,9 @@ pub struct UiState {
     pub panel_queue: bool,
     /// The window is wide enough to dock the panel.
     pub panel_wide: bool,
+    /// The window is the mini player, in its wide shape or its tall one.
+    pub mini: bool,
+    pub mini_wide: bool,
 }
 
 impl Default for UiState {
@@ -38,6 +41,8 @@ impl Default for UiState {
             panel_over: false,
             panel_queue: false,
             panel_wide: true,
+            mini: false,
+            mini_wide: false,
         }
     }
 }
@@ -61,6 +66,10 @@ pub enum ShellMsg {
     CloseOver,
     /// "Open queue ›": the queue takes the panel's place.
     OpenQueue,
+    /// Shrinks the window into the mini player, or brings the full app back.
+    Mini(bool),
+    /// Swaps the tall mini player for the wide one and keeps the choice.
+    MiniShape,
 }
 
 fn volume_effects(level: f32, pref: bool) -> Vec<Effect> {
@@ -113,6 +122,17 @@ pub(crate) fn update(ui: &mut UiState, m: ShellMsg) -> Vec<Effect> {
         ShellMsg::CloseOver => {
             ui.panel_over = false;
             vec![]
+        }
+        ShellMsg::Mini(on) => {
+            ui.mini = on;
+            vec![Effect::Window(WindowOp::Mini(on.then_some(ui.mini_wide)))]
+        }
+        ShellMsg::MiniShape => {
+            ui.mini_wide = !ui.mini_wide;
+            vec![
+                Effect::Window(WindowOp::Mini(Some(ui.mini_wide))),
+                Effect::Pref(Pref::MiniWide(ui.mini_wide)),
+            ]
         }
         ShellMsg::OpenQueue => {
             ui.panel_over = false;

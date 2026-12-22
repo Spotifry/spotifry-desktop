@@ -1,7 +1,7 @@
 use app::testkit::{song, with_fake_cx};
-use app::window::host::{PageHost, page_frame, page_shift, wash_colors};
+use app::window::host::{PageHost, page_frame, wash_colors};
 use app::{Dialog, Page, Route, SongMenuExtra, make_page, open_dialog};
-use engine::{Color, Move};
+use engine::Color;
 use model::PlaylistId;
 
 struct Blank;
@@ -10,14 +10,6 @@ impl Page for Blank {
     fn view<'a>(&'a mut self, _ui: &mut engine::Ui, _cx: &mut app::AppCx) -> engine::El<'a> {
         engine::div()
     }
-}
-
-#[test]
-fn shift_by_move() {
-    assert_eq!(page_shift(Move::Deeper, false), 24.0);
-    assert_eq!(page_shift(Move::Back, false), -24.0);
-    assert_eq!(page_shift(Move::Tab, false), 0.0);
-    assert_eq!(page_shift(Move::Deeper, true), 0.0);
 }
 
 #[test]

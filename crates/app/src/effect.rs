@@ -42,6 +42,7 @@ pub enum Effect {
 pub enum Pref {
     SidePanel(bool),
     PlaylistGrid(bool),
+    MiniWide(bool),
     /// The grid tile width in px.
     GridTile(i32),
     SpaceTipShown,
@@ -181,6 +182,8 @@ pub enum WindowOp {
     LeaveFullscreen,
     Close,
     Raise,
+    /// The mini player, wide or tall; `None` brings the full window back.
+    Mini(Option<bool>),
 }
 
 /// What saving `songs` would do: the songs to save (local files and saved ones left out) and how many were saved already.
@@ -224,6 +227,7 @@ pub fn run_effect(s: &Services, e: Effect) {
         Effect::Pref(Pref::Volume(v)) => s.store.settings.set_volume(v),
         Effect::Pref(Pref::SidePanel(on)) => s.store.settings.set_side_panel(on),
         Effect::Pref(Pref::PlaylistGrid(on)) => s.store.settings.set_playlist_grid(on),
+        Effect::Pref(Pref::MiniWide(on)) => s.store.settings.set_mini_wide(on),
         Effect::Pref(Pref::GridTile(w)) => s.store.settings.set_grid_tile(w),
         Effect::Pref(Pref::Artists(l)) => s.store.settings.set_picked_artists(&l),
         Effect::Load(key @ LoadKey::ArtistSearch(_)) => crate::pages::artists::run_load(s, key),

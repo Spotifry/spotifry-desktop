@@ -119,6 +119,22 @@ pub(crate) struct Swipe {
     last: f32,
 }
 
+// how far the fingers travel sideways to turn the page on release, and the quiet that ends one swipe (momentum counts as the same)
+const PAN_TURN: f32 = 120.0;
+const PAN_QUIET: f32 = 0.25;
+
+// the sideways swipe being watched for back and forward
+#[derive(Debug)]
+pub(crate) struct Pan {
+    x: f32,
+    y: f32,
+    last: f32,
+    // the system says when the fingers lift
+    phased: bool,
+    // it already turned a page, or it began over a shelf that scrolls sideways
+    spent: bool,
+}
+
 // the scrollbar of a scroll view takes the pointer under an id of its own
 pub fn scrollbar_id(scroll: Id) -> Id {
     sub(scroll, 0x5c_0b_a7)
@@ -167,6 +183,11 @@ impl Ui {
         self.input.wheel.iter().filter(|w| w.shift).map(|w| w.dx + w.dy).sum()
     }
 
+    // this frame's wheel travel, positive scrolling down, for a box that reads it itself
+    pub fn wheel_y(&self) -> f32 {
+        self.input.wheel.iter().map(|w| w.dy).sum()
+    }
+
     // wheel, touchpad and scrollbar input, then each view's glide, inertia and scrollbar light; runs in begin
     pub(crate) fn scroll_input(&mut self) {
         let now = self.time;
@@ -185,6 +206,7 @@ impl Ui {
             for s in self.scrolls.values_mut() {
                 s.coast = None;
             }
+            self.pan_input(w, now);
             if !w.direct {
                 self.swipe = None;
                 for (axis, d) in [(Axis::Y, w.dy), (Axis::X, w.dx)] {
@@ -225,8 +247,70 @@ impl Ui {
                 self.wake = Some(self.wake.map_or(PAUSE, |w| w.min(PAUSE)));
             }
         }
+        if let Some(p) = &self.pan
+            && !p.phased
+            && !p.spent
+        {
+            let left = PAN_QUIET - (now - p.last);
+            if left <= 0.0 {
+                self.pan_release();
+            } else {
+                self.wake = Some(self.wake.map_or(left, |w| w.min(left)));
+            }
+        }
         self.drag_bar(now);
         self.glide(now);
+    }
+
+    fn pan_input(&mut self, w: &Wheel, now: f32) {
+        let started = w.phase == TouchPhase::Started;
+        match w.phase {
+            TouchPhase::Ended => return self.pan_release(),
+            TouchPhase::Cancelled => return self.pan = None,
+            _ if w.shift || (!started && w.dx == 0.0 && w.dy == 0.0) => return,
+            _ => {}
+        }
+        // fingers resting on the touchpad keep the swipe; a lifted or unphased one ends with the quiet
+        let new = self
+            .pan
+            .as_ref()
+            .is_none_or(|p| now - p.last > PAN_QUIET && (p.spent || !p.phased || started));
+        if new {
+            let shelf = self.scroll_under(Axis::X).and_then(|id| self.scrolls.get(&id));
+            self.pan = Some(Pan {
+                x: 0.0,
+                y: 0.0,
+                last: now,
+                phased: started,
+                spent: self.ov.modal_at > 0 || shelf.is_some_and(|s| s.max > 0.0),
+            });
+        }
+        let Some(p) = &mut self.pan else { return };
+        // linux touchpad steps arrive scaled up, as glides
+        let scale = if w.direct { 1.0 } else { crate::window::LINUX_PIXEL_SCROLL_SCALE };
+        p.x += w.dx / scale;
+        p.y += w.dy / scale;
+        p.last = now;
+    }
+
+    // the fingers lifted: turn the page if they went far enough; what follows is momentum and turns nothing
+    fn pan_release(&mut self) {
+        let turn = self.pan_progress().is_some_and(|(_, p)| p >= 1.0);
+        let Some(p) = &mut self.pan else { return };
+        p.spent = true;
+        // dx is how far the view would scroll: negative is towards what came before
+        match (turn, p.x < 0.0) {
+            (true, true) => self.back = true,
+            (true, false) => self.forward = true,
+            _ => {}
+        }
+    }
+
+    // the back or forward swipe under way: whether it is forward, and how near it is to turning (1 = lift to turn)
+    pub fn pan_progress(&self) -> Option<(bool, f32)> {
+        let p = self.pan.as_ref()?;
+        (!p.spent && p.x.abs() > 8.0 && p.x.abs() > 2.0 * p.y.abs())
+            .then(|| (p.x > 0.0, (p.x.abs() / PAN_TURN).min(1.0)))
     }
 
     // the view a hand move along axis lands on, marked as moved by hand

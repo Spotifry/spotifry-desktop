@@ -1,5 +1,5 @@
 use app::pages::now_playing::{self, Msg as NpMsg, NpTab, by_line, from_line, repeat_tip, shuffle_tip};
-use app::testkit::{fake_state, harness, song, with_state_cx};
+use app::testkit::{Harness, fake_state, harness, song, with_state_cx};
 use app::{AppCx, AppState, DataMsg, Msg, NavMsg, Overlay, Route, escape};
 use engine::{id, testing};
 use model::RepeatMode;
@@ -159,4 +159,14 @@ fn seek_drag_then_release() {
     assert_eq!(out, &[app::Effect::Player(audio::Command::Seek(6_000))]);
     assert_eq!(h.state.pages.now_playing.seek_drag, None);
     assert_eq!(h.state.position_ms, 6_000, "the bar shows the jump, not the old place");
+}
+
+#[test]
+fn artist_name_opens_their_page() {
+    let mut h = Harness::start(1280, 800);
+    h.state = fake_state();
+    h.state.player = playing("a");
+    h.post(Msg::Nav(NavMsg::Go(Route::NowPlaying)));
+    h.click(id("np.artist"));
+    h.wait_until("the artist page", |h| matches!(h.state.nav.current(), Route::Found(_)));
 }

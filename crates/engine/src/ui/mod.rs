@@ -26,7 +26,7 @@ use crate::theme::Theme;
 use crate::window::Clipboard;
 use anim::{Anims, Pending, color4};
 use input::{Button, Input};
-use scroll::{Axis, Scroll, Swipe};
+use scroll::{Axis, Pan, Scroll, Swipe};
 use std::any::Any;
 use std::collections::HashMap;
 use std::time::Duration;
@@ -191,6 +191,8 @@ pub struct Ui {
     scrolls: HashMap<Id, Scroll>,
     zoom_zones: Vec<Id>,
     swipe: Option<Swipe>,
+    pan: Option<Pan>,
+    forward: bool,
     // a scrollbar being dragged: its scroll view and where on the thumb it was grabbed
     bar_drag: Option<(Id, f32)>,
     // the window's size in logical px, for a virtual list's first frame
@@ -251,6 +253,8 @@ impl Ui {
             scrolls: HashMap::new(),
             zoom_zones: Vec::new(),
             swipe: None,
+            pan: None,
+            forward: false,
             bar_drag: None,
             size: (0.0, 0.0),
             focus: None,
@@ -310,6 +314,7 @@ impl Ui {
 
         self.clicked = None;
         self.back = false;
+        self.forward = false;
         self.double = None;
         self.context = None;
         for i in 0..self.input.buttons.len() {
@@ -331,6 +336,7 @@ impl Ui {
                 }
                 (Button::Right, true) => self.context = under,
                 (Button::Back, true) => self.back = true,
+                (Button::Forward, true) => self.forward = true,
                 _ => {}
             }
         }
@@ -414,9 +420,14 @@ impl Ui {
         self.clicked = Some(id);
     }
 
-    // the mouse's back button (button 4) went down this frame
+    // the mouse's back button (button 4) went down this frame, or two fingers swiped right
     pub fn back_pressed(&self) -> bool {
         self.back
+    }
+
+    // the same for the forward button (button 5) and a swipe left
+    pub fn forward_pressed(&self) -> bool {
+        self.forward
     }
 
     // pressed and let go on the same box, this frame

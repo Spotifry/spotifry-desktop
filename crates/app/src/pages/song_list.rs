@@ -845,7 +845,7 @@ fn song_rows<'a>(ui: &mut Ui, cx: &mut AppCx, rows: &'a [Song], with_cover: bool
         *ui.memory::<GridZoom>(zoom_id) = z;
     }
     // the tiles don't touch the line above them
-    body.id(grid_id).margin(if grid { 14.0 } else { 0.0 }, 0.0, 0.0, 0.0)
+    body.passive(grid_id).margin(if grid { 14.0 } else { 0.0 }, 0.0, 0.0, 0.0)
 }
 
 impl Page for PlaylistPage {
@@ -986,7 +986,7 @@ fn found_songs(state: &AppState, link: &PageLink) -> Vec<Song> {
     content(state, link).map_or_else(Vec::new, |c| c.songs.iter().map(|t| t.song.clone()).collect())
 }
 
-fn artist_link(state: &AppState, name: &str) -> Option<PageLink> {
+pub(crate) fn artist_link(state: &AppState, name: &str) -> Option<PageLink> {
     match state.loaded.get(&LoadKey::ArtistLookup(name.into())) {
         Load::Ready(LoadValue::Link(Some(l))) => Some(l.clone()),
         _ => None,
@@ -1607,7 +1607,7 @@ impl Page for ArtistView {
         let w = ui.rect(banner_id).map_or(1000.0, |r| r.w);
         let (pw, shown_h) = (w * 0.66, BANNER_H);
         let mut banner = div()
-            .id(banner_id)
+            .passive(banner_id)
             .h(BANNER_H)
             .margin(-96.0, -72.0, 0.0, -56.0) // out of the page padding: photo reaches the window top and right edge
             .clip()
