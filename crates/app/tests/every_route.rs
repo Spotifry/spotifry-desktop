@@ -10,6 +10,7 @@ fn every_route_draws_at_both_widths() {
             Route::Home,
             Route::Settings,
             Route::Equalizer,
+            Route::Skins,
             Route::Radio,
             Route::Rotation,
             Route::Saving,

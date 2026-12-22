@@ -255,6 +255,18 @@ impl ImageCache {
         if width == 0 || height == 0 || rgba.len() != width as usize * height as usize * 4 {
             return None;
         }
+        self.put_with(key, width, height, move || rgba)
+    }
+
+    /// `put_rgba` for pixels that cost something to make: `make` runs once, off the UI thread, and gives
+    /// `width * height * 4` bytes.
+    pub fn put_with(
+        &mut self,
+        key: &str,
+        width: u32,
+        height: u32,
+        make: impl FnOnce() -> Vec<u8> + Send + 'static,
+    ) -> Option<Img> {
         let key = Key {
             src: key.to_string(),
             pw: 0,
@@ -262,7 +274,7 @@ impl ImageCache {
             kind: Kind::Raw,
         };
         self.lookup(key, move || {
-            let mut premul = rgba;
+            let mut premul = make();
             premultiply(&mut premul);
             Some(Decoded {
                 w: width,
@@ -849,6 +861,7 @@ mod tests {
         assert!(c.svg("logo", svg, 20.0, 20.0, 2.0).is_none());
         c.drain_into(&mut pool);
         assert_eq!(c.put_rgba("p", 2, 2, vec![0; 16]).unwrap().w, 2);
+        assert!(c.put_with("p", 2, 2, || unreachable!()).is_some());
         assert_eq!(c.svg("logo", svg, 20.0, 20.0, 2.0).unwrap().w, 40);
     }
 

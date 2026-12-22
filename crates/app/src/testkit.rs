@@ -185,6 +185,11 @@ impl Harness {
         testing::clickables(&live.ui)
     }
 
+    /// The fake app's own data folder.
+    pub fn data_root(&mut self) -> std::path::PathBuf {
+        self.live().services.store.paths.root.clone()
+    }
+
     pub fn settings(&mut self) -> store::Settings {
         self.live().services.store.settings.clone()
     }

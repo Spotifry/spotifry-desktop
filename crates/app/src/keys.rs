@@ -179,7 +179,7 @@ pub const SHORTCUTS: [(&str, &[Shortcut]); 3] = [
                 mac: Some("⌃ ⌘ F"),
             },
             s("Mini player and back", "C Shift M"),
-            s("Wide or tall mini player", "W"),
+            s("Next mini player look", "W"),
             s("This list", "?"),
         ],
     ),

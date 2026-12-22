@@ -383,6 +383,11 @@ impl WindowCtl {
         self.fullscreen
     }
 
+    /// The height of the screen the window is on, in its own pixels.
+    pub fn screen_height(&self) -> Option<u32> {
+        Some(self.window.as_ref()?.current_monitor()?.size().height)
+    }
+
     // shrinks to a small fixed window that stays on top, or brings the full one back
     pub fn set_mini(&mut self, size: Option<(f32, f32)>) {
         if size.is_some() && self.mini.is_none() {

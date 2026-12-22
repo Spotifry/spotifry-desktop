@@ -2,6 +2,7 @@
 //! with the controls only under the pointer.
 
 use super::corner::CornerMsg;
+use super::{skin, skin_view};
 use crate::pages::song_cover;
 use crate::{AppCx, Msg, ShellMsg, WindowOp};
 use engine::{Color, Cursor, El, Motion, Role, TextStyle, Ui, col, div, icon, id, row, sub, text};
@@ -12,8 +13,46 @@ const RADIUS: f32 = 22.0;
 /// Percent of volume for one wheel notch of 48 px.
 const PER_PIXEL: f32 = 5.0 / 48.0;
 
-pub fn size(wide: bool) -> (f32, f32) {
-    if wide { WIDE } else { TALL }
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MiniLook {
+    Tall,
+    Wide,
+    /// The skin's main window, and which of its other two are open under it.
+    Skin {
+        eq: bool,
+        pl: bool,
+    },
+}
+
+/// Screen pixels for one skin pixel: whole, so the skin stays sharp, and about double size.
+pub fn skin_zoom(scale: f32) -> u32 {
+    // rounded down, or all three windows are taller than a 1080 screen at 125%
+    (2.0 * scale).floor().max(1.0) as u32
+}
+
+/// `size`, with the skin made smaller when its three windows would be taller than the screen.
+pub fn fitted(look: MiniLook, scale: f32, screen_px: Option<u32>) -> (f32, f32) {
+    let (w, h) = size(look, scale);
+    let (MiniLook::Skin { .. }, Some(screen)) = (look, screen_px) else {
+        return (w, h);
+    };
+    // judged with all three open, so the skin does not change size as they open
+    let zoom = skin_zoom(scale);
+    let fits = zoom.min((screen / skin::height(true, true)).max(1));
+    let by = fits as f32 / zoom as f32;
+    (w * by, h * by)
+}
+
+pub fn size(look: MiniLook, scale: f32) -> (f32, f32) {
+    match look {
+        MiniLook::Tall => TALL,
+        MiniLook::Wide => WIDE,
+        MiniLook::Skin { eq, pl } => {
+            let px = skin_zoom(scale) as f32;
+            let (w, h) = (skin::SIZE.0, skin::height(eq, pl));
+            (w as f32 * px / scale, h as f32 * px / scale)
+        }
+    }
 }
 
 fn button<'a>(ui: &mut Ui, part: u64, glyph: &'static str, d: f32, px: f32, label: &'static str) -> (bool, El<'a>) {
@@ -35,8 +74,13 @@ fn button<'a>(ui: &mut Ui, part: u64, glyph: &'static str, d: f32, px: f32, labe
 
 pub fn view<'a>(ui: &mut Ui, cx: &mut AppCx<'a, '_>) -> El<'a> {
     let state = cx.state;
+    if matches!(state.ui.look(), MiniLook::Skin { .. })
+        && let Some(skin) = &state.ui.skin
+    {
+        return skin_view::view(ui, cx, skin);
+    }
     let wide = state.ui.mini_wide;
-    let (w, h) = size(wide);
+    let (w, h) = size(state.ui.look(), 1.0);
     let round = if cx.win.as_ref().is_some_and(|win| win.see_through()) {
         RADIUS
     } else {
@@ -101,7 +145,9 @@ pub fn view<'a>(ui: &mut Ui, cx: &mut AppCx<'a, '_>) -> El<'a> {
             .child(
                 text(
                     song.artist.clone(),
-                    TextStyle::albert(14.0, 500).color(Color::WHITE.with_alpha(0.62)).lines(1),
+                    TextStyle::albert(14.0, 500)
+                        .color(Color::WHITE.with_alpha(0.62))
+                        .lines(1),
                 )
                 .margin(2.0, 0.0, 0.0, 0.0),
             );
@@ -192,7 +238,16 @@ pub fn view<'a>(ui: &mut Ui, cx: &mut AppCx<'a, '_>) -> El<'a> {
         );
     }
 
-    let (shape_hit, shape) = button(ui, 4, "rows", 24.0, 13.0, if wide { "Tall player" } else { "Wide player" });
+    let next = match (wide, state.ui.skin.is_some()) {
+        (false, _) => "Wide player",
+        (true, true) => "Winamp skin",
+        (true, false) => "Tall player",
+    };
+    let (shape_hit, shape) = button(ui, 4, "rows", 24.0, 13.0, next);
+    let (skin_hit, load) = button(ui, 7, "folder", 24.0, 13.0, "Winamp skins");
+    if skin_hit {
+        skin_view::open_skins(cx);
+    }
     let (full_hit, full) = button(ui, 5, "expand", 24.0, 13.0, "Open the full app");
     let (close_hit, close) = button(ui, 6, "close", 24.0, 13.0, "Close");
     if shape_hit {
@@ -206,7 +261,13 @@ pub fn view<'a>(ui: &mut Ui, cx: &mut AppCx<'a, '_>) -> El<'a> {
     }
     crate::keys::handle(ui, cx);
     // on top, or the wash covers it
-    root = root.child(div().absolute().inset(0.0).radius(round).border(1.0, Color::WHITE.with_alpha(0.1)));
+    root = root.child(
+        div()
+            .absolute()
+            .inset(0.0)
+            .radius(round)
+            .border(1.0, Color::WHITE.with_alpha(0.1)),
+    );
     root.child(
         row()
             .absolute()
@@ -214,6 +275,7 @@ pub fn view<'a>(ui: &mut Ui, cx: &mut AppCx<'a, '_>) -> El<'a> {
             .top(if wide { 6.0 } else { 22.0 })
             .gap(2.0)
             .group_opacity(shown)
+            .child(load)
             .child(shape)
             .child(full)
             .child(close),

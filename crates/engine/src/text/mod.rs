@@ -15,8 +15,6 @@ use std::sync::{Arc, mpsc};
 use std::time::{Duration, Instant};
 
 const MASK_ATLAS: u32 = 2048;
-// a drawn shape not used for this long can make room in a full atlas
-const MASK_STALE: Duration = Duration::from_millis(500);
 const COLOR_ATLAS: u32 = 1024;
 
 // layouts unused for this long are dropped regardless of frame rate
@@ -315,6 +313,8 @@ pub struct TextSystem {
     pub(crate) clear_mask: bool,
     pub(crate) clear_color: bool,
     now: Instant,
+    /// Shapes used before this were not drawn by the frame being built.
+    frame_began: Instant,
     last_sweep: Instant,
     last_font_release: Instant,
     pub shape_misses: u64,
@@ -353,6 +353,7 @@ impl TextSystem {
             clear_mask: false,
             clear_color: false,
             now,
+            frame_began: now,
             last_sweep: now,
             last_font_release: now,
             shape_misses: 0,
@@ -654,6 +655,7 @@ impl TextSystem {
     }
 
     pub(crate) fn end_frame(&mut self) {
+        self.frame_began = Instant::now();
         let _ = self.sweep_idle();
     }
 
@@ -876,13 +878,12 @@ impl TextSystem {
         if let Some(a) = alloc.allocate(size) {
             return Some(at(a));
         }
-        // full: first give back shapes not drawn lately (a moving wave makes a new one each frame), so the
+        // full: first give back shapes this frame has not drawn (a moving wave makes a new one each frame), so the
         // glyphs on screen aren't wiped and the text doesn't blink
         if !color {
-            let now = Instant::now();
             let alloc = &mut self.mask_alloc;
             self.masks.retain(|_, m| {
-                let stale = now.saturating_duration_since(m.used) > MASK_STALE;
+                let stale = m.used < self.frame_began;
                 if stale && let Some(id) = m.alloc {
                     alloc.deallocate(id);
                 }
@@ -1059,7 +1060,8 @@ mod tests {
             assert!(big(&mut ts, key).is_some());
         }
         ts.clear_mask = false;
-        std::thread::sleep(MASK_STALE + Duration::from_millis(50));
+        // the very next frame, as a graph that changes shape every frame does
+        ts.end_frame();
         // a fifth shape doesn't fit: the old four make room and the atlas isn't started over
         assert!(big(&mut ts, 99).is_some());
         assert!(!ts.clear_mask);

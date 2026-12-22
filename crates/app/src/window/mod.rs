@@ -4,6 +4,10 @@ pub mod corner;
 pub mod host;
 pub mod mini;
 pub mod rail;
+pub mod skin;
+mod skin_panels;
+pub mod skin_store;
+pub(crate) mod skin_view;
 pub mod title_bar;
 
 use crate::{AppState, Msg, WindowOp, desktop};
@@ -58,7 +62,11 @@ pub fn window_op(op: WindowOp, win: &mut WindowCtl, state: &AppState) -> Option<
         }
         WindowOp::LeaveFullscreen => win.set_fullscreen(false),
         WindowOp::Raise => win.raise(state.desktop.activation_token.clone()),
-        WindowOp::Mini(wide) => win.set_mini(wide.map(mini::size)),
+        WindowOp::Mini(look) => {
+            let scale = win.scale();
+            let screen = win.screen_height();
+            win.set_mini(look.map(|l| mini::fitted(l, scale, screen)));
+        }
         WindowOp::Close => {
             let m = close_msg(state);
             if m.is_none() {

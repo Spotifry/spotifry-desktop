@@ -83,6 +83,7 @@ pub fn make_page(route: &Route, cx: &AppCx) -> Option<Box<dyn Page>> {
         Route::Search => Box::new(search::SearchPage::new()),
         Route::Settings => Box::new(SettingsPage::new(cx)),
         Route::Equalizer => Box::new(EqualizerPage::new(cx)),
+        Route::Skins => Box::new(SettingsPage::at_skins(cx)),
         Route::Radio => Box::new(RadioPage::new(cx)),
         Route::Rotation => Box::new(RotationPage::new(cx)),
         Route::Saving => Box::new(SavingPage::new()),

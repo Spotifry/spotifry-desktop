@@ -152,6 +152,11 @@ pub fn shape(cx: &mut AppCx, changes: &[(usize, i32)]) {
     cx.set_sound(shaped(cx.sound(), changes), false);
 }
 
+/// A drag that ends on the frame it moved: `shape` then `done` would save the levels from before it.
+pub fn shape_and_done(cx: &mut AppCx, changes: &[(usize, i32)]) {
+    cx.set_sound(shaped(cx.sound(), changes), true);
+}
+
 pub fn done(cx: &mut AppCx) {
     cx.set_sound(cx.sound().clone(), true);
 }

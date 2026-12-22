@@ -24,7 +24,7 @@ const SECTION_HEAD: f32 = 47.0;
 pub fn panel_allowed(r: &Route) -> bool {
     !matches!(
         r,
-        Route::Settings | Route::Equalizer | Route::MusicBot | Route::NowPlaying
+        Route::Settings | Route::Equalizer | Route::Skins | Route::MusicBot | Route::NowPlaying
     )
 }
 

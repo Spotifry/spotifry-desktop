@@ -213,6 +213,18 @@ pub fn run() -> anyhow::Result<()> {
                     state.ui.panel_pref = services.store.prefs.get_bool("desktop_side_panel", false);
                     state.ui.playlist_grid = services.store.settings.playlist_grid();
                     state.ui.mini_wide = services.store.settings.mini_wide();
+                    state.ui.mini_skin = services.store.settings.mini_skin();
+                    state.ui.mini_eq = services.store.settings.mini_eq();
+                    state.ui.mini_pl = services.store.settings.mini_pl();
+                    let root = &services.store.paths.root;
+                    if let Some(name) = crate::window::skin_store::migrate(root) {
+                        services.store.settings.set_mini_skin_name(Some(&name));
+                    }
+                    state.ui.skin_name = services.store.settings.mini_skin_name();
+                    // a missing or damaged file leaves our own look
+                    state.ui.skin = (state.ui.skin_name.as_deref())
+                        .and_then(|n| crate::window::skin_store::load(root, n).ok())
+                        .map(Arc::new);
                     state.ui.grid_tile =
                         crate::pages::song_list::zoom_tile(services.store.settings.grid_tile() as f32, 0.0);
                     state.ui.space_tip_done = services.store.settings.space_tip_shown();

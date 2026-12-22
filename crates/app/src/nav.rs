@@ -31,6 +31,7 @@ pub enum Route {
     NowPlaying,
     Settings,
     Equalizer,
+    Skins,
     MusicBot,
     Rotation,
     Radio,
@@ -59,7 +60,7 @@ impl Route {
             Route::Search | Route::Found(_) | Route::MoodList(_) => Tab::Search,
             Route::Library(_) | Route::Playlist(_) | Route::Saving => Tab::Library,
             Route::NowPlaying => Tab::NowPlaying,
-            Route::Settings | Route::Equalizer | Route::MusicBot => Tab::Settings,
+            Route::Settings | Route::Equalizer | Route::Skins | Route::MusicBot => Tab::Settings,
         }
     }
 }
@@ -88,6 +89,7 @@ pub fn back_title(r: &Route, data: &LibraryData) -> String {
         Route::NowPlaying => "Now playing".into(),
         Route::Settings => "Settings".into(),
         Route::Equalizer => "Equalizer".into(),
+        Route::Skins => "Skins".into(),
         Route::MusicBot => "Music bot".into(),
         Route::Rotation => "Your rotation".into(),
         Route::Radio => "Radio".into(),

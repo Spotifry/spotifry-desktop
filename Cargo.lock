@@ -301,6 +301,7 @@ dependencies = [
  "tempfile",
  "tokio",
  "winresource",
+ "zip",
 ]
 
 [[package]]

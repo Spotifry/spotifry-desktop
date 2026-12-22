@@ -411,7 +411,7 @@ impl Ui {
         self.focus
     }
 
-    pub(crate) fn held(&self, id: Id) -> bool {
+    pub fn held(&self, id: Id) -> bool {
         self.active == Some(id)
     }
 

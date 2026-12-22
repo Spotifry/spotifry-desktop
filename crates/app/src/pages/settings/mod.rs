@@ -5,6 +5,7 @@ mod change_log;
 mod history;
 mod look;
 mod lossless;
+mod skins;
 mod small_groups;
 mod sound;
 mod storage;
@@ -17,6 +18,7 @@ use engine::{Cursor, El, Key, Role, TextStyle, Ui, col, div, id, row, sub, text}
 pub enum SettingsGroup {
     Sound,
     Look,
+    Skins,
     Music,
     Lyrics,
     Discord,
@@ -28,13 +30,16 @@ pub enum SettingsGroup {
 
 use SettingsGroup::*;
 
-const ALL: [SettingsGroup; 9] = [Sound, Look, Music, Lyrics, Discord, Storage, History, About, Changes];
+const ALL: [SettingsGroup; 10] = [
+    Sound, Look, Skins, Music, Lyrics, Discord, Storage, History, About, Changes,
+];
 
 impl SettingsGroup {
     pub fn title(self) -> &'static str {
         match self {
             Sound => "Sound & playback",
             Look => "Look",
+            Skins => "Skins",
             Music => "Music on this computer",
             Lyrics => "Lyrics",
             Discord => "Discord",
@@ -50,6 +55,7 @@ impl SettingsGroup {
         match self {
             Sound => "Sound",
             Look => "Look",
+            Skins => "Skins",
             Music => "Music",
             Lyrics => "Lyrics",
             Discord => "Discord",
@@ -113,6 +119,7 @@ pub fn summary(g: SettingsGroup, f: &SummaryFacts) -> String {
             };
             format!("{name} accent")
         }
+        Skins => "Mini player looks".into(),
         Music => if f.hide_non_music {
             "Hiding clips and voice notes"
         } else {
@@ -149,6 +156,7 @@ pub struct SettingsPage {
     storage_job: Option<Job<u64>>,
     pub(crate) sound: sound::SoundState,
     pub(crate) look: look::LookState,
+    skins: skins::SkinsState,
     pub(crate) small: small_groups::SmallState,
     pub(crate) storage: storage::StorageState,
     pub(crate) history: history::HistoryState,
@@ -165,6 +173,7 @@ impl SettingsPage {
             storage_job: None,
             sound: Default::default(),
             look: Default::default(),
+            skins: Default::default(),
             small: Default::default(),
             storage: Default::default(),
             history: Default::default(),
@@ -182,6 +191,13 @@ impl SettingsPage {
             let u = tokio::task::spawn_blocking(move || store::measure_storage(&root, &replay)).await;
             u.map(|u| u.songs + u.covers + u.replay + u.database).unwrap_or(0)
         }));
+    }
+
+    /// Settings already open at Skins, where the mini player's own button leads.
+    pub fn at_skins(cx: &AppCx) -> Self {
+        let mut page = Self::new(cx);
+        (page.group, page.opened) = (Skins, true);
+        page
     }
 
     fn pick(&mut self, cx: &AppCx, g: SettingsGroup) {
@@ -293,7 +309,9 @@ impl Page for SettingsPage {
 
         let h1 = text("Settings", TextStyle::manrope(46.0, 800).color(th.ink(1.0)));
         let g = self.group;
-        let mut body = col().grow(1.0).min_w(0.0).max_w(640.0);
+        // the skin cards are pictures, so they take the room the text groups leave
+        let widest = if g == Skins { 1200.0 } else { 640.0 };
+        let mut body = col().grow(1.0).min_w(0.0).max_w(widest);
         let show_group = split || self.opened;
         if show_group {
             if !split {
@@ -321,6 +339,7 @@ impl Page for SettingsPage {
             let view = match g {
                 Sound => sound::view(ui, cx, self),
                 Look => look::view(ui, cx, self),
+                Skins => skins::view(ui, cx, self),
                 Music => small_groups::music_view(ui, cx, self),
                 Lyrics => small_groups::lyrics_view(ui, cx, self),
                 Discord => small_groups::discord_view(ui, cx, self),
@@ -387,6 +406,7 @@ mod tests {
         let f = facts();
         assert_eq!(summary(Sound, &f), "Lossless on, Crossfade 5 s, Equalizer: Normal");
         assert_eq!(summary(Look, &f), "Ember orange accent");
+        assert_eq!(summary(Skins, &f), "Mini player looks");
         assert_eq!(summary(Music, &f), "Hiding clips and voice notes");
         assert_eq!(summary(Lyrics, &f), "9 of 11 sources on");
         assert_eq!(summary(Discord, &f), "Music bot: Off");

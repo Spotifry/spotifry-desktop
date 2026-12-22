@@ -15,6 +15,7 @@ pub enum Pick {
     OpenBackup,
     Folder,
     Picture,
+    Skin,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -77,6 +78,18 @@ pub fn command(tool: Tool, kind: Pick, title: &str, start: &str) -> Vec<String> 
         .into_iter()
         .map(String::from)
         .collect(),
+        (Tool::Kdialog, Pick::Skin) => vec![
+            "--title",
+            title,
+            "--multiple",
+            "--separate-output",
+            "--getopenfilename",
+            start,
+            "*.wsz *.zip|Winamp skins",
+        ]
+        .into_iter()
+        .map(String::from)
+        .collect(),
         (Tool::Zenity, Pick::SaveBackup) => vec![
             "--file-selection".into(),
             "--save".into(),
@@ -99,6 +112,14 @@ pub fn command(tool: Tool, kind: Pick, title: &str, start: &str) -> Vec<String> 
             } else {
                 format!("--filename={start}/")
             },
+        ],
+        (Tool::Zenity, Pick::Skin) => vec![
+            "--file-selection".into(),
+            "--multiple".into(),
+            "--separator=\n".into(),
+            format!("--title={title}"),
+            format!("--filename={start}"),
+            "--file-filter=Winamp skins | *.wsz *.zip".into(),
         ],
         (Tool::Zenity, Pick::Picture) => vec![
             "--file-selection".into(),
@@ -235,6 +256,24 @@ pub async fn pick_picture(title: &str) -> Option<PathBuf> {
             .map(|f| f.path().to_path_buf()),
     };
     picked.filter(|p| p.is_file())
+}
+
+/// Asks for Winamp skins, any number, starting in the home folder.
+pub async fn pick_skins(title: &str) -> Vec<PathBuf> {
+    let picked = match fallback(Pick::Skin, title, &with_slash(&home())).await {
+        // the tools print one path per line
+        Some(lines) => lines
+            .and_then(|l| l.into_os_string().into_string().ok())
+            .map_or_else(Vec::new, |l| l.lines().map(PathBuf::from).collect()),
+        None => rfd::AsyncFileDialog::new()
+            .set_title(title)
+            .set_directory(home())
+            .add_filter("Winamp skins", &["wsz", "zip"])
+            .pick_files()
+            .await
+            .map_or_else(Vec::new, |f| f.iter().map(|f| f.path().to_path_buf()).collect()),
+    };
+    picked.into_iter().filter(|p| p.is_file()).collect()
 }
 
 /// Puts text on the clipboard; false when it can't.
