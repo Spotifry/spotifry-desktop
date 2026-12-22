@@ -12,7 +12,10 @@ pub fn view<'a>(ui: &mut Ui, cx: &mut AppCx<'a, '_>) -> El<'a> {
     // the welcome screens have no panel to open
     let panel = (!crate::pages::FirstLaunch::is_fresh(cx)).then(|| {
         let mini = mini_button(ui, cx);
-        row().gap(4.0).child(mini).child(crate::pages::side_panel::button(ui, cx))
+        row()
+            .gap(4.0)
+            .child(mini)
+            .child(crate::pages::side_panel::button(ui, cx))
     });
     let chip = crate::pages::saving_chip(ui, cx);
     match cx.win.as_deref_mut() {
@@ -123,7 +126,11 @@ fn bar<'a>(
         // the line keeps the app's buttons apart from the window's
         .children(panel.map(|p| {
             row().align_center().child(p).child_if(chrome.own_controls, || {
-                div().w(1.0).h(16.0).margin(0.0, 10.0, 0.0, 10.0).bg(ink.mul_alpha(0.14))
+                div()
+                    .w(1.0)
+                    .h(16.0)
+                    .margin(0.0, 10.0, 0.0, 10.0)
+                    .bg(ink.mul_alpha(0.14))
             })
         }))
         .child(controls);

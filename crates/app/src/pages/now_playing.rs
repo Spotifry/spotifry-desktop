@@ -105,7 +105,10 @@ fn by_row<'a>(ui: &mut Ui, cx: &mut AppCx, song: &Song, radio: bool) -> El<'a> {
         .role(Role::Button)
         .label(format!("Open {}", song.artist))
         .cursor(engine::Cursor::Pointer)
-        .child(text(song.artist.clone(), style(if ui.hovered(aid) { 1.0 } else { 0.85 })));
+        .child(text(
+            song.artist.clone(),
+            style(if ui.hovered(aid) { 1.0 } else { 0.85 }),
+        ));
     let album = song.album.clone().filter(|a| !a.is_empty());
     row()
         .child(name)
@@ -305,7 +308,11 @@ pub fn view<'a>(ui: &mut Ui, cx: &mut AppCx<'a, '_>) -> El<'a> {
         );
 
     if np.full_lyrics {
-        return layer.child(lyrics::view_full(ui, cx).id(id("np.full")).cursor(engine::Cursor::Default));
+        return layer.child(
+            lyrics::view_full(ui, cx)
+                .id(id("np.full"))
+                .cursor(engine::Cursor::Default),
+        );
     }
 
     // the bleed cover rises in, then the words

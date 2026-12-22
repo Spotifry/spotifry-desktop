@@ -287,7 +287,11 @@ impl Ui {
         }
         let Some(p) = &mut self.pan else { return };
         // linux touchpad steps arrive scaled up, as glides
-        let scale = if w.direct { 1.0 } else { crate::window::LINUX_PIXEL_SCROLL_SCALE };
+        let scale = if w.direct {
+            1.0
+        } else {
+            crate::window::LINUX_PIXEL_SCROLL_SCALE
+        };
         p.x += w.dx / scale;
         p.y += w.dy / scale;
         p.last = now;

@@ -845,7 +845,8 @@ fn song_rows<'a>(ui: &mut Ui, cx: &mut AppCx, rows: &'a [Song], with_cover: bool
         *ui.memory::<GridZoom>(zoom_id) = z;
     }
     // the tiles don't touch the line above them
-    body.passive(grid_id).margin(if grid { 14.0 } else { 0.0 }, 0.0, 0.0, 0.0)
+    body.passive(grid_id)
+        .margin(if grid { 14.0 } else { 0.0 }, 0.0, 0.0, 0.0)
 }
 
 impl Page for PlaylistPage {

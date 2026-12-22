@@ -368,7 +368,11 @@ pub fn view<'a>(ui: &mut Ui, cx: &mut AppCx<'a, '_>) -> El<'a> {
 fn swipe_bubble<'a>(ui: &mut Ui, cx: &AppCx) -> Option<El<'a>> {
     let (forward, p) = ui.pan_progress()?;
     let nav = &cx.state.nav;
-    let possible = if forward { nav.can_forward() } else { nav.previous().is_some() };
+    let possible = if forward {
+        nav.can_forward()
+    } else {
+        nav.previous().is_some()
+    };
     if !possible || cx.overlays.is_open() {
         return None;
     }
