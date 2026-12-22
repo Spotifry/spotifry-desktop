@@ -10,7 +10,7 @@ use crate::{
     AppCx, AppState, Dialog, Effect, Load, LoadKey, LoadValue, Msg as AppMsg, NavMsg, Overlay, Page, PicksMsg,
     PlaylistOp, Pref, Route, Services, SongMenuExtra, back_title, save_many_plan,
 };
-use engine::widgets::{Tone, menu_divider, menu_item, menu_panel};
+use engine::widgets::{FieldOpts, Tone, menu_divider, menu_item, menu_panel, text_field};
 use engine::{
     Anchor, Cursor, El, Id, Role, Side, TextStyle, Ui, VirtualList, col, div, icon, id, row, spacer, sub, text,
 };
@@ -486,6 +486,42 @@ pub struct PlaylistPage {
     sig: Option<u64>,
     /// The title of the page Back returns to.
     back_tip: String,
+    /// What the search box holds, and the places in `rows` that match it.
+    query: String,
+    matches: Vec<usize>,
+}
+
+/// The places of the songs whose title or artist holds `query`, whatever the case.
+pub fn matching(songs: &[Song], query: &str) -> Vec<usize> {
+    let q = query.trim().to_lowercase();
+    let holds = |s: &Song| s.title.to_lowercase().contains(&q) || s.artist.to_lowercase().contains(&q);
+    (0..songs.len()).filter(|&i| holds(&songs[i])).collect()
+}
+
+/// The pill that narrows the list; Esc empties it.
+fn search_box<'a>(ui: &mut Ui, query: &mut String, hint: &str) -> El<'a> {
+    let th = *ui.theme();
+    let fid = id("playlist.search");
+    let opts = FieldOpts {
+        placeholder: hint,
+        style: TextStyle::albert(13.0, 500).color(th.ink),
+        ..Default::default()
+    };
+    let (field, out) = text_field(ui, fid, query, opts);
+    if out.cancelled {
+        query.clear();
+    }
+    row()
+        .w(260.0)
+        .h(34.0)
+        .no_shrink()
+        .gap(10.0)
+        .align_center()
+        .pad(0.0, 14.0, 0.0, 14.0)
+        .radius(17.0)
+        .bg(th.ink(0.07))
+        .child(icon("search", 14.0, th.ink(0.5)).no_shrink())
+        .child(div().grow(1.0).min_w(0.0).child(field))
 }
 
 impl PlaylistPage {
@@ -497,6 +533,8 @@ impl PlaylistPage {
             rows: vec![],
             sig: None,
             back_tip: String::new(),
+            query: String::new(),
+            matches: Vec::new(),
         }
     }
 
@@ -648,7 +686,7 @@ fn actions<'a>(ui: &mut Ui, cx: &mut AppCx, rows: &[Song]) -> El<'a> {
 }
 
 /// The line above the songs: the count and the order menu, or the edit-order hint, or the picking controls.
-fn song_line<'a>(ui: &mut Ui, cx: &mut AppCx, rows: &[Song]) -> El<'a> {
+fn song_line<'a>(ui: &mut Ui, cx: &mut AppCx, rows: &[Song], search: Option<El<'a>>, found: Option<usize>) -> El<'a> {
     let th = *ui.theme();
     let st = cx.state;
     if st.ui.picks.active {
@@ -698,9 +736,14 @@ fn song_line<'a>(ui: &mut Ui, cx: &mut AppCx, rows: &[Song]) -> El<'a> {
         };
         let order = word(ui, menu, format!("{} ▾", st.pages.list.order.label()));
         let select = word(ui, start, "Select songs".into());
+        let count = match found {
+            Some(n) => format!("{n} of {} songs", rows.len()),
+            None => count_line(rows.len(), saved, local),
+        };
         shell
-            .child(text(count_line(rows.len(), saved, local), hint))
+            .child(text(count, hint))
             .child(spacer())
+            .child_opt(search)
             .child(order)
             .child(select)
             .child(view_switch(ui, cx))
@@ -752,7 +795,14 @@ fn answer(cx: &mut AppCx, i: usize, r: crate::widgets::RowResponse) {
     }
 }
 
-fn song_rows<'a>(ui: &mut Ui, cx: &mut AppCx, rows: &'a [Song], with_cover: bool) -> El<'a> {
+fn song_rows<'a>(
+    ui: &mut Ui,
+    cx: &mut AppCx,
+    rows: &'a [Song],
+    shown: Option<&'a [usize]>,
+    with_cover: bool,
+) -> El<'a> {
+    let count = shown.map_or(rows.len(), <[usize]>::len);
     let st = cx.state;
     let (now, playing) = (st.player.current().map(|s| s.id.clone()), st.player.playing);
     let list_id = scroll_id(st.nav.key());
@@ -791,21 +841,22 @@ fn song_rows<'a>(ui: &mut Ui, cx: &mut AppCx, rows: &'a [Song], with_cover: bool
     let mut zoom = grid.then(|| std::mem::take(ui.memory::<GridZoom>(zoom_id)));
     let moves = zoom
         .as_mut()
-        .is_some_and(|z| z.step(ui, st.ui.grid_tile, geo, rows.len(), list_id, grid_id));
+        .is_some_and(|z| z.step(ui, st.ui.grid_tile, geo, count, list_id, grid_id));
     let list = VirtualList {
         id: list_id,
-        count: rows.len(),
+        count,
         columns,
         row_height: if grid { tile_w + tile_text(tile_w) } else { ROW_H },
         gap: if grid { TILE_GAP } else { 0.0 },
         overscan: 4,
     };
     let body = ui.virtual_list(&list, |ui, i| {
-        let s = &rows[i];
+        let k = shown.map_or(i, |m| m[i]);
+        let s = &rows[k];
         let args = SongRowArgs {
-            id: sub(id("playlist.row"), i as u64),
+            id: sub(id("playlist.row"), k as u64),
             song: s,
-            index: i,
+            index: k,
             now: now.as_ref() == Some(&s.id),
             playing,
             saved: st.data.saved_ids.contains(&s.id),
@@ -816,7 +867,7 @@ fn song_rows<'a>(ui: &mut Ui, cx: &mut AppCx, rows: &'a [Song], with_cover: bool
                 .cloned()
                 .unwrap_or(audio::DownloadState::Idle),
             uncopied: None,
-            select: picking.then(|| st.ui.picks.ids.contains(&i)),
+            select: picking.then(|| st.ui.picks.ids.contains(&k)),
             handle: editing,
             with_cover,
             save_button: false,
@@ -824,14 +875,14 @@ fn song_rows<'a>(ui: &mut Ui, cx: &mut AppCx, rows: &'a [Song], with_cover: bool
         };
         if grid {
             let (el, r) = crate::widgets::song_tile(ui, &args, tile_w);
-            answer(cx, i, r);
+            answer(cx, k, r);
             return match &zoom {
                 Some(z) if moves => z.tile(ui, i, geo, el),
                 _ => el,
             };
         }
         let (mut el, r) = song_row(ui, cx, &args);
-        answer(cx, i, r);
+        answer(cx, k, r);
         if let Some(d) = &drag {
             let dy = ui.reorder_shift(d, i, ROW_H);
             if d.lifts(i) {
@@ -875,6 +926,14 @@ impl Page for PlaylistPage {
             .clip()
             .child(mosaic(ui, cx, info, 520.0).blur(70.0).opacity(0.38));
         let art = mosaic(ui, cx, info, ART);
+        // picking and reordering work on the whole list
+        let whole = st.ui.picks.active || st.pages.list.edit;
+        let search =
+            (!whole && !self.rows.is_empty()).then(|| search_box(ui, &mut self.query, &format!("Search in {name}")));
+        let query = if whole { "" } else { self.query.trim() };
+        self.matches = matching(&self.rows, query);
+        let found = (!query.is_empty()).then_some(self.matches.len());
+        let shown: &'a [usize] = &self.matches;
         let rows: &'a [Song] = &self.rows;
         let tip: &'a str = &self.back_tip;
         let hero = row()
@@ -916,8 +975,20 @@ impl Page for PlaylistPage {
                     )),
             );
         }
-        page = page.child(song_line(ui, cx, rows));
-        page.child(song_rows(ui, cx, rows, true))
+        page = page.child(song_line(ui, cx, rows, search, found));
+        if found == Some(0) {
+            return page.child(
+                col()
+                    .pad(40.0, 0.0, 0.0, 0.0)
+                    .gap(6.0)
+                    .child(text("No songs match", TextStyle::albert(18.0, 700).color(th.ink)))
+                    .child(text(
+                        "Try part of a title or an artist.",
+                        TextStyle::albert(15.0, 400).color(th.ink(0.6)),
+                    )),
+            );
+        }
+        page.child(song_rows(ui, cx, rows, found.map(|_| shown), true))
             .child(select_bar::view(ui, cx, rows))
     }
 }
@@ -1374,7 +1445,7 @@ impl Page for FoundPage {
                 };
                 page_el
                     .child(line)
-                    .child(song_rows(ui, cx, rows, with_cover))
+                    .child(song_rows(ui, cx, rows, None, with_cover))
                     .child(select_bar::view(ui, cx, rows))
             }
             Load::Ready(_) => page_el
