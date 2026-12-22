@@ -127,7 +127,7 @@ impl Harness {
             let _in_rt = rt.enter();
             crate::spawn_watchers(&services);
         }
-        Harness {
+        let mut h = Harness {
             state: fake_state(),
             ran: vec![],
             live: Some(Live {
@@ -148,7 +148,26 @@ impl Harness {
                 seen: 0,
                 gpu: None,
             }),
+        };
+        h.first_player_state();
+        h
+    }
+
+    // the watchers' first post can come late and overwrite what a test has just set
+    fn first_player_state(&mut self) {
+        let Harness { state, ran, live } = self;
+        let live = live.as_mut().expect("made by Harness::start");
+        let (mut player, mut detail) = (false, false);
+        while !(player && detail) {
+            let rt = live.rt.as_ref().expect("running");
+            let ev = rt.block_on(async { tokio::time::timeout(Duration::from_secs(5), live.inbox.recv()).await });
+            if let UserEvent::Msg(m) = ev.expect("the watchers never posted").expect("inbox open") {
+                player |= matches!(m, Msg::Data(crate::DataMsg::Player(_)));
+                detail |= matches!(m, Msg::Data(crate::DataMsg::Detail(_)));
+                live.queue.push(m);
+            }
         }
+        live.settle(state, ran);
     }
 
     fn live(&mut self) -> &mut Live {

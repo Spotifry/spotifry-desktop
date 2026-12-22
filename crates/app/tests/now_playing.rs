@@ -163,9 +163,7 @@ fn seek_drag_then_release() {
 
 #[test]
 fn artist_name_opens_their_page() {
-    let mut h = Harness::start(1280, 800);
-    h.state = fake_state();
-    h.state.player = playing("a");
+    let mut h = Harness::start(1280, 800); // the sample song is playing
     h.post(Msg::Nav(NavMsg::Go(Route::NowPlaying)));
     h.click(id("np.artist"));
     h.wait_until("the artist page", |h| matches!(h.state.nav.current(), Route::Found(_)));
