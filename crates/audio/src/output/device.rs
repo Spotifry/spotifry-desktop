@@ -5,7 +5,7 @@ use super::stage::{OutputStage, StageShared};
 use crate::AudioError;
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use std::sync::atomic::Ordering;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, PoisonError};
 
 /// Stereo frames rendered per piece when the device doesn't take stereo, so the callback never allocates.
 const SCRATCH_FRAMES: usize = 4096;
@@ -29,9 +29,16 @@ pub struct Output {
 
 /// One sound system for the whole run: with a sound server each new one is a new connection to it, and the default
 /// device is checked every second.
-pub(crate) fn host() -> &'static cpal::Host {
-    static HOST: std::sync::OnceLock<cpal::Host> = std::sync::OnceLock::new();
-    HOST.get_or_init(cpal::default_host)
+pub(crate) fn host() -> Arc<cpal::Host> {
+    let mut kept = HOST.lock().unwrap_or_else(PoisonError::into_inner);
+    kept.get_or_insert_with(|| Arc::new(cpal::default_host())).clone()
+}
+
+static HOST: Mutex<Option<Arc<cpal::Host>>> = Mutex::new(None);
+
+/// A connection to a sound server dies for good, e.g. across a sleep: the next `host()` makes a new one.
+fn forget_host() {
+    *HOST.lock().unwrap_or_else(PoisonError::into_inner) = None;
 }
 
 /// A sound server left to itself holds about 2 s of sound, so pause and play lag that long: ask it for 25 ms pieces
@@ -47,7 +54,14 @@ impl Output {
     /// The picked device when it's plugged in, otherwise the system's default, at the device's own rate so the system never
     /// switches the hardware's rate under other apps. `make` builds the stage for that rate.
     pub fn open(preferred: Option<&str>, make: impl FnOnce(u32) -> OutputStage) -> Result<Output, AudioError> {
-        let host = host();
+        Output::open_on_host(&host(), preferred, make).inspect_err(|_| forget_host())
+    }
+
+    fn open_on_host(
+        host: &cpal::Host,
+        preferred: Option<&str>,
+        make: impl FnOnce(u32) -> OutputStage,
+    ) -> Result<Output, AudioError> {
         let picked = preferred
             .and_then(|p| p.parse::<cpal::DeviceId>().ok())
             .and_then(|id| host.device_by_id(&id));
