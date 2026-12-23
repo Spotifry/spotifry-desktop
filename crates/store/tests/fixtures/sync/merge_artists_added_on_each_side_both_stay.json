@@ -17,7 +17,7 @@
     "keep": []
   },
   "first": false,
-  "ignoreRemovals": null,
+  "ignoreRemovals": [],
   "result": {
     "phone": [
       {"key": "justice", "kind": "artist", "new": {"name": "Justice", "thumbnailUrl": null, "url": "https://music.example/justice"}, "old": null}

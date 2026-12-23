@@ -18,7 +18,7 @@
     "keep": []
   },
   "first": false,
-  "ignoreRemovals": null,
+  "ignoreRemovals": [],
   "result": {
     "phone": [
       {"key": "11111111111111111111111111111111", "kind": "playlist", "new": {"cover": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc", "createdAt": 1, "logoTint": false, "name": "New name", "nameLogo": null, "nameShow": null, "nameStyle": null}, "old": {"cover": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc", "createdAt": 1, "logoTint": false, "name": "P", "nameLogo": null, "nameShow": null, "nameStyle": null}}

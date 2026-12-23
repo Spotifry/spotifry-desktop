@@ -36,7 +36,7 @@
     "keep": []
   },
   "first": false,
-  "ignoreRemovals": "phone",
+  "ignoreRemovals": ["phone"],
   "result": {
     "phone": [
       {"key": "air", "kind": "artist", "new": {"name": "Air", "thumbnailUrl": null, "url": "https://music.example/air"}, "old": null},

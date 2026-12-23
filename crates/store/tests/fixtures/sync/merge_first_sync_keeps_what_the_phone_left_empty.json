@@ -1,0 +1,40 @@
+{
+  "copy": [],
+  "phone": {
+    "set": [
+      {"kind": "artist", "key": "air", "value": {"name": "Air", "url": "https://music.example/phone", "thumbnailUrl": null}},
+      {"kind": "artistName", "key": "air", "value": {"show": "text", "style": "", "logoFile": null, "tint": false}}
+    ],
+    "gone": [],
+    "keep": []
+  },
+  "desktop": {
+    "set": [
+      {"kind": "artist", "key": "air", "value": {"name": "Air", "url": "https://music.example/desktop", "thumbnailUrl": "https://img.example/air.jpg"}},
+      {"kind": "artistName", "key": "air", "value": {"show": "logo", "style": "neon", "logoFile": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd", "tint": true}}
+    ],
+    "gone": [],
+    "keep": []
+  },
+  "first": true,
+  "ignoreRemovals": [],
+  "result": {
+    "phone": [
+      {"kind": "artist", "key": "air", "old": {"name": "Air", "url": "https://music.example/phone", "thumbnailUrl": null}, "new": {"name": "Air", "url": "https://music.example/phone", "thumbnailUrl": "https://img.example/air.jpg"}},
+      {"kind": "artistName", "key": "air", "old": {"show": "text", "style": "", "logoFile": null, "tint": false}, "new": {"show": "text", "style": "neon", "logoFile": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd", "tint": false}}
+    ],
+    "desktop": [
+      {"kind": "artist", "key": "air", "old": {"name": "Air", "url": "https://music.example/desktop", "thumbnailUrl": "https://img.example/air.jpg"}, "new": {"name": "Air", "url": "https://music.example/phone", "thumbnailUrl": "https://img.example/air.jpg"}},
+      {"kind": "artistName", "key": "air", "old": {"show": "logo", "style": "neon", "logoFile": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd", "tint": true}, "new": {"show": "text", "style": "neon", "logoFile": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd", "tint": false}}
+    ],
+    "copy": {
+      "set": [
+        {"kind": "artist", "key": "air", "value": {"name": "Air", "url": "https://music.example/phone", "thumbnailUrl": "https://img.example/air.jpg"}},
+        {"kind": "artistName", "key": "air", "value": {"show": "text", "style": "neon", "logoFile": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd", "tint": false}}
+      ],
+      "gone": []
+    },
+    "assignPhone": {},
+    "assignDesktop": {}
+  }
+}

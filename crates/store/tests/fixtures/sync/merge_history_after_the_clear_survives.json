@@ -25,26 +25,29 @@
     "keep": []
   },
   "first": false,
-  "ignoreRemovals": null,
+  "ignoreRemovals": [],
   "result": {
     "phone": [
-      {"key": "listening", "kind": "cleared", "new": {"at": 50, "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}, "old": {"at": 50, "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}},
-      {"key": "b", "kind": "history", "new": {"playedAt": 60}, "old": null},
-      {"key": "60", "kind": "listen", "new": {"secondsHeard": 40, "skipped": false, "songId": "b"}, "old": null}
+      {"kind": "history", "key": "b", "old": null, "new": {"playedAt": 60}},
+      {"kind": "listen", "key": "60", "old": null, "new": {"songId": "b", "secondsHeard": 40, "skipped": false}}
     ],
     "desktop": [
-      {"key": "listening", "kind": "cleared", "new": {"at": 50, "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}, "old": null}
+      {"kind": "cleared", "key": "listening", "old": null, "new": {"id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "at": 50}},
+      {"kind": "history", "key": "c", "old": null, "new": {"playedAt": 48}},
+      {"kind": "listen", "key": "48", "old": null, "new": {"songId": "c", "secondsHeard": 60, "skipped": false}}
     ],
     "copy": {
       "set": [
-        {"key": "listening", "kind": "cleared", "value": {"at": 50, "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}},
-        {"key": "b", "kind": "history", "value": {"playedAt": 60}},
-        {"key": "60", "kind": "listen", "value": {"secondsHeard": 40, "skipped": false, "songId": "b"}}
+        {"kind": "cleared", "key": "listening", "value": {"id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "at": 50}},
+        {"kind": "history", "key": "b", "value": {"playedAt": 60}},
+        {"kind": "history", "key": "c", "value": {"playedAt": 48}},
+        {"kind": "listen", "key": "48", "value": {"songId": "c", "secondsHeard": 60, "skipped": false}},
+        {"kind": "listen", "key": "60", "value": {"songId": "b", "secondsHeard": 40, "skipped": false}}
       ],
       "gone": [
-        {"key": "a", "kind": "history"},
-        {"key": "10", "kind": "listen"},
-        {"key": "11", "kind": "listen"}
+        {"kind": "history", "key": "a"},
+        {"kind": "listen", "key": "10"},
+        {"kind": "listen", "key": "11"}
       ]
     },
     "assignPhone": {},

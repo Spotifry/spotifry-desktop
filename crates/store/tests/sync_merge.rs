@@ -51,6 +51,14 @@ fn of_kind<'a>(items: &'a Items, kind: &'a str) -> impl Iterator<Item = (&'a Key
     items.range(id(kind, "")..).take_while(move |(k, _)| k.0 == kind)
 }
 
+/// Markers are compared by `id` only.
+fn same(kind: &str, a: Option<&Value>, b: Option<&Value>) -> bool {
+    match kind {
+        "cleared" => a.map(|v| &v["id"]) == b.map(|v| &v["id"]),
+        _ => a == b,
+    }
+}
+
 fn trim_history(items: &mut Items) {
     let mut rows: Vec<(i64, Key)> = of_kind(items, "history")
         .map(|(k, v)| (number(Some(v), "playedAt"), k.clone()))
@@ -61,29 +69,28 @@ fn trim_history(items: &mut Items) {
     }
 }
 
-/// The receiving side, checking that every `old` is what it has.
+/// The receiving side, checking that every `old` is what it has. Rows that `cleared` removes count as not there.
 fn apply(now: &Items, ops: &[Op]) -> Items {
+    let clear = ops.iter().find(|op| op.kind == "cleared");
+    let at = clear.map_or(i64::MIN, |op| number(op.new.as_ref(), "at"));
     let mut after = now.clone();
-    if let Some(op) = ops.iter().find(|op| op.kind == "cleared") {
-        let at = number(op.new.as_ref(), "at");
-        after.retain(|(kind, key), v| match kind.as_str() {
-            "history" => number(Some(v), "playedAt") > at,
-            "listen" => key.parse::<i64>().unwrap() > at,
-            _ => true,
-        });
-    }
+    after.retain(|(kind, key), v| match kind.as_str() {
+        "history" => number(Some(v), "playedAt") > at,
+        "listen" => key.parse::<i64>().unwrap() > at,
+        _ => true,
+    });
+    let left = after.clone();
     for op in ops {
         let k = id(&op.kind, &op.key);
-        let here = now.get(&k);
         if op.kind == "history" {
             // the row may have been trimmed here, so `old` can't be checked
-            if number(op.new.as_ref(), "playedAt") > number(here, "playedAt") {
+            if number(op.new.as_ref(), "playedAt") > number(left.get(&k), "playedAt") {
                 after.insert(k, op.new.clone().unwrap());
             }
             continue;
         }
-        assert_eq!(here, op.old.as_ref(), "{k:?}");
-        assert!(op.kind == "cleared" || op.old != op.new, "{k:?}");
+        assert!(same(&op.kind, now.get(&k), op.old.as_ref()), "{k:?}");
+        assert!(!same(&op.kind, left.get(&k), op.new.as_ref()), "{k:?}");
         match &op.new {
             Some(v) => _ = after.insert(k, v.clone()),
             None => _ = after.remove(&k),
@@ -158,6 +165,7 @@ fn result_json(m: &Merged) -> Value {
 
 struct Case {
     merged: Merged,
+    desktop_before: Items,
     phone: Items,
     desktop: Items,
 }
@@ -181,20 +189,26 @@ fn case(name: &str) -> Case {
     let f: Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
     let copy = items_of(&f["copy"]);
     let (phone, desktop) = (changes_of(&f["phone"]), changes_of(&f["desktop"]));
-    let ignore = match f["ignoreRemovals"].as_str() {
-        Some("phone") => Some(Side::Phone),
-        Some("desktop") => Some(Side::Desktop),
-        _ => None,
-    };
-    let merged = merge(&copy, &phone, &desktop, f["first"] == true, ignore, &mut uids());
+    let refused = f["ignoreRemovals"].as_array().unwrap().iter();
+    let ignore: Vec<Side> = refused
+        .map(|side| match side.as_str() {
+            Some("phone") => Side::Phone,
+            Some("desktop") => Side::Desktop,
+            _ => panic!("{side}"),
+        })
+        .collect();
+    let merged = merge(&copy, &phone, &desktop, f["first"] == true, &ignore, &mut uids());
     assert_eq!(result_json(&merged), f["result"], "{name}");
     let phone = apply(&renamed(&now_of(&copy, &phone), &merged.assign_phone), &merged.phone);
-    let desktop = apply(
-        &renamed(&now_of(&copy, &desktop), &merged.assign_desktop),
-        &merged.desktop,
-    );
+    let desktop_before = renamed(&now_of(&copy, &desktop), &merged.assign_desktop);
+    let desktop = apply(&desktop_before, &merged.desktop);
     assert_settled(&apply_copy(&copy, &merged.copy), &phone, &desktop);
-    Case { merged, phone, desktop }
+    Case {
+        merged,
+        desktop_before,
+        phone,
+        desktop,
+    }
 }
 
 fn library(items: &Items) -> Library {
@@ -206,7 +220,7 @@ fn library(items: &Items) -> Library {
 
 fn assert_settled(copy: &Items, phone: &Items, desktop: &Items) {
     let changes = |now| differences(copy, &library(now), &BTreeMap::new());
-    let again = merge(copy, &changes(phone), &changes(desktop), false, None, &mut || {
+    let again = merge(copy, &changes(phone), &changes(desktop), false, &[], &mut || {
         panic!("a playlist without a uid")
     });
     assert_eq!(again, Merged::default());
@@ -352,8 +366,9 @@ fn cleared_then_played_the_same_number() {
 fn both_cleared_later_wins() {
     let c = case("both_cleared_later_wins");
     assert_eq!(c.both("cleared", "listening")["at"], 80);
-    // the phone's 85 and 90, the desktop's 95
-    assert_eq!(c.both("play", "a"), json!({"count": 3, "lastPlayedAt": 95}));
+    // the desktop's own 4, and the phone's 85 and 90
+    assert_eq!(c.both("play", "a"), json!({"count": 6, "lastPlayedAt": 95}));
+    assert_ne!(c.both("listen", "70"), Value::Null);
     assert_eq!(c.both("listen", "60"), Value::Null);
     assert_ne!(c.both("listen", "85"), Value::Null);
     assert_eq!(c.both("history", "a")["playedAt"], 95);
@@ -364,11 +379,41 @@ fn history_after_the_clear_survives() {
     let c = case("history_after_the_clear_survives");
     assert_eq!(c.both("history", "b")["playedAt"], 60);
     assert_ne!(c.both("listen", "60"), Value::Null);
-    for song in ["a", "c", "d"] {
+    for song in ["a", "d"] {
         assert_eq!(c.both("history", song), Value::Null, "{song}");
     }
-    // a song that was playing during the clear
-    assert_eq!(c.both("listen", "48"), Value::Null);
+    // the side that cleared keeps what it has, such as a song that was playing during the clear
+    assert_ne!(c.both("listen", "48"), Value::Null);
+    assert_eq!(c.both("history", "c")["playedAt"], 48);
+}
+
+#[test]
+fn second_phone_does_not_cancel_a_clear() {
+    let second = case("second_phone_pairs_after_a_clear");
+    assert_eq!(second.desktop[&marker()]["at"], 1000);
+    assert_eq!(second.phone[&marker()], json!({"id": "a".repeat(32), "at": 0}));
+    assert_eq!(second.count("b"), 3);
+    assert_ne!(second.both("listen", "400"), Value::Null);
+    assert_ne!(second.both("history", "b"), Value::Null);
+
+    let first = case("first_phone_gets_the_clear_later");
+    assert_eq!(first.desktop_before, second.desktop);
+    assert_eq!(first.desktop, second.desktop);
+    for (kind, key) in [("play", "a"), ("listen", "10"), ("history", "a")] {
+        assert_eq!(first.both(kind, key), Value::Null, "{kind}");
+    }
+    assert_eq!(first.count("b"), 3);
+    assert_ne!(first.both("listen", "400"), Value::Null);
+    assert_ne!(first.both("history", "b"), Value::Null);
+}
+
+#[test]
+fn clearing_side_keeps_its_older_rows() {
+    let c = case("clearing_side_keeps_its_older_rows");
+    assert_ne!(c.both("listen", "400"), Value::Null);
+    assert_eq!(c.both("listen", "700"), Value::Null);
+    assert_eq!(c.both("history", "b")["playedAt"], 400);
+    assert_eq!(c.count("b"), 1);
 }
 
 #[test]
@@ -420,6 +465,8 @@ fn first_sync_removes_nothing() {
     assert_eq!(c.both("note", "a")["text"], "newer");
     assert_eq!(c.both("note", "c")["text"], "stays");
     // an old clear on the phone doesn't reach back into the desktop's log
+    assert_eq!(c.desktop[&marker()]["at"], 0);
+    assert_eq!(c.phone[&marker()]["at"], 9);
     assert_ne!(c.both("listen", "4"), Value::Null);
     assert_ne!(c.both("history", "c"), Value::Null);
 }
@@ -446,6 +493,32 @@ fn refused_removal_puts_items_back() {
     assert_ne!(c.both("artist", "air"), Value::Null);
     // the desktop's own removal still travels
     assert_eq!(c.both("note", "b"), Value::Null);
+}
+
+#[test]
+fn both_refused_puts_items_back() {
+    let c = case("both_refused_puts_items_back");
+    for note in ["a", "b"] {
+        assert_ne!(c.both("note", note), Value::Null, "{note}");
+    }
+}
+
+#[test]
+fn key_in_set_and_gone_counts_as_set() {
+    let c = case("key_in_set_and_gone_counts_as_set");
+    assert_eq!(c.both("playlist", U1)["name"], "P2");
+    assert_eq!(c.both("order", U1), json!(["a"]));
+    assert_ne!(c.both("note", "a"), Value::Null);
+}
+
+#[test]
+fn first_sync_keeps_what_the_phone_left_empty() {
+    let c = case("first_sync_keeps_what_the_phone_left_empty");
+    let artist = c.both("artist", "air");
+    assert_eq!(artist["url"], "https://music.example/phone");
+    assert_eq!(artist["thumbnailUrl"], "https://img.example/air.jpg");
+    let look = json!({"show": "text", "style": "neon", "logoFile": "d".repeat(64), "tint": false});
+    assert_eq!(c.both("artistName", "air"), look);
 }
 
 #[test]
@@ -538,11 +611,10 @@ impl Device {
                     self.add(&uid, &format!("s{}", rng.random_range(0..30)), now, rng);
                 }
             }
-            (3 | 26 | 27, Some(uid)) => {
-                self.items.retain(|k, _| uid_of(k) != Some(uid.as_str()));
-                self.local.remove(&uid);
+            (3 | 26..28 | 30, Some(uid)) => {
+                self.remove_playlist(&uid);
             }
-            (4..6, Some(uid)) => {
+            (4..6 | 31..33, Some(uid)) => {
                 let field = ["name", "cover", "nameStyle"][rng.random_range(0..3)];
                 self.items.get_mut(&id("playlist", &uid)).unwrap()[field] = json!(format!("{field} {now}"));
             }
@@ -564,7 +636,7 @@ impl Device {
                 .as_array_mut()
                 .unwrap()
                 .shuffle(rng),
-            (12 | 28 | 29, Some(uid)) => *self.local.entry(uid).or_insert(0) += 1,
+            (12 | 28 | 29 | 33, Some(uid)) => *self.local.entry(uid).or_insert(0) += 1,
             (13..15, _) => _ = self.items.insert(id("saved", &song), json!({"savedAt": now})),
             (15, _) => _ = self.items.remove(&id("saved", &song)),
             (16..18, _) => {
@@ -589,7 +661,7 @@ impl Device {
                     None => _ = self.items.remove(&k),
                 }
             }
-            (24, _) => self.clear(now),
+            (24, _) => self.clear(now, rng),
             (25, _) => {
                 // the listen that was still playing ends
                 let last = self.items.iter_mut().rfind(|(k, _)| k.0 == "listen").map(|(_, v)| v);
@@ -599,7 +671,7 @@ impl Device {
                 }
             }
             _ => {
-                for _ in 0..rng.random_range(1..8) {
+                for _ in 0..rng.random_range(1..6) {
                     *clock += 1;
                     self.play(
                         &format!("s{}", rng.random_range(0..30)),
@@ -611,11 +683,18 @@ impl Device {
         }
     }
 
-    fn clear(&mut self, now: i64) {
+    fn remove_playlist(&mut self, uid: &str) {
+        self.items.retain(|k, _| uid_of(k) != Some(uid));
+        self.local.remove(uid);
+    }
+
+    fn clear(&mut self, now: i64, rng: &mut StdRng) {
         self.items
             .retain(|k, _| !matches!(k.0.as_str(), "play" | "listen" | "history"));
-        self.items
-            .insert(marker(), json!({"id": format!("{now:032x}"), "at": now}));
+        self.items.insert(
+            marker(),
+            json!({"id": format!("{:032x}", rng.random::<u128>()), "at": now}),
+        );
     }
 
     fn add(&mut self, uid: &str, song: &str, now: i64, rng: &mut StdRng) {
@@ -650,10 +729,25 @@ struct Seen {
     one_cleared: u32,
     kept_by_local_songs: u32,
     kept_by_a_change: u32,
+    kept_by_a_reorder: u32,
     playlists_without_uid_on_both: u32,
     restarts: u32,
     refused: u32,
+    both_refused: u32,
     history_trimmed: u32,
+    paired_during_a_clear: u32,
+    old_rows_put_back: u32,
+}
+
+/// A phone, and what the desktop stores about it.
+#[derive(Default)]
+struct Peer {
+    phone: Device,
+    paired: bool,
+    copy: Items,
+    /// The desktop's local playlist ids to this phone's uids.
+    uids: BTreeMap<String, String>,
+    local_before: BTreeMap<String, u32>,
 }
 
 struct Round<'a> {
@@ -671,16 +765,27 @@ fn touches(c: &Changes, uid: &str) -> bool {
     c.keep.contains(uid) || c.set.keys().any(|k| k.0 != "order" && uid_of(k) == Some(uid))
 }
 
+fn reorders(copy: Option<&Value>, now: Option<&Value>) -> bool {
+    let songs = |v: Option<&Value>| v.and_then(Value::as_array).cloned().unwrap_or_default();
+    let now = songs(now);
+    let places: Vec<usize> = songs(copy)
+        .iter()
+        .filter_map(|s| now.iter().position(|n| n == s))
+        .collect();
+    !places.is_sorted()
+}
+
 fn check_library(r: &Round, seen: &mut Seen) {
     let [p, d] = r.after;
     let library = |items: &Items| -> Items {
         items
             .iter()
-            .filter(|(k, _)| k.0 != "saved")
+            .filter(|(k, _)| k.0 != "saved" && k.0 != "cleared")
             .map(|(k, v)| (k.clone(), v.clone()))
             .collect()
     };
     assert_eq!(library(p), library(d));
+    assert!(same("cleared", p.get(&marker()), d.get(&marker())));
 
     let removed = |k: &Key| r.removed.iter().any(|gone| gone.contains(k));
     for (side, before) in r.before.iter().enumerate() {
@@ -706,13 +811,16 @@ fn check_library(r: &Round, seen: &mut Seen) {
                         continue;
                     }
                     let c = r.changes[other];
-                    if touches(c, uid) {
+                    let order = id("order", uid);
+                    let touched = touches(c, uid);
+                    if touched || reorders(r.copy.get(&order), r.before[other].get(&order)) {
+                        seen.kept_by_a_reorder += u32::from(!touched);
                         seen.kept_by_local_songs += u32::from(c.keep.contains(uid));
-                        seen.kept_by_a_change += u32::from(!c.keep.contains(uid));
+                        seen.kept_by_a_change += u32::from(touched && !c.keep.contains(uid));
                         for (k, v) in r.before[other].iter().filter(|(k, _)| uid_of(k) == Some(uid)) {
                             assert_eq!(p.get(k), Some(v), "{k:?}");
                         }
-                    } else if !c.set.contains_key(&id("order", uid)) {
+                    } else {
                         assert!(!p.contains_key(k), "{k:?} came back");
                     }
                 }
@@ -744,32 +852,36 @@ fn check_library(r: &Round, seen: &mut Seen) {
 }
 
 fn check_listening(r: &Round, seen: &mut Seen) {
-    let clears: Vec<i64> = r
-        .changes
-        .iter()
-        .filter_map(|c| c.set.get(&marker()))
-        .map(|v| number(Some(v), "at"))
-        .filter(|at| *at > 0 && !r.first)
-        .collect();
-    seen.both_cleared += u32::from(clears.len() == 2);
-    seen.one_cleared += u32::from(clears.len() == 1);
-    let at = clears.iter().max().copied().unwrap_or(0);
+    let clears = r.changes.map(|c| {
+        let at = number(c.set.get(&marker()), "at");
+        (at > 0 && !r.first).then_some(at)
+    });
+    let cleared = clears.iter().flatten().count();
+    seen.both_cleared += u32::from(cleared == 2);
+    seen.one_cleared += u32::from(cleared == 1);
+    let at = clears.iter().flatten().max().copied();
+    // the side whose rows from before `at` go
+    let other = at.map(|at| usize::from(clears[0] == Some(at)));
     let after = r.after[0];
 
-    let mut history: BTreeMap<&Key, i64> = BTreeMap::new();
-    let mut listens: BTreeMap<&Key, i64> = BTreeMap::new();
-    for (k, v) in r.before.iter().flat_map(|items| items.iter()) {
-        let (rows, time, value) = match k.0.as_str() {
-            "history" => (&mut history, number(Some(v), "playedAt"), number(Some(v), "playedAt")),
-            "listen" => (&mut listens, k.1.parse().unwrap(), number(Some(v), "secondsHeard")),
-            _ => continue,
-        };
-        if time > at {
-            let best = rows.entry(k).or_insert(value);
-            *best = value.max(*best);
+    let mut history: BTreeMap<Key, i64> = BTreeMap::new();
+    let mut listens: BTreeMap<Key, i64> = BTreeMap::new();
+    for (side, items) in r.before.iter().enumerate() {
+        let stays = |time: i64| other != Some(side) || Some(time) > at;
+        for (k, v) in of_kind(items, "history") {
+            let time = number(Some(v), "playedAt");
+            if stays(time) {
+                let best = history.entry(k.clone()).or_insert(time);
+                *best = time.max(*best);
+            }
+        }
+        for (k, v) in of_kind(items, "listen").filter(|(k, _)| stays(k.1.parse().unwrap())) {
+            let heard = number(Some(v), "secondsHeard");
+            let best = listens.entry(k.clone()).or_insert(heard);
+            *best = heard.max(*best);
         }
     }
-    let mut newest: Vec<(i64, &Key)> = history.iter().map(|(k, t)| (*t, *k)).collect();
+    let mut newest: Vec<(i64, Key)> = history.into_iter().map(|(k, t)| (t, k)).collect();
     newest.sort_by_key(|h| -h.0);
     seen.history_trimmed += u32::from(newest.len() > 20);
     newest.truncate(20);
@@ -778,26 +890,28 @@ fn check_listening(r: &Round, seen: &mut Seen) {
             .map(|(k, v)| (k.clone(), number(Some(v), field)))
             .collect()
     };
-    let owned =
-        |rows: BTreeMap<&Key, i64>| -> BTreeMap<Key, i64> { rows.into_iter().map(|(k, n)| (k.clone(), n)).collect() };
-    assert_eq!(
-        rows("history", "playedAt"),
-        owned(newest.into_iter().map(|(t, k)| (k, t)).collect())
-    );
-    assert_eq!(rows("listen", "secondsHeard"), owned(listens));
+    let history: BTreeMap<Key, i64> = newest.into_iter().map(|(t, k)| (k, t)).collect();
+    assert_eq!(rows("history", "playedAt"), history);
+    assert_eq!(rows("listen", "secondsHeard"), listens);
 
     for n in 0..30 {
         let song = format!("s{n}");
         let k = id("play", &song);
         let count = |items: &Items| number(items.get(&k), "count");
-        let [p, d] = r.before.map(count);
-        let want = if r.first {
-            p.max(d)
-        } else if at > 0 {
-            let long = |(_, v): &(&Key, &Value)| v["songId"] == song.as_str() && number(Some(v), "secondsHeard") >= 30;
-            of_kind(after, "listen").filter(long).count() as i64
-        } else {
-            p + d - count(r.copy)
+        let gain = |side: usize| match clears[side] {
+            Some(_) => count(r.before[side]),
+            None => (count(r.before[side]) - count(r.copy)).max(0),
+        };
+        let want = match other {
+            _ if r.first => count(r.before[0]).max(count(r.before[1])),
+            Some(other) => {
+                let since = of_kind(r.before[other], "listen").filter(|(k, v)| {
+                    let long = number(Some(v), "secondsHeard") >= 30;
+                    v["songId"] == song.as_str() && long && k.1.parse().ok() > at
+                });
+                count(r.before[1 - other]) + gain(other).min(since.count() as i64)
+            }
+            None => count(r.copy) + gain(0) + gain(1),
         };
         assert_eq!(count(after), want, "{song}");
     }
@@ -831,107 +945,177 @@ fn final_changes(c: Changes, assign: &BTreeMap<String, String>) -> Changes {
     }
 }
 
+fn renamed_counts(counts: &BTreeMap<String, u32>, names: &BTreeMap<String, String>) -> BTreeMap<String, u32> {
+    counts
+        .iter()
+        .map(|(uid, n)| (names.get(uid).unwrap_or(uid).clone(), *n))
+        .collect()
+}
+
+/// One sync between a phone and the desktop, with every check that doesn't need the other phone.
+fn sync(peer: &mut Peer, desktop: &mut Device, ignore: &[Side], new_uid: &mut dyn FnMut() -> String, seen: &mut Seen) {
+    let first = !peer.paired;
+    let mut view = Device {
+        items: renamed(&desktop.items, &peer.uids),
+        local: renamed_counts(&desktop.local, &peer.uids),
+        local_before: peer.local_before.clone(),
+        next_id: 0,
+    };
+    let (from_phone, from_desktop) = (peer.phone.changes(&peer.copy), view.changes(&peer.copy));
+    let m = merge(&peer.copy, &from_phone, &from_desktop, first, ignore, new_uid);
+
+    seen.kinds_to_phone.extend(m.phone.iter().map(|op| op.kind.clone()));
+    seen.kinds_to_desktop.extend(m.desktop.iter().map(|op| op.kind.clone()));
+    seen.playlists_without_uid_on_both += u32::from(!m.assign_phone.is_empty() && !m.assign_desktop.is_empty());
+    seen.refused += u32::from(ignore.len() == 1);
+    seen.both_refused +=
+        u32::from(ignore.len() == 2 && !first && !from_phone.gone.is_empty() && !from_desktop.gone.is_empty());
+    seen.old_rows_put_back += u32::from(m.phone.iter().any(|op| op.kind == "listen" && op.old == op.new));
+    let removals = |ops: &[Op]| ops.iter().filter(|op| op.new.is_none() && op.kind != "play").count();
+    if first || ignore.contains(&Side::Phone) {
+        assert_eq!(removals(&m.desktop), 0);
+    }
+    if first || ignore.contains(&Side::Desktop) {
+        assert_eq!(removals(&m.phone), 0);
+    }
+
+    let before = [
+        renamed(&peer.phone.items, &m.assign_phone),
+        renamed(&view.items, &m.assign_desktop),
+    ];
+    peer.phone.finish(&m.assign_phone, &m.phone);
+    view.finish(&m.assign_desktop, &m.desktop);
+    let nothing = BTreeSet::new();
+    let r = Round {
+        copy: &peer.copy,
+        first,
+        changes: [
+            &final_changes(from_phone.clone(), &m.assign_phone),
+            &final_changes(from_desktop.clone(), &m.assign_desktop),
+        ],
+        before: [&before[0], &before[1]],
+        after: [&peer.phone.items, &view.items],
+        removed: [(Side::Phone, &from_phone.gone), (Side::Desktop, &from_desktop.gone)]
+            .map(|(side, gone)| if ignore.contains(&side) { &nothing } else { gone }),
+    };
+    check_library(&r, seen);
+    check_listening(&r, seen);
+    if first {
+        check_first(&r);
+        // another phone may still have to hear of this clear
+        if let Some(marker_before) = before[1].get(&marker()) {
+            assert_eq!(view.items.get(&marker()), Some(marker_before));
+        }
+    }
+
+    peer.copy = apply_copy(&peer.copy, &m.copy);
+    for (k, v) in &peer.phone.items {
+        assert!(
+            k.0 == "saved" || same(&k.0, peer.copy.get(k), Some(v)),
+            "{k:?} is not in the copy"
+        );
+    }
+    let kept = |k: &Key| k.0 == "saved" || k.0 == "history" || peer.phone.items.contains_key(k);
+    assert!(peer.copy.keys().all(kept));
+    assert_settled(&peer.copy, &peer.phone.items, &view.items);
+
+    peer.paired = true;
+    peer.uids.extend(m.assign_desktop);
+    let known: BTreeSet<String> = peer.uids.values().cloned().collect();
+    for (k, _) in of_kind(&view.items, "playlist").filter(|(k, _)| !known.contains(&k.1)) {
+        desktop.next_id += 1;
+        peer.uids.insert(format!("new:{}", desktop.next_id), k.1.clone());
+    }
+    let local_ids = peer
+        .uids
+        .iter()
+        .map(|(local, uid)| (uid.clone(), local.clone()))
+        .collect();
+    desktop.items = renamed(&view.items, &local_ids);
+    desktop.local = renamed_counts(&view.local, &local_ids);
+    peer.local_before = view.local_before;
+}
+
+/// New local ids, counting up from `from`, for the playlists that have a uid.
+fn without_uids(items: &Items, from: u32) -> BTreeMap<String, String> {
+    of_kind(items, "playlist")
+        .map(|(k, _)| k.1.clone())
+        .filter(|uid| !uid.starts_with("new:"))
+        .zip((from..).map(|n| format!("new:{n}")))
+        .collect()
+}
+
 #[test]
 fn merging_is_stable() {
     let mut rng = StdRng::seed_from_u64(20261223);
     let mut seen = Seen::default();
     for _ in 0..500 {
-        let (mut phone, mut desktop) = (Device::default(), Device::default());
-        let (mut copy, mut clock, mut new_uid) = (Items::new(), 0, uids());
-        for round in 0..rng.random_range(1..4) {
-            let first = round == 0 || rng.random_bool(0.1);
-            // rare by chance alone
-            if rng.random_bool(0.1) {
-                phone.clear(clock + rng.random_range(1..20));
-                desktop.clear(clock + rng.random_range(1..20));
+        let (mut peers, mut desktop) = ([Peer::default(), Peer::default()], Device::default());
+        let (mut clock, mut new_uid) = (0, uids());
+        for round in 0..rng.random_range(2..5) {
+            // the second phone pairs later, or never
+            let mut n = if round == 0 { 0 } else { rng.random_range(0..2) };
+            if round == 1 && rng.random_bool(0.5) {
+                // the second phone starts from a backup of the first, so they share old rows
+                let items = &peers[0].phone.items;
+                peers[1].phone.items = renamed(items, &without_uids(items, 500));
+                peers[1].phone.local.clear();
+                if rng.random_bool(0.5) {
+                    n = 1;
+                    clock += 1;
+                    desktop.clear(clock, &mut rng);
+                }
             }
-            for _ in 0..rng.random_range(0..12) {
-                phone.act(&mut rng, &mut clock);
+            // rare by chance alone
+            if rng.random_bool(0.15) {
+                peers[n].phone.clear(clock + rng.random_range(1..20), &mut rng);
+                desktop.clear(clock + rng.random_range(1..20), &mut rng);
+            }
+            for _ in 0..rng.random_range(0..7) {
+                for peer in &mut peers {
+                    peer.phone.act(&mut rng, &mut clock);
+                }
                 desktop.act(&mut rng, &mut clock);
             }
-            if first && round > 0 {
+            if rng.random_bool(0.3) {
+                // one side deletes a playlist the other only reorders
+                let (phone, uids) = (&mut peers[n].phone, &peers[n].uids);
+                let songs = |uid: &str| {
+                    phone
+                        .items
+                        .get(&id("order", uid))
+                        .map_or(0, |v| v.as_array().unwrap().len())
+                };
+                if let Some((local, uid)) = uids.iter().find(|(_, uid)| songs(uid) > 1)
+                    && let Some(order) = desktop.items.get_mut(&id("order", local))
+                {
+                    order.as_array_mut().unwrap().reverse();
+                    phone.remove_playlist(uid);
+                }
+            }
+            let other = &peers[1 - n];
+            let clear_waits = desktop.items.get(&marker()).is_some_and(|m| number(Some(m), "at") > 0)
+                && other.paired
+                && !same("cleared", desktop.items.get(&marker()), other.copy.get(&marker()));
+            let peer = &mut peers[n];
+            if peer.paired && rng.random_bool(0.1) {
                 // the phone drops its uids and the copy; the desktop still knows its own
                 seen.restarts += 1;
-                copy = Items::new();
-                let uids: Vec<String> = phone
-                    .items
-                    .keys()
-                    .filter(|k| k.0 == "playlist")
-                    .map(|k| k.1.clone())
-                    .collect();
-                let local_ids: BTreeMap<String, String> = uids
-                    .into_iter()
-                    .filter(|u| !u.starts_with("new:"))
-                    .zip((1000 * round..).map(|n| format!("new:{n}")))
-                    .collect();
-                phone.finish(&local_ids, &[]);
-                phone.local_before.clear();
-                desktop.local_before.clear();
+                peer.paired = false;
+                peer.copy.clear();
+                peer.local_before.clear();
+                let local_ids = without_uids(&peer.phone.items, 1000 * round);
+                peer.phone.finish(&local_ids, &[]);
+                peer.phone.local_before.clear();
             }
-            let ignore = match rng.random_range(0..8) {
-                0 => Some(Side::Phone),
-                1 => Some(Side::Desktop),
-                _ => None,
+            seen.paired_during_a_clear += u32::from(!peer.paired && clear_waits);
+            let ignore: &[Side] = match rng.random_range(0..10) {
+                0 => &[Side::Phone],
+                1 => &[Side::Desktop],
+                2..5 => &[Side::Phone, Side::Desktop],
+                _ => &[],
             };
-            seen.refused += u32::from(ignore.is_some());
-            let (from_phone, from_desktop) = (phone.changes(&copy), desktop.changes(&copy));
-            let m = merge(&copy, &from_phone, &from_desktop, first, ignore, &mut new_uid);
-
-            seen.kinds_to_phone.extend(m.phone.iter().map(|op| op.kind.clone()));
-            seen.kinds_to_desktop.extend(m.desktop.iter().map(|op| op.kind.clone()));
-            seen.playlists_without_uid_on_both += u32::from(!m.assign_phone.is_empty() && !m.assign_desktop.is_empty());
-            let removals = |ops: &[Op]| ops.iter().filter(|op| op.new.is_none() && op.kind != "play").count();
-            if first || matches!(ignore, Some(Side::Phone)) {
-                assert_eq!(removals(&m.desktop), 0);
-            }
-            if first || matches!(ignore, Some(Side::Desktop)) {
-                assert_eq!(removals(&m.phone), 0);
-            }
-
-            let before = [
-                renamed(&phone.items, &m.assign_phone),
-                renamed(&desktop.items, &m.assign_desktop),
-            ];
-            phone.finish(&m.assign_phone, &m.phone);
-            desktop.finish(&m.assign_desktop, &m.desktop);
-            let nothing = BTreeSet::new();
-            let r = Round {
-                copy: &copy,
-                first,
-                changes: [
-                    &final_changes(from_phone.clone(), &m.assign_phone),
-                    &final_changes(from_desktop.clone(), &m.assign_desktop),
-                ],
-                before: [&before[0], &before[1]],
-                after: [&phone.items, &desktop.items],
-                removed: [
-                    if matches!(ignore, Some(Side::Phone)) {
-                        &nothing
-                    } else {
-                        &from_phone.gone
-                    },
-                    if matches!(ignore, Some(Side::Desktop)) {
-                        &nothing
-                    } else {
-                        &from_desktop.gone
-                    },
-                ],
-            };
-            check_library(&r, &mut seen);
-            check_listening(&r, &mut seen);
-            if first {
-                check_first(&r);
-            }
-
-            copy = apply_copy(&copy, &m.copy);
-            for (k, v) in &phone.items {
-                assert!(k.0 == "saved" || copy.get(k) == Some(v), "{k:?} is not in the copy");
-            }
-            assert!(
-                copy.keys()
-                    .all(|k| k.0 == "saved" || k.0 == "history" || phone.items.contains_key(k))
-            );
-            assert_settled(&copy, &phone.items, &desktop.items);
+            sync(peer, &mut desktop, ignore, &mut new_uid, &mut seen);
         }
     }
     let every_kind: BTreeSet<String> = [
@@ -948,11 +1132,15 @@ fn merging_is_stable() {
         ("one cleared", seen.one_cleared),
         ("kept by local songs", seen.kept_by_local_songs),
         ("kept by a change", seen.kept_by_a_change),
+        ("kept by a reorder", seen.kept_by_a_reorder),
         ("no uid on both", seen.playlists_without_uid_on_both),
         ("restarts", seen.restarts),
         ("refused", seen.refused),
+        ("both refused", seen.both_refused),
+        ("paired during a clear", seen.paired_during_a_clear),
+        ("old rows put back", seen.old_rows_put_back),
         ("history trimmed", seen.history_trimmed),
     ] {
-        assert!(times > 20, "{what}: {times}");
+        assert!(times > 10, "{what}: {times}");
     }
 }

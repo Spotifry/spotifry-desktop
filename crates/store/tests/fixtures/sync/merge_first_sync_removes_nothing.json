@@ -42,10 +42,9 @@
     "keep": []
   },
   "first": true,
-  "ignoreRemovals": null,
+  "ignoreRemovals": [],
   "result": {
     "phone": [
-      {"key": "listening", "kind": "cleared", "new": {"at": 0, "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}, "old": {"at": 9, "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}},
       {"key": "c", "kind": "history", "new": {"playedAt": 4}, "old": null},
       {"key": "4", "kind": "listen", "new": {"secondsHeard": 40, "skipped": false, "songId": "c"}, "old": null},
       {"key": "00000000000000000000000000000001/c", "kind": "member", "new": {"addedAt": 4}, "old": null},

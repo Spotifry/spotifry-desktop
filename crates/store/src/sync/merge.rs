@@ -106,6 +106,8 @@ struct Device {
     /// The removals to believe.
     removed: BTreeSet<Key>,
     cleared_at: Option<i64>,
+    /// The other side's clear, which takes this side's listens and history up to then.
+    cut_at: Option<i64>,
 }
 
 impl Device {
@@ -115,10 +117,12 @@ impl Device {
             .iter()
             .filter_map(|(k, v)| Some((final_key(k, assign)?, v.clone())))
             .collect();
+        // a key in both counts as set
+        let gone: BTreeSet<Key> = c.gone.iter().filter(|k| !set.contains_key(*k)).cloned().collect();
         let lists_all_listening = set.contains_key(&marker());
         let mut now: Items = copy
             .iter()
-            .filter(|(k, _)| !c.gone.contains(k))
+            .filter(|(k, _)| !gone.contains(k))
             .filter(|(k, _)| !(lists_all_listening && matches!(k.0.as_str(), "play" | "listen" | "history")))
             .map(|(k, v)| (k.clone(), v.clone()))
             .collect();
@@ -127,10 +131,10 @@ impl Device {
         now.retain(|(kind, key), _| {
             !is_playlist_kind(kind) || playlists.contains(key.split('/').next().unwrap_or_default())
         });
-        // a first sync removes nothing, and neither does the marker it writes, which has `at` 0
+        // a first sync removes nothing, and hands over a marker with `at` 0, which is not a clear
         let cleared_at = set
             .get(&marker())
-            .filter(|v| !first && differs(copy.get(&marker()), v))
+            .filter(|v| !first && differs("cleared", copy.get(&marker()), v))
             .map(|v| number(v, "at"))
             .filter(|at| *at > 0);
         Device {
@@ -144,14 +148,15 @@ impl Device {
             removed: if first || ignore_removals {
                 BTreeSet::new()
             } else {
-                c.gone.clone()
+                gone
             },
             cleared_at,
+            cut_at: None,
         }
     }
 
     fn changed(&self, copy: &Items, k: &Key) -> bool {
-        self.set.get(k).is_some_and(|v| differs(copy.get(k), v))
+        self.set.get(k).is_some_and(|v| differs(&k.0, copy.get(k), v))
     }
 
     /// Whether this side did something to a playlist that the other side's removal must not undo.
@@ -163,11 +168,16 @@ impl Device {
             || reordered(copy.get(&order), self.now.get(&order))
     }
 
-    /// Listens long enough to count as a play, by song, later than `at`.
-    fn plays_after(&self, at: i64) -> HashMap<&str, i64> {
+    /// Whether the other side's clear takes this listen or history row.
+    fn is_cut(&self, k: &Key, v: &Value) -> bool {
+        self.cut_at.is_some_and(|at| time_of(k, v) <= at)
+    }
+
+    /// Listens long enough to count as a play, by song, that the other side's clear doesn't take.
+    fn uncut_plays(&self) -> HashMap<&str, i64> {
         let mut plays = HashMap::new();
         for (k, v) in self.now.iter().filter(|(k, _)| k.0 == "listen") {
-            if time_of(k, v) > at && number(v, "secondsHeard") >= i64::from(LISTEN_SEC) {
+            if !self.is_cut(k, v) && number(v, "secondsHeard") >= i64::from(LISTEN_SEC) {
                 *plays.entry(v["songId"].as_str().unwrap_or_default()).or_insert(0) += 1;
             }
         }
@@ -251,6 +261,9 @@ fn merge_value(copy: &Items, p: &Device, d: &Device, k: &Key) -> Option<Value> {
                 let newer = number(in_d, "editedAt") > number(in_p, "editedAt");
                 return Some(if newer { in_d } else { in_p }.clone());
             }
+            if matches!(k.0.as_str(), "artist" | "artistName") && !copy.contains_key(k) {
+                return Some(merge_fields(None, in_p, in_d));
+            }
             Some(pick(copy.get(k).unwrap_or(&Value::Null), in_p, in_d).clone())
         }
         (true, false) => in_p.cloned(),
@@ -289,17 +302,14 @@ fn merge_playlist(copy: &Items, p: &Device, d: &Device, uid: &str, out: &mut Ite
     out.extend(songs);
 }
 
-/// The play counts. After a clear at `at`, a side that didn't make it keeps only what it played since.
-fn merge_plays(copy: &Items, p: &Device, d: &Device, first: bool, at: Option<i64>, out: &mut Items) {
-    let both_cleared = p.cleared_at.is_some() && d.cleared_at.is_some();
-    let sides = [p, d].map(|side| {
-        let cap = at.filter(|_| both_cleared || side.cleared_at.is_none());
-        (side, cap.map(|at| side.plays_after(at)))
-    });
+/// The play counts. After a clear, the side that made it has the count, and the other adds what it played since.
+fn merge_plays(copy: &Items, p: &Device, d: &Device, first: bool, out: &mut Items) {
+    let cleared = p.cut_at.or(d.cut_at).is_some();
+    let sides = [p, d].map(|side| (side, side.cut_at.map(|_| side.uncut_plays())));
     let keys: BTreeSet<&Key> = p.now.keys().chain(d.now.keys()).filter(|k| k.0 == "play").collect();
     for k in keys {
         let before = copy.get(k).map_or(0, |v| number(v, "count"));
-        let mut count = if first || at.is_some() { 0 } else { before };
+        let mut count = if first || cleared { 0 } else { before };
         let mut last = None;
         for (side, cap) in &sides {
             let Some(v) = side.now.get(k) else { continue };
@@ -315,7 +325,7 @@ fn merge_plays(copy: &Items, p: &Device, d: &Device, first: bool, at: Option<i64
             } else {
                 count.saturating_add(plays)
             };
-            if at.is_none() || plays > 0 {
+            if !cleared || plays > 0 {
                 last = last.max(v["lastPlayedAt"].as_i64());
             }
         }
@@ -327,8 +337,9 @@ fn merge_plays(copy: &Items, p: &Device, d: &Device, first: bool, at: Option<i64
 
 /// The row of a listen or history item: the longer listen or the later play, else the one that changed.
 fn merge_row<'a>(copy: &Items, p: &'a Device, d: &'a Device, k: &Key) -> Option<&'a Value> {
-    let (Some(in_p), Some(in_d)) = (p.now.get(k), d.now.get(k)) else {
-        return p.now.get(k).or(d.now.get(k));
+    let [in_p, in_d] = [p, d].map(|side| side.now.get(k).filter(|v| !side.is_cut(k, v)));
+    let (Some(in_p), Some(in_d)) = (in_p, in_d) else {
+        return in_p.or(in_d);
     };
     let field = if k.0 == "listen" { "secondsHeard" } else { "playedAt" };
     let rank = |side: &Device, v| (number(v, field), side.changed(copy, k));
@@ -337,44 +348,30 @@ fn merge_row<'a>(copy: &Items, p: &'a Device, d: &'a Device, k: &Key) -> Option<
 
 fn merge_marker(copy: &Items, p: &Device, d: &Device, first: bool) -> Option<Value> {
     let k = marker();
-    let later = |a: Option<&Value>, b: Option<&Value>| match (a, b) {
-        (Some(a), Some(b)) if number(b, "at") > number(a, "at") => Some(b.clone()),
-        (a, b) => a.or(b).cloned(),
-    };
-    if !first {
-        let changed = |side: &Device| side.changed(copy, &k);
-        return later(
-            p.set.get(&k).filter(|_| changed(p)),
-            d.set.get(&k).filter(|_| changed(d)),
-        )
-        .or_else(|| copy.get(&k).cloned());
+    if first {
+        // the desktop's own marker stays as it is, because another phone may not have that clear yet
+        let id = &d.now.get(&k).or(p.now.get(&k))?["id"];
+        return Some(json!({"id": id, "at": 0}));
     }
-    let merged = later(p.now.get(&k), d.now.get(&k))?;
-    if p.now.get(&k) != d.now.get(&k) {
-        // both must end with one marker, but an old clear must not remove anything on a first sync
-        return Some(json!({"id": merged["id"], "at": 0}));
+    let changed = |side: &Device| side.set.get(&k).filter(|_| side.changed(copy, &k)).cloned();
+    match (changed(p), changed(d)) {
+        (Some(p), Some(d)) if number(&d, "at") > number(&p, "at") => Some(d),
+        (p, d) => p.or(d).or_else(|| copy.get(&k).cloned()),
     }
-    Some(merged)
 }
 
 /// Turns what a side has into the merged library.
-fn ops(now: &Items, merged: &Items, at: Option<i64>) -> Vec<Op> {
-    let old_rows = at.is_some_and(|at| {
-        now.iter()
-            .any(|(k, v)| matches!(k.0.as_str(), "listen" | "history") && time_of(k, v) <= at)
-    });
+fn ops(side: &Device, merged: &Items) -> Vec<Op> {
+    let now = &side.now;
     let keys: BTreeSet<&Key> = now.keys().chain(merged.keys()).collect();
     keys.into_iter()
-        .filter(|k| {
-            let (old, new) = (now.get(*k), merged.get(*k));
-            match k.0.as_str() {
-                "saved" => old.is_none(),
-                // the `cleared` op removes these rows
-                "listen" | "history" if new.is_none() => false,
-                // the side that cleared may still have a row from before, for a song that was playing
-                "cleared" if old_rows => true,
-                _ => new.is_none_or(|new| differs(old, new)),
-            }
+        .filter(|k| match (k.0.as_str(), now.get(*k), merged.get(*k)) {
+            ("saved", old, _) => old.is_none(),
+            // the `cleared` op removes these rows, also one that the other side still has
+            ("listen" | "history", _, None) => false,
+            ("listen" | "history", Some(old), Some(_)) if side.is_cut(k, old) => true,
+            (_, _, None) => true,
+            (kind, old, Some(new)) => differs(kind, old, new),
         })
         .map(|k| Op {
             kind: k.0.clone(),
@@ -438,23 +435,29 @@ fn assign_uids(
 }
 
 /// `copy` is what both had after the last sync. On a `first` sync there is none, so each side's changes
-/// must hold everything it has. `ignore_removals` names the side whose removals the user refused.
+/// must hold everything it has. `ignore_removals` names the sides whose removals the user refused.
 pub fn merge(
     copy: &Items,
     phone: &Changes,
     desktop: &Changes,
     first: bool,
-    ignore_removals: Option<Side>,
+    ignore_removals: &[Side],
     new_uid: &mut dyn FnMut() -> String,
 ) -> Merged {
     let stored = copy;
     let nothing = Items::new();
     let copy = if first { &nothing } else { stored };
     let (assign_phone, assign_desktop) = assign_uids(phone, desktop, first, new_uid);
-    let ignored = |side| ignore_removals == Some(side);
-    let p = Device::new(copy, phone, &assign_phone, first, ignored(Side::Phone));
-    let d = Device::new(copy, desktop, &assign_desktop, first, ignored(Side::Desktop));
-    let at = p.cleared_at.max(d.cleared_at);
+    let ignored = |side| ignore_removals.contains(&side);
+    let mut p = Device::new(copy, phone, &assign_phone, first, ignored(Side::Phone));
+    let mut d = Device::new(copy, desktop, &assign_desktop, first, ignored(Side::Desktop));
+    if p.now.get(&marker()).map(|v| &v["id"]) != d.now.get(&marker()).map(|v| &v["id"]) {
+        if p.cleared_at >= d.cleared_at {
+            d.cut_at = p.cleared_at;
+        } else {
+            p.cut_at = d.cleared_at;
+        }
+    }
 
     let mut merged = Items::new();
     let keys: BTreeSet<&Key> = p.now.keys().chain(d.now.keys()).collect();
@@ -466,9 +469,7 @@ pub fn merge(
             }
             "member" | "order" | "play" => None,
             "cleared" => merge_marker(copy, &p, &d, first),
-            "listen" | "history" => merge_row(copy, &p, &d, k)
-                .filter(|v| at.is_none_or(|at| time_of(k, v) > at))
-                .cloned(),
+            "listen" | "history" => merge_row(copy, &p, &d, k).cloned(),
             "saved" => copy.get(k).or(p.now.get(k)).or(d.now.get(k)).cloned(),
             _ => merge_value(copy, &p, &d, k),
         };
@@ -476,14 +477,17 @@ pub fn merge(
             merged.insert(k.clone(), v);
         }
     }
-    merge_plays(copy, &p, &d, first, at, &mut merged);
+    merge_plays(copy, &p, &d, first, &mut merged);
 
     Merged {
-        phone: ops(&p.now, &merged, at),
-        desktop: ops(&d.now, &merged, at),
+        phone: ops(&p, &merged),
+        desktop: ops(&d, &merged),
         copy: Changes {
             gone: stored.keys().filter(|k| !merged.contains_key(*k)).cloned().collect(),
-            set: merged.into_iter().filter(|(k, v)| differs(stored.get(k), v)).collect(),
+            set: merged
+                .into_iter()
+                .filter(|(k, v)| differs(&k.0, stored.get(k), v))
+                .collect(),
             ..Changes::default()
         },
         assign_phone,

@@ -27,7 +27,7 @@
     "keep": []
   },
   "first": false,
-  "ignoreRemovals": null,
+  "ignoreRemovals": [],
   "result": {
     "phone": [
       {"key": "a", "kind": "note", "new": {"editedAt": 6, "text": "desktop"}, "old": {"editedAt": 5, "text": "phone"}}

@@ -92,13 +92,20 @@ fn without_nulls(v: &Value) -> Value {
     }
 }
 
-fn differs(old: Option<&Value>, new: &Value) -> bool {
-    old.is_none_or(|old| without_nulls(old) != without_nulls(new))
+fn differs(kind: &str, old: Option<&Value>, new: &Value) -> bool {
+    old.is_none_or(|old| match kind {
+        // a phone paired after a clear has the desktop's marker with another `at`
+        "cleared" => old["id"] != new["id"],
+        _ => without_nulls(old) != without_nulls(new),
+    })
 }
 
 pub fn differences(copy: &Items, now: &Library, local_before: &BTreeMap<String, u32>) -> Changes {
     let marker = ("cleared".to_string(), "listening".to_string());
-    let cleared = now.items.get(&marker).is_some_and(|v| differs(copy.get(&marker), v));
+    let cleared = now
+        .items
+        .get(&marker)
+        .is_some_and(|v| differs("cleared", copy.get(&marker), v));
     let failed: BTreeSet<&str> = now
         .items
         .iter()
@@ -119,7 +126,7 @@ pub fn differences(copy: &Items, now: &Library, local_before: &BTreeMap<String, 
                 "saved" => !copy.contains_key(*k),
                 // after a clear, an item that isn't listed counts as gone, so list them all
                 "play" | "listen" | "history" if cleared => true,
-                _ => differs(copy.get(*k), v),
+                kind => differs(kind, copy.get(*k), v),
             };
             changed && !left_out(k) && passes(&k.0, &k.1, v)
         })

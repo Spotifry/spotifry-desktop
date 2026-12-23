@@ -1,0 +1,40 @@
+{
+  "copy": [
+    {"kind": "playlist", "key": "11111111111111111111111111111111", "value": {"name": "P", "createdAt": 1, "nameStyle": null, "nameShow": null, "logoTint": false, "cover": null, "nameLogo": null}},
+    {"kind": "member", "key": "11111111111111111111111111111111/a", "value": {"addedAt": 2}},
+    {"kind": "order", "key": "11111111111111111111111111111111", "value": ["a"]},
+    {"kind": "note", "key": "a", "value": {"text": "n", "editedAt": 1}}
+  ],
+  "phone": {
+    "set": [
+      {"kind": "playlist", "key": "11111111111111111111111111111111", "value": {"name": "P2", "createdAt": 1, "nameStyle": null, "nameShow": null, "logoTint": false, "cover": null, "nameLogo": null}},
+      {"kind": "note", "key": "a", "value": {"text": "n", "editedAt": 1}}
+    ],
+    "gone": [
+      {"kind": "playlist", "key": "11111111111111111111111111111111"},
+      {"kind": "note", "key": "a"}
+    ],
+    "keep": []
+  },
+  "desktop": {
+    "set": [],
+    "gone": [],
+    "keep": []
+  },
+  "first": false,
+  "ignoreRemovals": [],
+  "result": {
+    "phone": [],
+    "desktop": [
+      {"kind": "playlist", "key": "11111111111111111111111111111111", "old": {"name": "P", "createdAt": 1, "nameStyle": null, "nameShow": null, "logoTint": false, "cover": null, "nameLogo": null}, "new": {"name": "P2", "createdAt": 1, "nameStyle": null, "nameShow": null, "logoTint": false, "cover": null, "nameLogo": null}}
+    ],
+    "copy": {
+      "set": [
+        {"kind": "playlist", "key": "11111111111111111111111111111111", "value": {"name": "P2", "createdAt": 1, "nameStyle": null, "nameShow": null, "logoTint": false, "cover": null, "nameLogo": null}}
+      ],
+      "gone": []
+    },
+    "assignPhone": {},
+    "assignDesktop": {}
+  }
+}

@@ -20,7 +20,7 @@
     "keep": []
   },
   "first": false,
-  "ignoreRemovals": null,
+  "ignoreRemovals": [],
   "result": {
     "phone": [
       {"key": "10", "kind": "listen", "new": {"secondsHeard": 40, "skipped": true, "songId": "a"}, "old": {"secondsHeard": 40, "skipped": false, "songId": "a"}}

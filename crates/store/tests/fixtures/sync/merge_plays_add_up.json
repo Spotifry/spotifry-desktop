@@ -22,7 +22,7 @@
     "keep": []
   },
   "first": false,
-  "ignoreRemovals": null,
+  "ignoreRemovals": [],
   "result": {
     "phone": [
       {"key": "a", "kind": "play", "new": {"count": 8, "lastPlayedAt": 30}, "old": {"count": 5, "lastPlayedAt": 20}},

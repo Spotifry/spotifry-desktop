@@ -321,6 +321,17 @@ fn a_clear_sends_all_listening() {
 }
 
 #[test]
+fn a_marker_with_the_same_id_is_not_a_clear() {
+    let with = |at: i64| {
+        Items::from([
+            item("cleared", "listening", json!({"id": "m", "at": at})),
+            item("play", A, json!({"count": 1, "lastPlayedAt": 1})),
+        ])
+    };
+    assert_eq!(diff(&with(0), with(1000)), Changes::default());
+}
+
+#[test]
 fn values_are_read_raw() {
     let lib = Lib::new();
     lib.store.db.create_playlist("Two  spaces ", 1).unwrap();

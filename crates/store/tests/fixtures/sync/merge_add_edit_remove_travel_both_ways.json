@@ -147,7 +147,7 @@
     "keep": []
   },
   "first": false,
-  "ignoreRemovals": null,
+  "ignoreRemovals": [],
   "result": {
     "phone": [
       {"key": "desktop-added", "kind": "addOn", "new": {"base": "https://addon.example/desktop", "name": "desktop 3"}, "old": null},

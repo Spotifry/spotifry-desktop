@@ -48,7 +48,7 @@
     "keep": []
   },
   "first": false,
-  "ignoreRemovals": null,
+  "ignoreRemovals": [],
   "result": {
     "phone": [
       {"key": "11111111111111111111111111111111/a", "kind": "member", "new": {"addedAt": 2}, "old": null},

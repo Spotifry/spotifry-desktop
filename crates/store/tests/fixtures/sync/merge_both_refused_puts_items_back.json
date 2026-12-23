@@ -1,0 +1,36 @@
+{
+  "copy": [
+    {"kind": "note", "key": "a", "value": {"text": "n", "editedAt": 1}},
+    {"kind": "note", "key": "b", "value": {"text": "n", "editedAt": 1}}
+  ],
+  "phone": {
+    "set": [],
+    "gone": [
+      {"kind": "note", "key": "a"}
+    ],
+    "keep": []
+  },
+  "desktop": {
+    "set": [],
+    "gone": [
+      {"kind": "note", "key": "b"}
+    ],
+    "keep": []
+  },
+  "first": false,
+  "ignoreRemovals": ["phone", "desktop"],
+  "result": {
+    "phone": [
+      {"kind": "note", "key": "a", "old": null, "new": {"text": "n", "editedAt": 1}}
+    ],
+    "desktop": [
+      {"kind": "note", "key": "b", "old": null, "new": {"text": "n", "editedAt": 1}}
+    ],
+    "copy": {
+      "set": [],
+      "gone": []
+    },
+    "assignPhone": {},
+    "assignDesktop": {}
+  }
+}
