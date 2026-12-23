@@ -12,49 +12,42 @@ use rusqlite::Connection;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
-use std::path::Path;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
+use std::time::SystemTime;
 
-/// The hash of `dir/name`, or `before` when the file can't be sent.
-fn picture(dir: &Path, name: Option<&str>, ok: fn(&[u8]) -> bool, before: Option<&Value>) -> Value {
-    let Some(name) = name.filter(|n| !n.is_empty()) else {
-        return Value::Null;
-    };
-    is_plain_file_name(name)
-        .then(|| std::fs::read(dir.join(name)).ok())
-        .flatten()
-        .filter(|b| b.len() <= MAX_COVER_BYTES && ok(b))
-        .map(|b| format!("{:x}", Sha256::digest(b)).into())
-        .or_else(|| before.cloned())
-        .unwrap_or(Value::Null)
-}
+/// Hashes of picture files by path, with the size and time they had; `None` for a file that can't be sent.
+pub(crate) type PictureHashes = Arc<Mutex<HashMap<PathBuf, (u64, SystemTime, Option<String>)>>>;
 
-/// The entries `read` takes from a stored setting; `None` when the setting holds something it can't read.
-fn entries<T>(stored: Option<&PrefValue>, read: impl Fn(&str) -> Option<Vec<T>>) -> Option<Vec<T>> {
-    match stored {
+/// The readable entries of a stored setting, and whether any of it couldn't be read.
+fn entries<T>(stored: Option<&PrefValue>, read: impl Fn(&str) -> Option<Vec<Option<T>>>) -> (Vec<T>, bool) {
+    let all = match stored {
         None => Some(Vec::new()),
         Some(PrefValue::Str(s)) if s.trim().is_empty() => Some(Vec::new()),
         Some(PrefValue::Str(s)) => read(s),
         Some(_) => None,
-    }
+    };
+    let Some(all) = all else {
+        return (Vec::new(), true);
+    };
+    let lost = all.iter().any(Option::is_none);
+    (all.into_iter().flatten().collect(), lost)
 }
 
-/// A JSON list; one where no entry can be read is unreadable too.
-fn json_entries<T>(raw: &str, read: impl Fn(Value) -> Option<T>) -> Option<Vec<T>> {
+fn json_entries<T>(raw: &str, read: impl Fn(Value) -> Option<T>) -> Option<Vec<Option<T>>> {
     let list: Vec<Value> = serde_json::from_str(raw).ok()?;
-    let empty = list.is_empty();
-    let out: Vec<T> = list.into_iter().filter_map(read).collect();
-    (empty || !out.is_empty()).then_some(out)
+    Some(list.into_iter().map(read).collect())
 }
 
-/// Tab-separated lines of `N` fields with a name in the first; text with no such line is unreadable.
-fn line_entries<const N: usize>(stored: Option<&PrefValue>) -> Option<Vec<[String; N]>> {
+/// Tab-separated lines of `N` fields with a name in the first.
+fn line_entries<const N: usize>(stored: Option<&PrefValue>) -> (Vec<[String; N]>, bool) {
     entries(stored, |raw| {
-        let out: Vec<[String; N]> = raw
-            .lines()
-            .filter_map(|l| <[String; N]>::try_from(l.split('\t').map(String::from).collect::<Vec<_>>()).ok())
-            .filter(|f| !f[0].trim().is_empty())
-            .collect();
-        (!out.is_empty()).then_some(out)
+        let read = |l: &str| {
+            <[String; N]>::try_from(l.split('\t').map(String::from).collect::<Vec<_>>())
+                .ok()
+                .filter(|f| !f[0].trim().is_empty())
+        };
+        Some(raw.lines().filter(|l| !l.trim().is_empty()).map(read).collect())
     })
 }
 
@@ -64,12 +57,59 @@ fn put(items: &mut Items, kind: &str, key: impl Into<String>, value: Value) {
 }
 
 impl Store {
+    /// The hash of `dir/name`, read from disk only when its size or time changed.
+    fn picture_hash(&self, dir: &Path, name: &str, ok: fn(&[u8]) -> bool) -> Option<String> {
+        let path = dir.join(Some(name).filter(|n| is_plain_file_name(n))?);
+        let meta = std::fs::metadata(&path).ok()?;
+        if !meta.is_file() || meta.len() > MAX_COVER_BYTES as u64 {
+            return None;
+        }
+        let (len, time) = (meta.len(), meta.modified().ok()?);
+        let cache = || self.pictures.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some((_, _, hash)) = cache().get(&path).filter(|c| (c.0, c.1) == (len, time)) {
+            return hash.clone();
+        }
+        let bytes = std::fs::read(&path).ok()?;
+        let hash = ok(&bytes).then(|| format!("{:x}", Sha256::digest(bytes)));
+        cache().insert(path, (len, time, hash.clone()));
+        hash
+    }
+
+    /// The hash of `dir/name`, or `before` when the file can't be sent.
+    fn picture(&self, dir: &Path, name: Option<&str>, ok: fn(&[u8]) -> bool, before: Option<&Value>) -> Value {
+        let Some(name) = name.filter(|n| !n.is_empty()) else {
+            return Value::Null;
+        };
+        self.picture_hash(dir, name, ok)
+            .map(Value::from)
+            .or_else(|| before.cloned())
+            .unwrap_or(Value::Null)
+    }
+
+    /// Hashes the library's pictures, so that `library_in` only has to stat them under the database lock.
+    pub(crate) fn cache_pictures(&self) -> Result<()> {
+        for p in self.db.all_playlists()? {
+            if let Some(n) = p.cover {
+                self.picture_hash(&self.paths.playlist_covers(), &n, is_jpeg);
+            }
+            if let Some(n) = p.name_logo {
+                self.picture_hash(&self.paths.playlist_logos(), &n, is_png);
+            }
+        }
+        for [.., file, _] in line_entries::<5>(self.prefs.get("artist_names").as_ref()).0 {
+            self.picture_hash(&self.paths.artist_logos(), &file, is_png);
+        }
+        Ok(())
+    }
+
     /// `peer` is the phone's key id; it decides the playlist uids and the hashes of missing pictures.
     pub fn sync_library(&self, peer: &str) -> Result<Library> {
+        self.cache_pictures()?;
         self.db.snapshot(|c| self.library_in(c, peer))
     }
 
     /// `sync_library` on a connection the caller holds; it must not call back into `self.db`, which is locked.
+    /// Call `cache_pictures` before taking the lock.
     pub(crate) fn library_in(&self, c: &Connection, peer: &str) -> rusqlite::Result<Library> {
         let copy = sync_copy_in(c, peer)?;
         let before = |kind: &str, key: &str, field: &str| copy.get(&(kind.into(), key.into())).map(|v| &v[field]);
@@ -94,8 +134,8 @@ impl Store {
                 "nameStyle": p.name_style,
                 "nameShow": p.name_show,
                 "logoTint": p.logo_tint,
-                "cover": picture(&self.paths.playlist_covers(), p.cover.as_deref(), is_jpeg, cover),
-                "nameLogo": picture(&self.paths.playlist_logos(), p.name_logo.as_deref(), is_png, logo),
+                "cover": self.picture(&self.paths.playlist_covers(), p.cover.as_deref(), is_jpeg, cover),
+                "nameLogo": self.picture(&self.paths.playlist_logos(), p.name_logo.as_deref(), is_png, logo),
             });
             put(&mut items, "playlist", &uid, value);
             let mut order = Vec::new();
@@ -149,12 +189,15 @@ impl Store {
             put(&mut items, "cleared", "listening", json!({"id": id, "at": at}));
         }
 
+        let mut unreadable = self.setting_items(&mut items, &before);
         for (song, v) in self.trims.all() {
-            if let PrefValue::Str(s) = v {
-                put(&mut items, "trim", song, json!(s));
+            match v {
+                PrefValue::Str(s) => put(&mut items, "trim", song, json!(s)),
+                // a `local:` trim never syncs, so it can't hold removals back
+                _ if song.starts_with(LOCAL_PREFIX) => {}
+                _ => _ = unreadable.insert("trim"),
             }
         }
-        let unreadable = self.setting_items(&mut items, &before);
 
         items.retain(|(kind, key), _| !(SONG_KEYED.contains(&kind.as_str()) && key.starts_with(LOCAL_PREFIX)));
         Ok(Library {
@@ -164,7 +207,7 @@ impl Store {
         })
     }
 
-    /// Returns the kinds whose setting can't be read.
+    /// Returns the kinds that have a setting, or an entry of one, that can't be read.
     fn setting_items<'a>(
         &self,
         items: &mut Items,
@@ -179,37 +222,35 @@ impl Store {
                 None => {}
             }
         }
-        match line_entries::<3>(prefs.get("picked_artists")) {
-            Some(lines) => {
-                for [name, url, thumb] in lines {
-                    let thumb = Some(thumb).filter(|t| !t.is_empty());
-                    let key = name.trim().to_lowercase();
-                    put(
-                        items,
-                        "artist",
-                        key,
-                        json!({"name": name, "url": url, "thumbnailUrl": thumb}),
-                    );
-                }
-            }
-            None => _ = unreadable.insert("artist"),
+        let (artists, lost) = line_entries::<3>(prefs.get("picked_artists"));
+        if lost {
+            unreadable.insert("artist");
         }
-        match line_entries::<5>(prefs.get("artist_names")) {
-            Some(lines) => {
-                let logos = self.paths.artist_logos();
-                for [key, show, style, file, tint] in lines {
-                    let show = Some(show).filter(|s| !s.is_empty());
-                    let tint = match tint.as_str() {
-                        "1" => Some(true),
-                        "0" => Some(false),
-                        _ => None,
-                    };
-                    let logo = picture(&logos, Some(&file), is_png, before("artistName", &key, "logoFile"));
-                    let value = json!({"show": show, "style": style, "logoFile": logo, "tint": tint});
-                    put(items, "artistName", key, value);
-                }
-            }
-            None => _ = unreadable.insert("artistName"),
+        for [name, url, thumb] in artists {
+            let thumb = Some(thumb).filter(|t| !t.is_empty());
+            let key = name.trim().to_lowercase();
+            put(
+                items,
+                "artist",
+                key,
+                json!({"name": name, "url": url, "thumbnailUrl": thumb}),
+            );
+        }
+        let (looks, lost) = line_entries::<5>(prefs.get("artist_names"));
+        if lost {
+            unreadable.insert("artistName");
+        }
+        let logos = self.paths.artist_logos();
+        for [key, show, style, file, tint] in looks {
+            let show = Some(show).filter(|s| !s.is_empty());
+            let tint = match tint.as_str() {
+                "1" => Some(true),
+                "0" => Some(false),
+                _ => None,
+            };
+            let logo = self.picture(&logos, Some(&file), is_png, before("artistName", &key, "logoFile"));
+            let value = json!({"show": show, "style": style, "logoFile": logo, "tint": tint});
+            put(items, "artistName", key, value);
         }
         match prefs.get("not_suggested") {
             Some(PrefValue::Set(songs)) => {
@@ -229,22 +270,25 @@ impl Store {
         let stations = entries(prefs.get("radio_favourites"), |raw| {
             json_entries(raw, |o| Some((o["stationuuid"].as_str()?.to_string(), o)))
         });
-        for (kind, list) in [("addOn", add_ons), ("station", stations)] {
-            match list {
-                Some(list) => {
-                    for (key, value) in list {
-                        put(items, kind, key, value);
-                    }
-                }
-                None => _ = unreadable.insert(kind),
+        for (kind, (list, lost)) in [("addOn", add_ons), ("station", stations)] {
+            if lost {
+                unreadable.insert(kind);
+            }
+            for (key, value) in list {
+                put(items, kind, key, value);
             }
         }
         for (key, v) in &prefs {
-            if let (Some(song), PrefValue::Int(ms)) = (key.strip_prefix("lyrics_shift_"), v) {
-                put(items, "lyricsShift", song, json!(ms));
-            }
-            if let (Some(song), PrefValue::Str(s)) = (key.strip_prefix("lyrics_pick_"), v) {
-                put(items, "lyricsPick", song, json!(s));
+            for (prefix, kind) in [("lyrics_shift_", "lyricsShift"), ("lyrics_pick_", "lyricsPick")] {
+                let Some(song) = key.strip_prefix(prefix) else {
+                    continue;
+                };
+                match (kind, v) {
+                    ("lyricsShift", PrefValue::Int(ms)) => put(items, kind, song, json!(ms)),
+                    ("lyricsPick", PrefValue::Str(s)) => put(items, kind, song, json!(s)),
+                    _ if song.starts_with(LOCAL_PREFIX) => {}
+                    _ => _ = unreadable.insert(kind),
+                }
             }
         }
         unreadable

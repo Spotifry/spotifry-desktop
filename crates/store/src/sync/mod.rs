@@ -2,6 +2,8 @@
 
 mod items;
 
+pub(crate) use items::PictureHashes;
+
 use crate::db::songs::songs_by_ids_in;
 use crate::{Result, Store, is_path_safe_id};
 use model::{Song, SongId};
@@ -49,13 +51,14 @@ pub struct Library {
     pub items: Items,
     /// Playlist uid to the number of `local:` songs in it.
     pub local_counts: BTreeMap<String, u32>,
-    /// Kinds whose stored setting can't be read, so nothing of them counts as removed.
+    /// Kinds with a stored entry that can't be read, so nothing of them counts as removed.
     pub unreadable: BTreeSet<&'static str>,
 }
 
 /// The format's checks; an item that fails them is never sent.
 fn passes(kind: &str, key: &str, value: &Value) -> bool {
-    let limit = if kind == "profile" { MAX_PROFILE_TEXT } else { MAX_TEXT };
+    let short_text = kind == "profile" && matches!(key, "user_name" | "user_bio");
+    let limit = if short_text { MAX_PROFILE_TEXT } else { MAX_TEXT };
     let song = match kind {
         "member" => key.split_once('/').map(|(_, song)| song),
         "listen" => value["songId"].as_str(),
@@ -100,10 +103,10 @@ pub fn differences(copy: &Items, now: &Library, local_before: &BTreeMap<String, 
         .filter(|((kind, key), v)| kind == "playlist" && !passes(kind, key, v))
         .map(|((_, uid), _)| uid.as_str())
         .collect();
-    // a playlist that fails is left out whole, and so is a kind that can't be read
+    // a playlist that fails is left out whole
     let left_out = |(kind, key): &(String, String)| {
         let playlist = matches!(kind.as_str(), "playlist" | "member" | "order");
-        now.unreadable.contains(kind.as_str()) || playlist && failed.contains(key.split('/').next().unwrap_or_default())
+        playlist && failed.contains(key.split('/').next().unwrap_or_default())
     };
     let set = now
         .items
@@ -123,7 +126,7 @@ pub fn differences(copy: &Items, now: &Library, local_before: &BTreeMap<String, 
     let gone = copy
         .keys()
         .filter(|k| !matches!(k.0.as_str(), "saved" | "play" | "listen" | "history" | "cleared"))
-        .filter(|k| !now.items.contains_key(*k) && !left_out(k))
+        .filter(|k| !now.items.contains_key(*k) && !left_out(k) && !now.unreadable.contains(k.0.as_str()))
         .cloned()
         .collect();
     let keep = now
@@ -170,6 +173,7 @@ fn sync_copy_in(c: &Connection, peer: &str) -> rusqlite::Result<Items> {
 impl Store {
     /// What this device has to tell `peer` since their last sync.
     pub fn sync_changes(&self, peer: &str) -> Result<Changes> {
+        self.cache_pictures()?;
         self.db.snapshot(|c| {
             let local_before: BTreeMap<String, u32> = c
                 .prepare("SELECT uid, count FROM sync_local WHERE peer = ?")?
@@ -211,5 +215,16 @@ mod tests {
             })
             .unwrap();
         assert_eq!(store.sync_library("p").unwrap().items.len(), 3);
+    }
+
+    #[test]
+    fn pictures_are_hashed_before_the_lock_is_taken() {
+        let store = Store::in_memory();
+        let p = store.db.create_playlist("P", 1).unwrap();
+        std::fs::create_dir_all(store.paths.playlist_covers()).unwrap();
+        std::fs::write(store.paths.playlist_covers().join("c.jpg"), [0xFF, 0xD8, 0xFF, 0xE0]).unwrap();
+        store.db.set_cover(p, Some("c.jpg")).unwrap();
+        store.cache_pictures().unwrap();
+        assert_eq!(store.pictures.lock().unwrap().len(), 1);
     }
 }

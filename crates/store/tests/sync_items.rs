@@ -447,6 +447,90 @@ fn empty_artist_fields_are_null() {
 }
 
 #[test]
+fn one_unreadable_entry_stops_removals_of_its_kind_only() {
+    let text = |s: &str| PrefValue::Str(s.into());
+    let lib = Lib::new();
+    let s = &lib.store;
+    s.trims
+        .edit()
+        .put("old", PrefValue::Int(1))
+        .put_string("new", Some("1,2"))
+        .commit()
+        .unwrap();
+    s.prefs
+        .edit()
+        .put("lyrics_shift_old", text("x"))
+        .put_int("lyrics_shift_new", 5)
+        .put("lyrics_pick_old", PrefValue::Int(1))
+        .put_string("lyrics_pick_new", Some("Deezer"))
+        .put("add_ons", text(r#"[{"base": "old"}, {"base": "new", "name": "N"}]"#))
+        .put("radio_favourites", text(r#"[{"name": "old"}, {"stationuuid": "new"}]"#))
+        .put("picked_artists", text("old\tu\n\nnew\tu\tt"))
+        .put("artist_names", text("old\ttext\n\nnew\ttext\tneon\t\t"))
+        .commit()
+        .unwrap();
+    let kinds = [
+        "addOn",
+        "artist",
+        "artistName",
+        "lyricsPick",
+        "lyricsShift",
+        "station",
+        "trim",
+    ];
+    lib.set_copy(&kinds.iter().map(|k| item(k, "old", json!("v"))).collect());
+    let c = s.sync_changes(PEER).unwrap();
+    let set: Vec<_> = c.set.keys().map(|(k, key)| (k.as_str(), key.as_str())).collect();
+    assert_eq!(set, kinds.map(|k| (k, "new")));
+    assert!(c.gone.is_empty(), "{:?}", c.gone);
+}
+
+#[test]
+fn blank_lines_are_not_unreadable_entries() {
+    let text = PrefValue::Str("\n  \nA\tu\tt\n\n".into());
+    assert_eq!(gone_with("picked_artists", text, "artist"), 2);
+}
+
+#[test]
+fn only_name_and_bio_have_the_short_limit() {
+    let lib = Lib::new();
+    let long = "x".repeat(5 * 1024);
+    lib.store
+        .prefs
+        .edit()
+        .put_string("user_name", Some(&long))
+        .put_string("user_bio", Some(&long))
+        .put_string("user_frame", Some(&long))
+        .commit()
+        .unwrap();
+    let c = lib.store.sync_changes(PEER).unwrap();
+    assert_eq!(c.set.keys().map(|k| k.1.as_str()).collect::<Vec<_>>(), ["user_frame"]);
+}
+
+#[test]
+fn an_unchanged_picture_is_not_read_again() {
+    let (lib, _) = everything();
+    let file = lib.store.paths.playlist_covers().join("c.jpg");
+    let cover = || lib.items()[&("playlist".to_string(), UID.to_string())]["cover"].clone();
+    let first = cover();
+    let stamp = std::fs::metadata(&file).unwrap().modified().unwrap();
+    let rewrite = |bytes: &[u8], at| {
+        std::fs::write(&file, bytes).unwrap();
+        let f = std::fs::File::options().write(true).open(&file).unwrap();
+        f.set_modified(at).unwrap();
+    };
+    // same name, size and time: only a second read could tell the bytes differ
+    rewrite(&[0xFF, 0xD8, 0xFF, 0xE0, 3, 4], stamp);
+    assert_eq!(cover(), first);
+    rewrite(
+        &[0xFF, 0xD8, 0xFF, 0xE0, 3, 4],
+        stamp + std::time::Duration::from_secs(1),
+    );
+    let changed = cover();
+    assert!(changed.is_string() && changed != first);
+}
+
+#[test]
 fn missing_picture_sends_the_old_hash() {
     let (lib, _) = everything();
     let paths = &lib.store.paths;
