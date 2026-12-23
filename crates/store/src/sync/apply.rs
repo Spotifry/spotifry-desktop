@@ -472,8 +472,18 @@ impl Store {
 
     /// Plays the phone in tests: stores the desktop's reply for `sync_done`, and returns the pictures to get first.
     #[doc(hidden)]
-    pub fn sync_receive(&self, peer: &str, r: Reply, sent: Sent) -> Result<Vec<String>> {
+    pub fn sync_receive(&self, peer: &str, mut r: Reply, out: Outgoing) -> Result<Vec<String>> {
         let _turn = self.questions();
+        let mut had = self.db.read(|c| super::sync_copy_in(c, peer))?;
+        had.extend(out.changes.set);
+        for op in &mut r.ops {
+            // after a picture nobody has, the desktop's copy, and so `old`, can hold another one than this device had
+            if let (Some(old), Some(had)) = (&mut op.old, had.get(&id(&op.kind, &op.key))) {
+                for field in Place::of(&op.kind).iter().map(|p| p.field()) {
+                    old[field] = had[field].clone();
+                }
+            }
+        }
         let p = Pending {
             id: r.sync_id,
             ops: r.ops,
@@ -482,7 +492,7 @@ impl Store {
                 ..r.copy
             },
             assign: r.assign,
-            sent,
+            sent: out.sent,
         };
         self.cache_pictures()?;
         self.db.write_quietly(|tx| store_pending(tx, peer, &p))?;
@@ -575,26 +585,8 @@ impl Store {
 
     // applying
 
-    /// After a picture nobody has, the two copies differ in it, and `old` tells the other one's. A picture that is still
-    /// the one in this device's copy is unchanged, so it becomes the `old` that everything after this compares with.
-    fn know_own_pictures(&self, c: &Connection, peer: &str, p: &mut Pending) -> rusqlite::Result<()> {
-        let (copy, now) = (super::sync_copy_in(c, peer)?, self.library_in(c, peer)?.items);
-        for op in &mut p.ops {
-            let k = id(&op.kind, &op.key);
-            if let (Some(old), Some(copy), Some(now)) = (&mut op.old, copy.get(&k), now.get(&k)) {
-                for field in Place::of(&op.kind).iter().map(|p| p.field()) {
-                    if now[field] == copy[field] {
-                        old[field] = copy[field].clone();
-                    }
-                }
-            }
-        }
-        Ok(())
-    }
-
     fn finish_sync(&self, peer: &str, mut p: Pending, now: i64) -> Result<()> {
         self.cache_pictures()?;
-        self.db.snapshot(|c| self.know_own_pictures(c, peer, &mut p))?;
         let mut pictures = Vec::new();
         for picture in p.pictures() {
             let file = self.place(picture.place).join(&picture.name);

@@ -142,18 +142,21 @@ fn staged(d: &Device) -> usize {
 }
 
 /// Asks the desktop with what the phone has, from the start if the desktop says so.
-fn plan(phone: &Device, desktop: &Device, peer: &str, answer: Option<(String, bool)>) -> (Plan, Sent) {
+fn plan(phone: &Device, desktop: &Device, peer: &str, answer: Option<(String, bool)>) -> (Plan, Outgoing) {
     let out = phone.sync_send(DESKTOP, false).unwrap();
     let id = out.sync_id.as_deref();
-    match desktop.sync_plan(peer, id, out.changes, answer.clone(), 5).unwrap() {
+    match desktop
+        .sync_plan(peer, id, out.changes.clone(), answer.clone(), 5)
+        .unwrap()
+    {
         Plan::Restart => {
             let out = phone.sync_send(DESKTOP, true).unwrap();
             assert_eq!(out.sync_id, None);
-            let plan = desktop.sync_plan(peer, None, out.changes, answer, 5).unwrap();
+            let plan = desktop.sync_plan(peer, None, out.changes.clone(), answer, 5).unwrap();
             assert_ne!(plan, Plan::Restart);
-            (plan, out.sent)
+            (plan, out)
         }
-        plan => (plan, out.sent),
+        plan => (plan, out),
     }
 }
 
@@ -166,7 +169,7 @@ fn reply(plan: Plan) -> Reply {
 
 /// The phone gets the pictures it lacks, sends the ones the desktop wants, and applies. A picture that isn't there is
 /// skipped.
-fn phone_applies(phone: &Device, desktop: &Device, r: &Reply, sent: Sent) {
+fn phone_applies(phone: &Device, desktop: &Device, r: &Reply, sent: Outgoing) {
     for h in phone.sync_receive(DESKTOP, r.clone(), sent).unwrap() {
         if let Some(bytes) = desktop.sync_picture(&h) {
             phone.sync_keep_picture(&h, &bytes).unwrap();
@@ -558,8 +561,144 @@ fn a_picture_changed_during_the_sync_stays_after_one_was_missing() {
     }
 }
 
+fn set_pictures(d: &Device, cover: &str, logo: &str) {
+    let line = format!("daft punk\tposter\tneon\t{logo}\t1");
+    d.db.set_cover(d.named("Road  trip ").unwrap(), Some(cover)).unwrap();
+    d.prefs.edit().put_string("artist_names", Some(&line)).commit().unwrap();
+}
+
+/// Cover and logo of the one playlist and the one artist in this device's own copy.
+fn pictures_in_copy(d: &Device) -> [Value; 2] {
+    let field = |kind: &str, field: &str| {
+        let sql = "SELECT value FROM sync_copy WHERE kind = ?";
+        let v: String = d.sql().query_row(sql, [kind], |r| r.get(0)).unwrap();
+        serde_json::from_str::<Value>(&v).unwrap()[field].clone()
+    };
+    [field("playlist", "cover"), field("artistName", "logoFile")]
+}
+
+fn logo_bytes(d: &Device) -> Vec<u8> {
+    let file = d.settings.artist_names()["daft punk"].logo_file.clone().unwrap();
+    std::fs::read(d.paths.artist_logos().join(file)).unwrap()
+}
+
+#[test]
+fn going_back_to_the_old_picture_during_the_sync_stays() {
+    // the phone's change wins over the desktop's, so only the desktop gets an op over a picture it sent
+    let (phone, desktop) = synced_pair(everything);
+    for (d, n) in [(&phone, b"p"), (&desktop, b"d")] {
+        d.picture(d.paths.playlist_covers(), "n.jpg", &[JPEG, n].concat());
+        d.picture(d.paths.artist_logos(), "n.png", &[PNG, n].concat());
+        set_pictures(d, "n.jpg", "n.png");
+    }
+    sync_with(&phone, &desktop, PHONE, || set_pictures(&desktop, "c.jpg", "d.png")).unwrap();
+    assert_eq!(cover_bytes(&desktop, "Road  trip "), JPEG);
+    assert_eq!(logo_bytes(&desktop), PNG_2);
+    sync(&phone, &desktop).unwrap();
+    for d in [&phone, &desktop] {
+        assert_eq!(cover_bytes(d, "Road  trip "), JPEG);
+        assert_eq!(logo_bytes(d), PNG_2);
+    }
+    assert_settled(&phone, &desktop);
+}
+
+#[test]
+fn a_second_missing_picture_reverts_nothing() {
+    for phone_lacks in [true, false] {
+        let (phone, desktop) = differing_pair(phone_lacks);
+        let (has, lacks) = if phone_lacks {
+            (&desktop, &phone)
+        } else {
+            (&phone, &desktop)
+        };
+        let (cover, logo) = (has.paths.playlist_covers(), has.paths.artist_logos());
+        has.picture(cover.clone(), "3.jpg", &[JPEG, b"3"].concat());
+        has.picture(logo.clone(), "3.png", &[PNG, b"3"].concat());
+        set_pictures(has, "3.jpg", "3.png");
+        sync_with(&phone, &desktop, PHONE, || {
+            std::fs::remove_file(cover.join("3.jpg")).unwrap();
+            std::fs::remove_file(logo.join("3.png")).unwrap();
+        })
+        .unwrap();
+        assert_eq!(pictures_in_copy(lacks), [hash(JPEG), hash(PNG_2)]);
+        assert!(sync(&phone, &desktop).is_none(), "phone lacks {phone_lacks}");
+        assert_eq!(
+            (cover_bytes(lacks, "Road  trip "), logo_bytes(lacks)),
+            (JPEG.into(), PNG_2.into())
+        );
+        assert_eq!(cover_and_logo(has, "Road  trip ")[0].as_deref(), Some("3.jpg"));
+        assert!(has.prefs.get_string("artist_names").unwrap().contains("3.png"));
+    }
+}
+
+#[test]
+fn another_edit_asks_for_the_missing_picture_again() {
+    for (phone_lacks, found) in [(true, true), (true, false), (false, true), (false, false)] {
+        let case = format!("phone lacks {phone_lacks}, found {found}");
+        let (phone, desktop) = differing_pair(phone_lacks);
+        let (has, lacks) = if phone_lacks {
+            (&desktop, &phone)
+        } else {
+            (&phone, &desktop)
+        };
+        let logo = [PNG, b"new"].concat();
+        if found {
+            has.picture(has.paths.playlist_covers(), "2.jpg", JPEG_2);
+            has.picture(has.paths.artist_logos(), "2.png", &logo);
+        }
+        has.db
+            .rename_playlist(has.named("Road  trip ").unwrap(), "Later")
+            .unwrap();
+        set_style(has, "comic");
+        sync(&phone, &desktop).unwrap();
+        let want = if found {
+            (JPEG_2.to_vec(), logo)
+        } else {
+            (JPEG.to_vec(), PNG_2.to_vec())
+        };
+        assert_eq!(pictures_in_copy(lacks), [hash(&want.0), hash(&want.1)], "{case}");
+        assert_eq!((cover_bytes(lacks, "Later"), logo_bytes(lacks)), want, "{case}");
+        assert!(
+            lacks.prefs.get_string("artist_names").unwrap().contains("\tcomic\t"),
+            "{case}"
+        );
+        assert!(sync(&phone, &desktop).is_none(), "{case}");
+    }
+}
+
+/// So the desktop has nothing to adjust: each op's `old` is what its library held when the sync was planned.
+#[test]
+fn the_desktops_old_is_what_it_had() {
+    let (phone, desktop) = differing_pair(false);
+    set_new_cover(&desktop, &[JPEG, b"3"].concat());
+    let line = "daft punk\tposter\tcomic\td.png\t1\nan unreadable line";
+    desktop
+        .prefs
+        .edit()
+        .put_string("artist_names", Some(line))
+        .commit()
+        .unwrap();
+    assert!(desktop.sync_library(PHONE).unwrap().unreadable.contains("artistName"));
+    let list = phone.named("Road  trip ").unwrap();
+    phone.db.rename_playlist(list, "Later").unwrap();
+    phone.picture(phone.paths.playlist_covers(), "4.jpg", &[JPEG, b"4"].concat());
+    phone.db.set_cover(list, Some("4.jpg")).unwrap();
+    set_style(&phone, "gothic");
+    let had = desktop.items(PHONE);
+    reply(plan(&phone, &desktop, PHONE, None).0);
+    let sql = "SELECT pending FROM sync_peers";
+    let pending: String = desktop.sql().query_row(sql, [], |r| r.get(0)).unwrap();
+    let pending: Value = serde_json::from_str(&pending).unwrap();
+    let ops: Vec<Op> = serde_json::from_value(pending["ops"].clone()).unwrap();
+    let kinds: Vec<&str> = ops.iter().map(|op| op.kind.as_str()).collect();
+    assert_eq!(kinds, ["artistName", "playlist"]);
+    for op in &ops {
+        assert_eq!(op.old.as_ref(), had.get(&key(&op.kind, &op.key)));
+    }
+}
+
 /// A pair whose phone has a new cover and a new logo, planned but not applied.
-fn two_pictures() -> (Device, Device, Reply, Sent) {
+fn two_pictures() -> (Device, Device, Reply, Outgoing) {
     let (phone, desktop) = synced_pair(everything);
     let p = phone.named("Road  trip ").unwrap();
     phone.picture(phone.paths.playlist_covers(), "2.jpg", JPEG_2);
@@ -1560,10 +1699,10 @@ fn what_cannot_be_stored_stays_on_the_other_side() {
     let mut out = phone.sync_send(DESKTOP, false).unwrap();
     with_tab(&mut out.changes);
     let plan = desktop
-        .sync_plan(PHONE, out.sync_id.as_deref(), out.changes, None, 5)
+        .sync_plan(PHONE, out.sync_id.as_deref(), out.changes.clone(), None, 5)
         .unwrap();
     let r = reply(plan);
-    phone_applies(&phone, &desktop, &r, out.sent);
+    phone_applies(&phone, &desktop, &r, out);
     desktop.sync_done(PHONE, &r.sync_id, 6).unwrap();
     assert_eq!(desktop.sync_changes(PHONE).unwrap(), Changes::default());
     assert!(!desktop.settings.add_ons_raw().unwrap().contains(refused));
@@ -1877,24 +2016,28 @@ fn apply_samples() {
         let d = Device::new();
         d.sync_add_peer(PHONE, "x").unwrap();
         fill(&d, PHONE, &items_of(&f["now"]), &pictures);
-        for ((kind, k), v) in f.get("ownCopy").map(items_of).into_iter().flatten() {
-            let row = [PHONE, &kind, &k, &v.to_string()];
-            d.sql().execute("INSERT INTO sync_copy VALUES (?,?,?,?)", row).unwrap();
-        }
-        let sent: Items = items_of(&f["sent"]).into_iter().collect();
+        let set: Items = items_of(&f["sent"]).into_iter().collect();
         let locals = |v: &Value| {
             let list = v.as_array().unwrap().iter();
             list.filter(|s| s.as_str().unwrap().starts_with("local:")).count() as u32
         };
         let sent = Sent {
-            cleared: sent
+            cleared: set
                 .get(&key("cleared", "listening"))
                 .map(|v| v["id"].as_str().unwrap().into()),
-            local: sent
+            local: set
                 .iter()
                 .filter(|(k, _)| k.0 == "order")
                 .map(|(k, v)| (k.1.clone(), locals(v)))
                 .collect(),
+        };
+        let out = Outgoing {
+            sync_id: None,
+            changes: Changes {
+                set,
+                ..Changes::default()
+            },
+            sent,
         };
         let ops: Vec<Op> = serde_json::from_value(f["ops"].clone()).unwrap();
         assert!(ops.is_sorted_by_key(|o| (&o.kind, &o.key)), "{name}: ops come sorted");
@@ -1917,8 +2060,11 @@ fn apply_samples() {
             songs: Vec::new(),
             want: Vec::new(),
         };
-        for h in d.sync_receive(PHONE, r, sent).unwrap() {
-            d.sync_keep_picture(&h, &pictures[&h]).unwrap();
+        for h in d.sync_receive(PHONE, r, out).unwrap() {
+            // one that isn't in the sample is one nobody has
+            if let Some(bytes) = pictures.get(&h) {
+                d.sync_keep_picture(&h, bytes).unwrap();
+            }
         }
         d.sync_done(PHONE, "s", 1).unwrap();
         let want: Items = items_of(&f["after"]).into_iter().collect();

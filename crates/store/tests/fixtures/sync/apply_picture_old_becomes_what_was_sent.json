@@ -1,17 +1,5 @@
 {
   "pictures": {"ea42ea6c51e8eae9d737a5e99e89ebc661375c534103544b35e5af2529df45dc": "/9j/4AE=", "a7110b2aec91d96aa6f991705d24c2e5bba432289015dc25e736eab94a018958": "/9j/4AI=", "77d0b2d0713e2c1ed62ea895ccf94819912a0d9848c14042521602a928ae0d25": "/9j/4AM=", "a3bea3f99d910d4fda4433c0a3794b718278c6485e1e2dddac8f346357ba0d27": "iVBORw0KGgpvbmU=", "ccab589c69be06e988cd672f454e273dbfc0718ff5cbcec90ae2f549d1b83c41": "iVBORw0KGgp0d28=", "094a7964bc1a2e0d4dd743974e55c7e60b8470023aab748815dfee8bc7a2a811": "iVBORw0KGgp0aHJlZQ=="},
-  "ownCopy": [
-    {"kind": "playlist", "key": "11111111111111111111111111111111", "value": {"name": "Mix", "createdAt": 1, "nameStyle": null, "nameShow": null, "logoTint": true, "cover": "a7110b2aec91d96aa6f991705d24c2e5bba432289015dc25e736eab94a018958", "nameLogo": null}},
-    {"kind": "order", "key": "11111111111111111111111111111111", "value": ["a"]},
-    {"kind": "member", "key": "11111111111111111111111111111111/a", "value": {"addedAt": 1}},
-    {"kind": "playlist", "key": "22222222222222222222222222222222", "value": {"name": "Mix", "createdAt": 1, "nameStyle": null, "nameShow": null, "logoTint": true, "cover": "a7110b2aec91d96aa6f991705d24c2e5bba432289015dc25e736eab94a018958", "nameLogo": null}},
-    {"kind": "order", "key": "22222222222222222222222222222222", "value": ["a"]},
-    {"kind": "member", "key": "22222222222222222222222222222222/a", "value": {"addedAt": 1}},
-    {"kind": "artistName", "key": "x", "value": {"show": "poster", "style": "neon", "logoFile": "ccab589c69be06e988cd672f454e273dbfc0718ff5cbcec90ae2f549d1b83c41", "tint": true}},
-    {"kind": "playlist", "key": "33333333333333333333333333333333", "value": {"name": "Mix", "createdAt": 1, "nameStyle": null, "nameShow": null, "logoTint": true, "cover": "a7110b2aec91d96aa6f991705d24c2e5bba432289015dc25e736eab94a018958", "nameLogo": null}},
-    {"kind": "order", "key": "33333333333333333333333333333333", "value": ["a"]},
-    {"kind": "member", "key": "33333333333333333333333333333333/a", "value": {"addedAt": 1}}
-  ],
   "sent": [
     {"kind": "playlist", "key": "11111111111111111111111111111111", "value": {"name": "Mix", "createdAt": 1, "nameStyle": null, "nameShow": null, "logoTint": true, "cover": "a7110b2aec91d96aa6f991705d24c2e5bba432289015dc25e736eab94a018958", "nameLogo": null}},
     {"kind": "order", "key": "11111111111111111111111111111111", "value": ["a"]},
