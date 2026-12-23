@@ -1,11 +1,11 @@
 //! `music.db`, the Room version 9 file the Kotlin app also reads.
 
-mod history;
+pub(crate) mod history;
 mod merge;
-mod playlists;
+pub(crate) mod playlists;
 mod rows;
 pub mod schema;
-mod songs;
+pub(crate) mod songs;
 
 use crate::{Result, StoreError};
 use rusqlite::{Connection, OpenFlags, Transaction};
@@ -98,6 +98,11 @@ impl Db {
     pub(crate) fn read<T>(&self, f: impl FnOnce(&Connection) -> rusqlite::Result<T>) -> Result<T> {
         let c = self.conn.lock().unwrap_or_else(|e| e.into_inner());
         Ok(f(&c)?)
+    }
+
+    /// Like `read`, in one transaction, so no edit lands between two queries of `f`.
+    pub(crate) fn snapshot<T>(&self, f: impl FnOnce(&Connection) -> rusqlite::Result<T>) -> Result<T> {
+        self.read(|c| f(&*c.unchecked_transaction()?))
     }
 }
 

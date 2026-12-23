@@ -1,7 +1,7 @@
 use super::{Db, LOCAL_PREFIX};
 use crate::Result;
 use model::{Song, SongId};
-use rusqlite::{Row, params, params_from_iter};
+use rusqlite::{Connection, Row, params, params_from_iter};
 use std::path::{Path, PathBuf};
 
 /// Reads by column name: `SELECT *` order differs in files upgraded from older versions.
@@ -69,24 +69,11 @@ impl Db {
 
     /// Looks up in chunks of 500 so the variable limit of older SQLite builds is never hit.
     pub fn songs_by_ids(&self, ids: &[SongId]) -> Result<Vec<Song>> {
-        self.read(|c| {
-            let mut out = Vec::with_capacity(ids.len());
-            for chunk in ids.chunks(500) {
-                let marks = vec!["?"; chunk.len()].join(",");
-                let mut st = c.prepare(&format!("SELECT * FROM songs WHERE id IN ({marks})"))?;
-                for s in st.query_map(params_from_iter(chunk.iter().map(|i| &i.0)), song_from_row)? {
-                    out.push(s?);
-                }
-            }
-            Ok(out)
-        })
+        self.read(|c| songs_by_ids_in(c, ids))
     }
 
     pub fn all_songs(&self) -> Result<Vec<Song>> {
-        self.read(|c| {
-            let mut st = c.prepare("SELECT * FROM songs")?;
-            st.query_map([], song_from_row)?.collect()
-        })
+        self.read(all_songs_in)
     }
 
     pub fn mark_saved(&self, id: &str, file: &Path, thumb: Option<&Path>, saved_at: i64) -> Result<()> {
@@ -117,4 +104,21 @@ impl Db {
         };
         Ok(path.filter(|p| p.is_file()))
     }
+}
+
+pub(crate) fn all_songs_in(c: &Connection) -> rusqlite::Result<Vec<Song>> {
+    let mut st = c.prepare("SELECT * FROM songs")?;
+    st.query_map([], song_from_row)?.collect()
+}
+
+pub(crate) fn songs_by_ids_in(c: &Connection, ids: &[SongId]) -> rusqlite::Result<Vec<Song>> {
+    let mut out = Vec::with_capacity(ids.len());
+    for chunk in ids.chunks(500) {
+        let marks = vec!["?"; chunk.len()].join(",");
+        let mut st = c.prepare(&format!("SELECT * FROM songs WHERE id IN ({marks})"))?;
+        for s in st.query_map(params_from_iter(chunk.iter().map(|i| &i.0)), song_from_row)? {
+            out.push(s?);
+        }
+    }
+    Ok(out)
 }

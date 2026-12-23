@@ -4,7 +4,7 @@ use super::songs::song_from_row;
 use super::{Db, HistoryEntry, Listen, ListenRow, ListenWrite, PlayCount, Related, SongNote, SongYear};
 use crate::Result;
 use model::{Song, SongId};
-use rusqlite::{Row, params, params_from_iter};
+use rusqlite::{Connection, Row, params, params_from_iter};
 use std::collections::HashMap;
 use std::sync::mpsc;
 
@@ -55,16 +55,7 @@ impl Db {
     }
 
     pub fn all_history(&self) -> Result<Vec<HistoryEntry>> {
-        self.read(|c| {
-            c.prepare("SELECT songId, playedAt FROM history")?
-                .query_map([], |r| {
-                    Ok(HistoryEntry {
-                        song_id: SongId(r.get(0)?),
-                        played_at: r.get(1)?,
-                    })
-                })?
-                .collect()
-        })
+        self.read(all_history_in)
     }
 
     pub fn count_play(&self, song_id: &str, at: i64) -> Result<()> {
@@ -120,17 +111,7 @@ impl Db {
     }
 
     pub fn all_plays(&self) -> Result<Vec<PlayCount>> {
-        self.read(|c| {
-            c.prepare("SELECT songId, count, lastPlayedAt FROM plays")?
-                .query_map([], |r| {
-                    Ok(PlayCount {
-                        song_id: SongId(r.get(0)?),
-                        count: r.get(1)?,
-                        last_played_at: r.get(2)?,
-                    })
-                })?
-                .collect()
-        })
+        self.read(all_plays_in)
     }
 
     /// Clears history, play counts and listens together.
@@ -201,18 +182,7 @@ impl Db {
     }
 
     pub fn plain_listens(&self) -> Result<Vec<Listen>> {
-        self.read(|c| {
-            c.prepare("SELECT startedAt, songId, secondsHeard, skipped FROM listens ORDER BY startedAt")?
-                .query_map([], |r| {
-                    Ok(Listen {
-                        started_at: r.get(0)?,
-                        song_id: SongId(r.get(1)?),
-                        seconds_heard: r.get(2)?,
-                        skipped: r.get(3)?,
-                    })
-                })?
-                .collect()
-        })
+        self.read(plain_listens_in)
     }
 
     pub fn any_listens(&self) -> Result<bool> {
@@ -251,17 +221,7 @@ impl Db {
     }
 
     pub fn all_notes(&self) -> Result<Vec<SongNote>> {
-        self.read(|c| {
-            c.prepare("SELECT songId, text, editedAt FROM song_notes")?
-                .query_map([], |r| {
-                    Ok(SongNote {
-                        song_id: SongId(r.get(0)?),
-                        text: r.get(1)?,
-                        edited_at: r.get(2)?,
-                    })
-                })?
-                .collect()
-        })
+        self.read(all_notes_in)
     }
 
     pub fn put_year(&self, y: &SongYear) -> Result<()> {
@@ -350,4 +310,52 @@ impl ListenLog {
     pub fn write(&self, w: ListenWrite) {
         let _ = self.tx.send(w);
     }
+}
+
+pub(crate) fn all_history_in(c: &Connection) -> rusqlite::Result<Vec<HistoryEntry>> {
+    c.prepare("SELECT songId, playedAt FROM history")?
+        .query_map([], |r| {
+            Ok(HistoryEntry {
+                song_id: SongId(r.get(0)?),
+                played_at: r.get(1)?,
+            })
+        })?
+        .collect()
+}
+
+pub(crate) fn all_plays_in(c: &Connection) -> rusqlite::Result<Vec<PlayCount>> {
+    c.prepare("SELECT songId, count, lastPlayedAt FROM plays")?
+        .query_map([], |r| {
+            Ok(PlayCount {
+                song_id: SongId(r.get(0)?),
+                count: r.get(1)?,
+                last_played_at: r.get(2)?,
+            })
+        })?
+        .collect()
+}
+
+pub(crate) fn plain_listens_in(c: &Connection) -> rusqlite::Result<Vec<Listen>> {
+    c.prepare("SELECT startedAt, songId, secondsHeard, skipped FROM listens ORDER BY startedAt")?
+        .query_map([], |r| {
+            Ok(Listen {
+                started_at: r.get(0)?,
+                song_id: SongId(r.get(1)?),
+                seconds_heard: r.get(2)?,
+                skipped: r.get(3)?,
+            })
+        })?
+        .collect()
+}
+
+pub(crate) fn all_notes_in(c: &Connection) -> rusqlite::Result<Vec<SongNote>> {
+    c.prepare("SELECT songId, text, editedAt FROM song_notes")?
+        .query_map([], |r| {
+            Ok(SongNote {
+                song_id: SongId(r.get(0)?),
+                text: r.get(1)?,
+                edited_at: r.get(2)?,
+            })
+        })?
+        .collect()
 }

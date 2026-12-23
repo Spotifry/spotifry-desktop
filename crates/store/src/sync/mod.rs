@@ -2,8 +2,10 @@
 
 mod items;
 
+use crate::db::songs::songs_by_ids_in;
 use crate::{Result, Store, is_path_safe_id};
 use model::{Song, SongId};
+use rusqlite::Connection;
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -47,6 +49,8 @@ pub struct Library {
     pub items: Items,
     /// Playlist uid to the number of `local:` songs in it.
     pub local_counts: BTreeMap<String, u32>,
+    /// Kinds whose stored setting can't be read, so nothing of them counts as removed.
+    pub unreadable: BTreeSet<&'static str>,
 }
 
 /// The format's checks; an item that fails them is never sent.
@@ -90,6 +94,17 @@ fn differs(old: Option<&Value>, new: &Value) -> bool {
 pub fn differences(copy: &Items, now: &Library, local_before: &BTreeMap<String, u32>) -> Changes {
     let marker = ("cleared".to_string(), "listening".to_string());
     let cleared = now.items.get(&marker).is_some_and(|v| differs(copy.get(&marker), v));
+    let failed: BTreeSet<&str> = now
+        .items
+        .iter()
+        .filter(|((kind, key), v)| kind == "playlist" && !passes(kind, key, v))
+        .map(|((_, uid), _)| uid.as_str())
+        .collect();
+    // a playlist that fails is left out whole, and so is a kind that can't be read
+    let left_out = |(kind, key): &(String, String)| {
+        let playlist = matches!(kind.as_str(), "playlist" | "member" | "order");
+        now.unreadable.contains(kind.as_str()) || playlist && failed.contains(key.split('/').next().unwrap_or_default())
+    };
     let set = now
         .items
         .iter()
@@ -101,14 +116,14 @@ pub fn differences(copy: &Items, now: &Library, local_before: &BTreeMap<String, 
                 "play" | "listen" | "history" if cleared => true,
                 _ => differs(copy.get(*k), v),
             };
-            changed && passes(&k.0, &k.1, v)
+            changed && !left_out(k) && passes(&k.0, &k.1, v)
         })
         .map(|(k, v)| (k.clone(), v.clone()))
         .collect();
     let gone = copy
         .keys()
         .filter(|k| !matches!(k.0.as_str(), "saved" | "play" | "listen" | "history" | "cleared"))
-        .filter(|k| !now.items.contains_key(*k))
+        .filter(|k| !now.items.contains_key(*k) && !left_out(k))
         .cloned()
         .collect();
     let keep = now
@@ -141,37 +156,60 @@ fn songs_in<'a>(kind: &str, key: &'a str, value: &'a Value) -> Vec<&'a str> {
     }
 }
 
-impl Store {
-    fn sync_copy(&self, peer: &str) -> Result<Items> {
-        let rows: Vec<(String, String, String)> = self.db.read(|c| {
-            c.prepare("SELECT kind, key, value FROM sync_copy WHERE peer = ?")?
-                .query_map([peer], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?
-                .collect()
-        })?;
-        Ok(rows
-            .into_iter()
-            .filter_map(|(kind, key, v)| Some(((kind, key), serde_json::from_str(&v).ok()?)))
-            .collect())
-    }
+fn sync_copy_in(c: &Connection, peer: &str) -> rusqlite::Result<Items> {
+    let rows: Vec<(String, String, String)> = c
+        .prepare("SELECT kind, key, value FROM sync_copy WHERE peer = ?")?
+        .query_map([peer], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?
+        .collect::<rusqlite::Result<_>>()?;
+    Ok(rows
+        .into_iter()
+        .filter_map(|(kind, key, v)| Some(((kind, key), serde_json::from_str(&v).ok()?)))
+        .collect())
+}
 
+impl Store {
     /// What this device has to tell `peer` since their last sync.
     pub fn sync_changes(&self, peer: &str) -> Result<Changes> {
-        let local_before: BTreeMap<String, u32> = self.db.read(|c| {
-            c.prepare("SELECT uid, count FROM sync_local WHERE peer = ?")?
+        self.db.snapshot(|c| {
+            let local_before: BTreeMap<String, u32> = c
+                .prepare("SELECT uid, count FROM sync_local WHERE peer = ?")?
                 .query_map([peer], |r| Ok((r.get(0)?, r.get(1)?)))?
-                .collect()
-        })?;
-        let mut changes = differences(&self.sync_copy(peer)?, &self.sync_library(peer)?, &local_before);
-        let ids: BTreeSet<SongId> = changes
-            .set
-            .iter()
-            .flat_map(|((kind, key), v)| songs_in(kind, key, v))
-            .map(|id| SongId(id.to_string()))
-            .collect();
-        changes.songs = self.db.songs_by_ids(&ids.into_iter().collect::<Vec<_>>())?;
-        for s in &mut changes.songs {
-            (s.saved_at, s.file_path, s.thumb_path) = (None, None, None);
-        }
-        Ok(changes)
+                .collect::<rusqlite::Result<_>>()?;
+            let mut changes = differences(&sync_copy_in(c, peer)?, &self.library_in(c, peer)?, &local_before);
+            let ids: BTreeSet<SongId> = changes
+                .set
+                .iter()
+                .flat_map(|((kind, key), v)| songs_in(kind, key, v))
+                .map(|id| SongId(id.to_string()))
+                .collect();
+            changes.songs = songs_by_ids_in(c, &ids.into_iter().collect::<Vec<_>>())?;
+            for s in &mut changes.songs {
+                (s.saved_at, s.file_path, s.thumb_path) = (None, None, None);
+            }
+            Ok(changes)
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::{DataPaths, Store};
+
+    #[test]
+    fn an_edit_from_outside_does_not_change_an_open_snapshot() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = Store::open(DataPaths::at(dir.path().to_path_buf())).unwrap();
+        store.db.create_playlist("P", 1).unwrap();
+        let other = rusqlite::Connection::open(store.paths.music_db()).unwrap();
+        store
+            .db
+            .snapshot(|c| {
+                let before = store.library_in(c, "p")?;
+                other.execute("INSERT INTO playlist_songs VALUES (1, 'a', 0, 1)", [])?;
+                assert_eq!(store.library_in(c, "p")?, before);
+                Ok(())
+            })
+            .unwrap();
+        assert_eq!(store.sync_library("p").unwrap().items.len(), 3);
     }
 }

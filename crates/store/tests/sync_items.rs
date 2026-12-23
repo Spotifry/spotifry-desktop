@@ -172,7 +172,7 @@ fn item(kind: &str, k: &str, v: Value) -> ((String, String), Value) {
 fn library(items: Items) -> Library {
     Library {
         items,
-        local_counts: BTreeMap::new(),
+        ..Library::default()
     }
 }
 
@@ -377,6 +377,76 @@ fn bad_old_row_is_left_out() {
 }
 
 #[test]
+fn a_playlist_that_fails_is_left_out_whole() {
+    let lib = Lib::new();
+    let db = &lib.store.db;
+    let p = db.create_playlist(&"x".repeat(17 * 1024), 1).unwrap();
+    db.add_to_playlist(p, A, 2).unwrap();
+    lib.map_uid(p, UID);
+    // synced while the name still passed, with a song removed since
+    lib.set_copy(&Items::from([
+        item("playlist", UID, json!({"name": "Short"})),
+        item("member", &format!("{UID}/{A}"), json!({"addedAt": 1})),
+        item("member", &format!("{UID}/{B}"), json!({"addedAt": 1})),
+        item("order", UID, json!([B, A])),
+    ]));
+    let c = lib.store.sync_changes(PEER).unwrap();
+    assert!(c.set.is_empty() && c.gone.is_empty(), "{:?} {:?}", c.set, c.gone);
+}
+
+/// The kinds reported gone when `key` holds `value` and the copy has two items of `kind`.
+fn gone_with(key: &str, value: PrefValue, kind: &str) -> usize {
+    let lib = Lib::new();
+    lib.store.prefs.edit().put(key, value).commit().unwrap();
+    lib.set_copy(&Items::from([
+        item(kind, "one", json!("v")),
+        item(kind, "two", json!("v")),
+    ]));
+    lib.store.sync_changes(PEER).unwrap().gone.len()
+}
+
+#[test]
+fn unreadable_settings_are_not_removals() {
+    let text = |s: &str| PrefValue::Str(s.into());
+    let lists = [
+        ("add_ons", "addOn"),
+        ("radio_favourites", "station"),
+        ("picked_artists", "artist"),
+        ("artist_names", "artistName"),
+    ];
+    for (key, kind) in lists {
+        assert_eq!(gone_with(key, text("[{broken"), kind), 0, "{key}");
+        assert_eq!(gone_with(key, PrefValue::Int(1), kind), 0, "{key}");
+        assert_eq!(gone_with(key, text(""), kind), 2, "{key}");
+    }
+    assert_eq!(gone_with("add_ons", text("[]"), "addOn"), 2);
+    assert_eq!(gone_with("not_suggested", text("x"), "notSuggested"), 0);
+    assert_eq!(gone_with("not_suggested", PrefValue::Set(vec![]), "notSuggested"), 2);
+    assert_eq!(gone_with("user_name", PrefValue::Int(1), "profile"), 0);
+}
+
+#[test]
+fn empty_artist_fields_are_null() {
+    let lib = Lib::new();
+    lib.store
+        .prefs
+        .edit()
+        .put_string("artist_names", Some("X\t\t\t\t"))
+        .put_string("picked_artists", Some("X\t\t"))
+        .commit()
+        .unwrap();
+    let items = lib.items();
+    assert_eq!(
+        items[&("artistName".to_string(), "X".to_string())],
+        json!({"show": null, "style": "", "logoFile": null, "tint": null})
+    );
+    assert_eq!(
+        items[&("artist".to_string(), "x".to_string())],
+        json!({"name": "X", "url": "", "thumbnailUrl": null})
+    );
+}
+
+#[test]
 fn missing_picture_sends_the_old_hash() {
     let (lib, _) = everything();
     let paths = &lib.store.paths;
@@ -403,6 +473,7 @@ fn gained_local_song_sets_keep() {
         let library = Library {
             items: Items::new(),
             local_counts: at(now),
+            ..Library::default()
         };
         let keep = differences(&Items::new(), &library, &at(before)).keep;
         assert_eq!(keep.contains(UID), want, "{before} -> {now}");

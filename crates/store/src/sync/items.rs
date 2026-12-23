@@ -1,13 +1,17 @@
 //! Lists the library as sync items. Text and settings go out as stored, never cleaned or typed.
 
-use super::{Items, Library, SONG_KEYED};
+use super::{Items, Library, SONG_KEYED, sync_copy_in};
+use crate::db::history::{all_history_in, all_notes_in, all_plays_in, plain_listens_in};
+use crate::db::playlists::{all_playlist_songs_in, all_playlists_in};
+use crate::db::songs::all_songs_in;
 use crate::{
     LOCAL_PREFIX, MAX_COVER_BYTES, PrefValue, Result, Store, is_jpeg, is_path_safe_id, is_plain_file_name, is_png,
 };
 use model::PlaylistId;
+use rusqlite::Connection;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::Path;
 
 /// The hash of `dir/name`, or `before` when the file can't be sent.
@@ -24,11 +28,34 @@ fn picture(dir: &Path, name: Option<&str>, ok: fn(&[u8]) -> bool, before: Option
         .unwrap_or(Value::Null)
 }
 
-fn json_list(raw: Option<PrefValue>) -> Vec<Value> {
-    match raw {
-        Some(PrefValue::Str(s)) => serde_json::from_str(&s).unwrap_or_default(),
-        _ => Vec::new(),
+/// The entries `read` takes from a stored setting; `None` when the setting holds something it can't read.
+fn entries<T>(stored: Option<&PrefValue>, read: impl Fn(&str) -> Option<Vec<T>>) -> Option<Vec<T>> {
+    match stored {
+        None => Some(Vec::new()),
+        Some(PrefValue::Str(s)) if s.trim().is_empty() => Some(Vec::new()),
+        Some(PrefValue::Str(s)) => read(s),
+        Some(_) => None,
     }
+}
+
+/// A JSON list; one where no entry can be read is unreadable too.
+fn json_entries<T>(raw: &str, read: impl Fn(Value) -> Option<T>) -> Option<Vec<T>> {
+    let list: Vec<Value> = serde_json::from_str(raw).ok()?;
+    let empty = list.is_empty();
+    let out: Vec<T> = list.into_iter().filter_map(read).collect();
+    (empty || !out.is_empty()).then_some(out)
+}
+
+/// Tab-separated lines of `N` fields with a name in the first; text with no such line is unreadable.
+fn line_entries<const N: usize>(stored: Option<&PrefValue>) -> Option<Vec<[String; N]>> {
+    entries(stored, |raw| {
+        let out: Vec<[String; N]> = raw
+            .lines()
+            .filter_map(|l| <[String; N]>::try_from(l.split('\t').map(String::from).collect::<Vec<_>>()).ok())
+            .filter(|f| !f[0].trim().is_empty())
+            .collect();
+        (!out.is_empty()).then_some(out)
+    })
 }
 
 /// The first item under a key counts.
@@ -39,21 +66,25 @@ fn put(items: &mut Items, kind: &str, key: impl Into<String>, value: Value) {
 impl Store {
     /// `peer` is the phone's key id; it decides the playlist uids and the hashes of missing pictures.
     pub fn sync_library(&self, peer: &str) -> Result<Library> {
-        let copy = self.sync_copy(peer)?;
+        self.db.snapshot(|c| self.library_in(c, peer))
+    }
+
+    /// `sync_library` on a connection the caller holds; it must not call back into `self.db`, which is locked.
+    pub(crate) fn library_in(&self, c: &Connection, peer: &str) -> rusqlite::Result<Library> {
+        let copy = sync_copy_in(c, peer)?;
         let before = |kind: &str, key: &str, field: &str| copy.get(&(kind.into(), key.into())).map(|v| &v[field]);
         let mut items = Items::new();
         let mut local_counts = BTreeMap::new();
 
-        let uids: HashMap<i64, String> = self.db.read(|c| {
-            c.prepare("SELECT localId, uid FROM sync_playlists WHERE peer = ?")?
-                .query_map([peer], |r| Ok((r.get(0)?, r.get(1)?)))?
-                .collect()
-        })?;
+        let uids: HashMap<i64, String> = c
+            .prepare("SELECT localId, uid FROM sync_playlists WHERE peer = ?")?
+            .query_map([peer], |r| Ok((r.get(0)?, r.get(1)?)))?
+            .collect::<rusqlite::Result<_>>()?;
         let mut rows: HashMap<PlaylistId, Vec<_>> = HashMap::new();
-        for r in self.db.all_playlist_songs()? {
+        for r in all_playlist_songs_in(c)? {
             rows.entry(r.playlist_id).or_default().push(r);
         }
-        for p in self.db.all_playlists()? {
+        for p in all_playlists_in(c)? {
             let uid = uids.get(&p.id.0).cloned().unwrap_or_else(|| format!("new:{}", p.id.0));
             let cover = before("playlist", &uid, "cover");
             let logo = before("playlist", &uid, "nameLogo");
@@ -84,10 +115,10 @@ impl Store {
             put(&mut items, "order", uid, json!(order));
         }
 
-        for s in self.db.all_songs()?.into_iter().filter(|s| s.file_path.is_some()) {
+        for s in all_songs_in(c)?.into_iter().filter(|s| s.file_path.is_some()) {
             put(&mut items, "saved", s.id.0, json!({"savedAt": s.saved_at.unwrap_or(0)}));
         }
-        for n in self.db.all_notes()? {
+        for n in all_notes_in(c)? {
             put(
                 &mut items,
                 "note",
@@ -95,7 +126,7 @@ impl Store {
                 json!({"text": n.text, "editedAt": n.edited_at}),
             );
         }
-        for p in self.db.all_plays()? {
+        for p in all_plays_in(c)? {
             put(
                 &mut items,
                 "play",
@@ -103,18 +134,17 @@ impl Store {
                 json!({"count": p.count, "lastPlayedAt": p.last_played_at}),
             );
         }
-        for l in self.db.plain_listens()?.into_iter().filter(|l| !l.song_id.is_local()) {
+        for l in plain_listens_in(c)?.into_iter().filter(|l| !l.song_id.is_local()) {
             let value = json!({"songId": l.song_id.0, "secondsHeard": l.seconds_heard, "skipped": l.skipped});
             put(&mut items, "listen", l.started_at.to_string(), value);
         }
-        for h in self.db.all_history()? {
+        for h in all_history_in(c)? {
             put(&mut items, "history", h.song_id.0, json!({"playedAt": h.played_at}));
         }
-        let cleared: Vec<(String, i64)> = self.db.read(|c| {
-            c.prepare("SELECT id, at FROM sync_cleared")?
-                .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
-                .collect()
-        })?;
+        let cleared: Vec<(String, i64)> = c
+            .prepare("SELECT id, at FROM sync_cleared")?
+            .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
+            .collect::<rusqlite::Result<_>>()?;
         for (id, at) in cleared {
             put(&mut items, "cleared", "listening", json!({"id": id, "at": at}));
         }
@@ -124,58 +154,89 @@ impl Store {
                 put(&mut items, "trim", song, json!(s));
             }
         }
-        self.setting_items(&mut items, &before);
+        let unreadable = self.setting_items(&mut items, &before);
 
         items.retain(|(kind, key), _| !(SONG_KEYED.contains(&kind.as_str()) && key.starts_with(LOCAL_PREFIX)));
-        Ok(Library { items, local_counts })
+        Ok(Library {
+            items,
+            local_counts,
+            unreadable,
+        })
     }
 
-    fn setting_items<'a>(&self, items: &mut Items, before: &impl Fn(&str, &str, &str) -> Option<&'a Value>) {
+    /// Returns the kinds whose setting can't be read.
+    fn setting_items<'a>(
+        &self,
+        items: &mut Items,
+        before: &impl Fn(&str, &str, &str) -> Option<&'a Value>,
+    ) -> BTreeSet<&'static str> {
         let prefs = self.prefs.all();
-        let text = |key: &str| match prefs.get(key) {
-            Some(PrefValue::Str(s)) => Some(s.as_str()),
-            _ => None,
-        };
+        let mut unreadable = BTreeSet::new();
         for key in ["user_name", "user_bio", "user_frame"] {
-            if let Some(v) = text(key) {
-                put(items, "profile", key, json!(v));
+            match prefs.get(key) {
+                Some(PrefValue::Str(v)) => put(items, "profile", key, json!(v)),
+                Some(_) => _ = unreadable.insert("profile"),
+                None => {}
             }
         }
-        for line in text("picked_artists").unwrap_or_default().lines() {
-            let f: Vec<&str> = line.split('\t').collect();
-            if f.len() == 3 && !f[0].trim().is_empty() {
-                let thumb = Some(f[2]).filter(|t| !t.is_empty());
-                let value = json!({"name": f[0], "url": f[1], "thumbnailUrl": thumb});
-                put(items, "artist", f[0].trim().to_lowercase(), value);
+        match line_entries::<3>(prefs.get("picked_artists")) {
+            Some(lines) => {
+                for [name, url, thumb] in lines {
+                    let thumb = Some(thumb).filter(|t| !t.is_empty());
+                    let key = name.trim().to_lowercase();
+                    put(
+                        items,
+                        "artist",
+                        key,
+                        json!({"name": name, "url": url, "thumbnailUrl": thumb}),
+                    );
+                }
             }
+            None => _ = unreadable.insert("artist"),
         }
-        let logos = self.paths.artist_logos();
-        for line in text("artist_names").unwrap_or_default().lines() {
-            let f: Vec<&str> = line.split('\t').collect();
-            if f.len() == 5 && !f[0].trim().is_empty() {
-                let tint = match f[4] {
-                    "1" => Some(true),
-                    "0" => Some(false),
-                    _ => None,
-                };
-                let logo = picture(&logos, Some(f[3]), is_png, before("artistName", f[0], "logoFile"));
-                let value = json!({"show": f[1], "style": f[2], "logoFile": logo, "tint": tint});
-                put(items, "artistName", f[0], value);
+        match line_entries::<5>(prefs.get("artist_names")) {
+            Some(lines) => {
+                let logos = self.paths.artist_logos();
+                for [key, show, style, file, tint] in lines {
+                    let show = Some(show).filter(|s| !s.is_empty());
+                    let tint = match tint.as_str() {
+                        "1" => Some(true),
+                        "0" => Some(false),
+                        _ => None,
+                    };
+                    let logo = picture(&logos, Some(&file), is_png, before("artistName", &key, "logoFile"));
+                    let value = json!({"show": show, "style": style, "logoFile": logo, "tint": tint});
+                    put(items, "artistName", key, value);
+                }
             }
+            None => _ = unreadable.insert("artistName"),
         }
-        if let Some(PrefValue::Set(songs)) = prefs.get("not_suggested") {
-            for song in songs {
-                put(items, "notSuggested", song, json!(true));
+        match prefs.get("not_suggested") {
+            Some(PrefValue::Set(songs)) => {
+                for song in songs {
+                    put(items, "notSuggested", song, json!(true));
+                }
             }
+            Some(_) => _ = unreadable.insert("notSuggested"),
+            None => {}
         }
-        for o in json_list(prefs.get("add_ons").cloned()) {
-            if let (Some(base), Some(name)) = (o["base"].as_str(), o["name"].as_str()) {
-                put(items, "addOn", base, json!({"name": name, "base": base}));
-            }
-        }
-        for o in json_list(prefs.get("radio_favourites").cloned()) {
-            if let Some(uuid) = o["stationuuid"].as_str().map(String::from) {
-                put(items, "station", uuid, o);
+        let add_ons = entries(prefs.get("add_ons"), |raw| {
+            json_entries(raw, |o| {
+                let (base, name) = (o["base"].as_str()?, o["name"].as_str()?);
+                Some((base.to_string(), json!({"name": name, "base": base})))
+            })
+        });
+        let stations = entries(prefs.get("radio_favourites"), |raw| {
+            json_entries(raw, |o| Some((o["stationuuid"].as_str()?.to_string(), o)))
+        });
+        for (kind, list) in [("addOn", add_ons), ("station", stations)] {
+            match list {
+                Some(list) => {
+                    for (key, value) in list {
+                        put(items, kind, key, value);
+                    }
+                }
+                None => _ = unreadable.insert(kind),
             }
         }
         for (key, v) in &prefs {
@@ -186,5 +247,6 @@ impl Store {
                 put(items, "lyricsPick", song, json!(s));
             }
         }
+        unreadable
     }
 }

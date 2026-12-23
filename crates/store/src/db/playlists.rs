@@ -2,7 +2,7 @@ use super::songs::song_from_row;
 use super::{Db, PlaylistRow, PlaylistSongRow};
 use crate::Result;
 use model::{Playlist, PlaylistId, Song, SongId};
-use rusqlite::{OptionalExtension, Row, params};
+use rusqlite::{Connection, OptionalExtension, Row, params};
 use std::collections::HashSet;
 
 fn playlist_from_row(r: &Row) -> rusqlite::Result<Playlist> {
@@ -216,17 +216,11 @@ impl Db {
     }
 
     pub fn all_playlists(&self) -> Result<Vec<Playlist>> {
-        self.read(|c| {
-            let mut st = c.prepare(&format!("SELECT {PLAYLIST_COLS} FROM playlists ORDER BY id"))?;
-            st.query_map([], playlist_from_row)?.collect()
-        })
+        self.read(all_playlists_in)
     }
 
     pub fn all_playlist_songs(&self) -> Result<Vec<PlaylistSongRow>> {
-        self.read(|c| {
-            let mut st = c.prepare("SELECT * FROM playlist_songs ORDER BY playlistId, position")?;
-            st.query_map([], row_from_row)?.collect()
-        })
+        self.read(all_playlist_songs_in)
     }
 
     pub fn playlist_songs(&self, id: PlaylistId) -> Result<Vec<Song>> {
@@ -256,4 +250,14 @@ impl Db {
     fn songs_of(&self, sql: &str, id: PlaylistId) -> Result<Vec<Song>> {
         self.read(|c| c.prepare(sql)?.query_map([id.0], song_from_row)?.collect())
     }
+}
+
+pub(crate) fn all_playlists_in(c: &Connection) -> rusqlite::Result<Vec<Playlist>> {
+    let mut st = c.prepare(&format!("SELECT {PLAYLIST_COLS} FROM playlists ORDER BY id"))?;
+    st.query_map([], playlist_from_row)?.collect()
+}
+
+pub(crate) fn all_playlist_songs_in(c: &Connection) -> rusqlite::Result<Vec<PlaylistSongRow>> {
+    let mut st = c.prepare("SELECT * FROM playlist_songs ORDER BY playlistId, position")?;
+    st.query_map([], row_from_row)?.collect()
 }
