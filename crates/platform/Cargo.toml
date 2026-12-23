@@ -17,7 +17,7 @@ fake = []
 
 [dependencies]
 model = { path = "../model" }
-tokio = { workspace = true, features = ["sync", "rt", "time"] }
+tokio = { workspace = true, features = ["sync", "rt", "time", "net", "io-util", "macros"] }
 serde_json.workspace = true
 serde.workspace = true
 thiserror.workspace = true
@@ -36,6 +36,13 @@ sha2 = "0.10"
 subtle = "2.6"
 if-addrs = "0.16"
 rcgen = { version = "0.14", default-features = false, features = ["ring", "pem"] }
+async-trait.workspace = true
+# no "logging" and no aws-lc: only the ring provider the sync listener names
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12"] }
+hyper = { version = "1", features = ["http1", "server"] }
+hyper-util = { version = "0.1", features = ["tokio"] }
+http-body-util = "0.1"
 twilight-gateway = { version = "0.16.0", default-features = false, features = ["rustls-ring", "rustls-platform-verifier", "zlib-stock"] }
 twilight-model = { version = "0.16.0", default-features = false }
 # 0.6 has Discord's end-to-end voice encryption (DAVE) through `davey`, which Discord requires of bots

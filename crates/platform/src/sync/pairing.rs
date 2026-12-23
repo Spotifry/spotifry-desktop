@@ -8,7 +8,7 @@ use subtle::ConstantTimeEq;
 
 use super::{KeyId, PORT};
 
-const LIFETIME: Duration = Duration::from_secs(120);
+pub(super) const LIFETIME: Duration = Duration::from_secs(120);
 const TRIES: u8 = 5;
 
 /// The 6 digits both screens show.
@@ -26,6 +26,14 @@ pub fn digits(desktop: &KeyId, phone: &KeyId, secret: &[u8; 32]) -> String {
 /// The phone refuses the whole code if it holds any other kind of address.
 fn accepted(address: &Ipv4Addr) -> bool {
     address.is_private() || address.is_link_local()
+}
+
+/// Whether a sender is on this network or this computer. Everyone else is ignored.
+pub fn is_private(address: IpAddr) -> bool {
+    match address.to_canonical() {
+        IpAddr::V4(a) => accepted(&a) || a.is_loopback(),
+        IpAddr::V6(a) => a.is_loopback(),
+    }
 }
 
 /// The text of the QR code, or `None` with no address the phone accepts.
@@ -109,11 +117,14 @@ impl Pairing {
         &self.secret
     }
 
+    /// Whether the right secret would still work.
+    pub fn is_open(&self, now: Instant) -> bool {
+        self.phone.is_none() && self.wrong < TRIES && now.saturating_duration_since(self.opened) < LIFETIME
+    }
+
     /// True once, for the right secret, in time and before too many wrong tries.
     pub fn try_secret(&mut self, phone: KeyId, name: &str, secret: &[u8], now: Instant) -> bool {
-        let dead =
-            self.phone.is_some() || self.wrong >= TRIES || now.saturating_duration_since(self.opened) >= LIFETIME;
-        if dead {
+        if !self.is_open(now) {
             return false;
         }
         if !bool::from(self.secret[..].ct_eq(secret)) {

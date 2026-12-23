@@ -11,9 +11,7 @@ pub struct Identity {
     pub id: KeyId,
     /// The key was made by this `open`, so pairings saved for an older one are dead.
     pub is_new: bool,
-    #[cfg_attr(not(test), expect(dead_code, reason = "for the TLS listener"))]
     pub(crate) certificate_der: Vec<u8>,
-    #[cfg_attr(not(test), expect(dead_code, reason = "for the TLS listener"))]
     pub(crate) key_der: Vec<u8>,
 }
 
