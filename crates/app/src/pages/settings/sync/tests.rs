@@ -719,6 +719,51 @@ fn a_lost_count_is_never_cut() {
     }
 }
 
+/// Puts these in the stored list, as a sync would.
+fn with_add_ons(d: &mut Desk, list: serde_json::Value) {
+    let list = list.as_array().unwrap().clone();
+    d.h.settings().change_add_ons(|l| *l = list);
+    d.rest();
+}
+
+#[test]
+fn an_add_on_from_the_phone_is_shown_until_it_is_opened() {
+    let entry = |key: &str, name: &str, on: bool, from: Option<&str>| serde_json::json!({"key": key, "base": format!("https://{key}.example"), "name": name, "on": on, "from": from});
+    let mut d = Desk::new(paired(&[(PIXEL, "Pixel 8")]));
+    with_add_ons(
+        &mut d,
+        serde_json::json!([
+            entry("mine", "Mine", false, None),
+            entry("used", "Used", true, Some("Pixel 8")),
+            entry(
+                "new",
+                &format!("New\u{202E}one{}", "x".repeat(100)),
+                false,
+                Some("Pixel\u{202E} 8")
+            ),
+        ]),
+    );
+    let name = format!("Newone{}…", "x".repeat(18));
+    d.says(&[
+        &format!("New add-on: {name}"),
+        "It came from Pixel 8 and is off on this computer.",
+        "Open add-ons",
+    ]);
+    d.silent(&["New add-on: Mine", "New add-on: Used"]);
+    d.by_keys(sub(id("sync.add-on"), 0));
+    d.rest();
+    d.says(&["Lossless", "Add an add-on"]);
+    let stored = d.h.settings().add_ons_raw().unwrap();
+    assert!(!stored.contains("from") && stored.contains("new.example"), "{stored}");
+    d.h.post(Msg::Nav(NavMsg::Go(Route::Radio)));
+    d.rest();
+    d.h.settings().set_settings_group("Sync");
+    d.h.post(Msg::Nav(NavMsg::Go(Route::Settings)));
+    d.rest();
+    d.says(&["Pixel 8 · not synced yet"]);
+    d.silent(&["New add-on"]);
+}
+
 #[test]
 fn names_from_outside_stay_short_and_in_their_place() {
     assert_eq!(phone_name("Pixel 8"), "Pixel 8");

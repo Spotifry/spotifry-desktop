@@ -159,6 +159,16 @@ fn load(cx: &AppCx) -> (Vec<String>, Vec<AddOn>) {
     (full_order(&order, &add_ons), add_ons)
 }
 
+/// Add-ons a sync brought, turned off, that weren't looked at yet: name and the phone's name, both as they came.
+pub(super) fn arrived(cx: &AppCx) -> Vec<(String, String)> {
+    let list: Vec<serde_json::Value> =
+        serde_json::from_str(&cx.settings.add_ons_raw().unwrap_or_default()).unwrap_or_default();
+    list.iter()
+        .filter(|a| a["on"] == false)
+        .filter_map(|a| Some((a["name"].as_str()?.into(), a["from"].as_str()?.into())))
+        .collect()
+}
+
 fn write_order(cx: &AppCx, order: &[String]) {
     cx.settings
         .set_lossless_order_raw(&serde_json::to_string(order).unwrap_or_default());
@@ -243,6 +253,13 @@ pub fn view(ui: &mut Ui, cx: &mut AppCx, back: &mut bool) -> El<'static> {
     let me = id("lossless");
     let mut st = std::mem::take(ui.memory::<State>(me));
     let (g, r, sw, up, dn, rm) = (100, 200, 300, 400, 500, 600);
+    if !arrived(cx).is_empty() {
+        cx.settings.change_add_ons(|list| {
+            for a in list.iter_mut().filter_map(|a| a.as_object_mut()) {
+                a.remove("from");
+            }
+        });
+    }
 
     // what was done this frame comes first, so the rows below are drawn from the new order
     let (cur, add_ons) = load(cx);

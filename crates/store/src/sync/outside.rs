@@ -73,8 +73,7 @@ impl Store {
                 })?;
             }
             if !settings.is_empty() {
-                self.prefs
-                    .update(|map| self.write_settings(map, &settings, &todo.logos))?;
+                self.prefs.update(|map| self.write_settings(map, &settings, &todo))?;
             }
             if !todo.waiting.is_empty() {
                 self.restore.add(&todo.waiting)?;
@@ -118,7 +117,7 @@ impl Store {
     }
 
     /// Runs inside the settings file's lock, so it compares with the values it replaces.
-    fn write_settings(&self, map: &mut BTreeMap<String, PrefValue>, ops: &[&Op], logos: &BTreeMap<String, String>) {
+    fn write_settings(&self, map: &mut BTreeMap<String, PrefValue>, ops: &[&Op], todo: &Todo) {
         let old: BTreeMap<Key, &Value> = ops
             .iter()
             .filter_map(|op| Some((id(&op.kind, &op.key), op.old.as_ref()?)))
@@ -130,7 +129,7 @@ impl Store {
         for op in ops {
             let k = id(&op.kind, &op.key);
             if same(now.get(&k), op.old.as_ref()) {
-                write_setting(map, op, logos.get(&op.key));
+                write_setting(map, op, todo.logos.get(&op.key), todo.from.as_deref());
             }
         }
     }
@@ -145,7 +144,7 @@ fn put_text(map: &mut BTreeMap<String, PrefValue>, key: &str, new: Option<&Value
 }
 
 /// Changes one item. The caller has checked that it still has its old value.
-fn write_setting(map: &mut BTreeMap<String, PrefValue>, op: &Op, logo: Option<&String>) {
+fn write_setting(map: &mut BTreeMap<String, PrefValue>, op: &Op, logo: Option<&String>, from: Option<&str>) {
     let (key, new) = (op.key.as_str(), op.new.as_ref());
     match op.kind.as_str() {
         "profile" if is_text(map, key) => put_text(map, key, new),
@@ -203,6 +202,8 @@ fn write_setting(map: &mut BTreeMap<String, PrefValue>, op: &Op, logo: Option<&S
                 // short and safe, as the app drops an add-on whose key isn't
                 "key": format!("s{:.12x}", Sha256::digest(key)),
                 "base": key, "name": v["name"], "version": "", "on": false, "wifiOnly": false,
+                // for the Sync page, until the user has seen the add-on
+                "from": from,
             })),
             (_, None) => list.retain(|o| o["base"] != key),
         }),

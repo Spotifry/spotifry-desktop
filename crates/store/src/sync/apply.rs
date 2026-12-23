@@ -73,6 +73,9 @@ pub(super) struct Todo {
     pub(super) waiting: Vec<SongId>,
     /// Old and new picture files; the ones nothing uses are deleted.
     pub(super) files: Vec<(Place, String)>,
+    /// The other device's name, kept with an add-on that is new here.
+    #[serde(default)]
+    pub(super) from: Option<String>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]

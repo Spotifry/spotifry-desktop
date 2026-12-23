@@ -24,6 +24,10 @@ impl SoundState {
     pub fn lossless_open(&self) -> bool {
         self.lossless_open
     }
+
+    pub fn open_lossless(&mut self) {
+        self.lossless_open = true;
+    }
 }
 
 pub fn silence_note(db: i32) -> String {

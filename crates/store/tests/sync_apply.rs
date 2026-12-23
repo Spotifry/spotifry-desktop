@@ -1338,6 +1338,19 @@ fn new_add_on_starts_off() {
     assert!((1..=24).contains(&k.len()) && k.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit()));
 }
 
+#[test]
+fn a_new_add_on_knows_the_phone_it_came_from() {
+    let (phone, desktop) = synced_pair(everything);
+    phone.settings.change_add_ons(|l| {
+        l[0]["name"] = json!("Uno");
+        l.push(json!({"key": "two", "base": "https://a.example/two", "name": "Two", "on": true}));
+    });
+    sync(&phone, &desktop).unwrap();
+    assert_settled(&phone, &desktop);
+    let raw: Value = serde_json::from_str(&desktop.settings.add_ons_raw().unwrap()).unwrap();
+    assert_eq!((&raw[0]["from"], &raw[1]["from"]), (&json!(null), &json!("Pixel")));
+}
+
 /// Adds a song that never leaves the device.
 fn add_local(d: &Device, p: PlaylistId, song: &str) {
     d.song(song);

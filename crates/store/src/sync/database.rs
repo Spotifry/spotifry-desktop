@@ -37,6 +37,7 @@ impl Store {
 
         let mut todo = Todo {
             files: pictures.iter().map(|p| (p.place, p.name.clone())).collect(),
+            from: tx.query_row("SELECT name FROM sync_peers WHERE peer = ?", [peer], |r| r.get(0))?,
             ..Todo::default()
         };
         // a marker that came during the sync wins, unless the one in `ops` is a later clear

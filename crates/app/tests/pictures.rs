@@ -124,13 +124,18 @@ fn draw_sync() {
     let arabic = "هاتف آنا الجديد";
     let (pair, matches, help) = (id("sync.pair"), id("sync.match"), id("sync.help"));
     let phone = sub(id("sync.phone"), 0);
-    let start = |w, h, accent| {
+    let start = |w, h, accent, add_on: bool| {
         let mut fake = None;
         let mut hn = Harness::start_with(w, h, |s| {
             let (sync, f) = FakeSync::start(app::testkit::sync_options());
             s.sync = sync;
             s.store.settings.set_settings_group("Sync");
             s.store.settings.set_accent(accent, 0);
+            if add_on {
+                let new = serde_json::json!({"key": "one", "base": "https://a.example", "name": "Harbor", "on": false,
+                                             "from": "Pixel 8"});
+                s.store.settings.change_add_ons(|l| l.push(new));
+            }
             fake = Some(f);
         });
         hn.post(Msg::Nav(NavMsg::Go(Route::Settings)));
@@ -147,7 +152,7 @@ fn draw_sync() {
         asking: Some((
             [1; 32],
             store::Loss {
-                songs: 61,
+                songs: 334,
                 playlists: 4,
                 notes: 21,
             },
@@ -178,6 +183,7 @@ fn draw_sync() {
             phones(&["Pixel 8", &long, arabic, &piled]),
             None,
         ),
+        ("4-paired-add-on", None, phones(&["Pixel 8"]), None),
         ("5-unpair", None, phones(&["Pixel 8"]), Some(phone)),
         ("5-unpair-long", None, phones(&[&long]), Some(phone)),
         ("5-unpair-rtl", None, phones(&[arabic]), Some(phone)),
@@ -221,7 +227,7 @@ fn draw_sync() {
     ];
     let shoot = |w, h, accent, name: &str, only: &str| {
         for (scene, before, view, after) in scenes.iter().filter(|(s, ..)| s.contains(only)) {
-            let (mut hn, fake) = start(w, h, accent);
+            let (mut hn, fake) = start(w, h, accent, scene.contains("add-on"));
             hn.system_fonts();
             wait(&mut hn);
             before.iter().for_each(|b| hn.click(*b));

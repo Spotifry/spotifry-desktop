@@ -8,7 +8,7 @@ mod tests;
 
 pub(crate) use question::{RemovalQuestion, SETTLE};
 
-use super::SettingsPage;
+use super::{SettingsGroup, SettingsPage, lossless};
 use crate::pages::dialogs::ConfirmDialog;
 use crate::pages::kit::{ItemOpts, action, item, section};
 use crate::{AppCx, SyncCmd, SyncStatus, SyncView};
@@ -26,13 +26,19 @@ const PORT_TAKEN: &str = "Another app is using port 47821. Close that app, then 
 pub struct SyncState {
     // rows borrow their words from the page
     phones: Vec<(String, String)>,
+    /// Title and line of each add-on that came by sync.
+    add_ons: Vec<(String, String)>,
     trouble: String,
     /// When "Try again" was pressed.
     tried: Option<f32>,
 }
 
-/// A phone's name as it is shown: it comes from outside, so it is cleaned and cut.
 fn phone_name(raw: &str) -> String {
+    outside_name(raw, "Unnamed phone")
+}
+
+/// A name as it is shown: it comes from outside, so it is cleaned and cut.
+fn outside_name(raw: &str, unnamed: &str) -> String {
     let mut marks = 0;
     let mut whole = store::clean_name(raw, usize::MAX);
     whole.retain(|c| {
@@ -41,7 +47,7 @@ fn phone_name(raw: &str) -> String {
     });
     let mut name = store::clean_name(&whole, NAME_MAX);
     if name.is_empty() {
-        return "Unnamed phone".into();
+        return unnamed.into();
     }
     if name.len() < whole.len() {
         name.push('…');
@@ -150,6 +156,26 @@ pub fn view<'a>(ui: &mut Ui, cx: &mut AppCx, page: &'a mut SettingsPage) -> El<'
             rows.push(item(ui, id("sync.trouble"), "Sync problem", Some(&words.trouble), bad, None).0);
         }
         _ => {}
+    }
+    words.add_ons = (lossless::arrived(cx).iter())
+        .map(|(name, phone)| {
+            (
+                format!("New add-on: {}", outside_name(name, "Unnamed add-on")),
+                format!("It came from {} and is off on this computer.", phone_name(phone)),
+            )
+        })
+        .collect();
+    for (i, (title, line)) in words.add_ons.iter().enumerate() {
+        let label = "Open add-ons";
+        let row_id = sub(id("sync.add-on"), i as u64);
+        let (row, open) = item(ui, row_id, title, Some(line), clickable, Some(action(label, false)));
+        if open {
+            page.group = SettingsGroup::Sound;
+            cx.settings.set_settings_group(page.group.key());
+            page.sound.open_lossless();
+            ui.wake_in(std::time::Duration::ZERO);
+        }
+        rows.push(row.label(label).value(format!("{title}. {line}")));
     }
     for (i, ((phone, ..), (name, line))) in v.phones.iter().zip(&words.phones).enumerate() {
         let row_id = sub(id("sync.phone"), i as u64);
