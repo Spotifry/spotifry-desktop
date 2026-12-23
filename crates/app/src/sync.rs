@@ -8,6 +8,7 @@ use platform::sync::{Identity, KeyId, PORT, PairingState, SyncServer, Tuning, co
 use std::net::{Ipv4Addr, SocketAddr};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 use store::{Loss, Store};
 use tokio::sync::{mpsc, oneshot, watch};
@@ -129,24 +130,36 @@ pub struct PhoneSync {
     orders: mpsc::UnboundedSender<Order>,
     view: watch::Receiver<SyncView>,
     options: SyncOptions,
+    cancels: Arc<AtomicUsize>,
 }
 
 impl PhoneSync {
     pub fn start(rt: &tokio::runtime::Handle, store: Store, options: SyncOptions) -> PhoneSync {
         let (host, view) = Host::new(store);
         let (orders, inbox) = mpsc::unbounded_channel();
+        let cancels = Arc::new(AtomicUsize::new(0));
         let desk = Desk {
             host: Arc::new(host),
             options: options.clone(),
             server: None,
             next: None,
             asked: false,
+            read_again: None,
+            cancels: cancels.clone(),
         };
         rt.spawn(desk.run(inbox));
-        PhoneSync { orders, view, options }
+        PhoneSync {
+            orders,
+            view,
+            options,
+            cancels,
+        }
     }
 
     pub fn send(&self, c: SyncCmd) {
+        if c == SyncCmd::CancelPairing {
+            self.cancels.fetch_add(1, Ordering::Relaxed);
+        }
         let _ = self.orders.send(Order::Do(c));
     }
 
@@ -180,6 +193,10 @@ struct Desk {
     next: Option<Instant>,
     /// A phone waited for the user's answer since the last code.
     asked: bool,
+    /// When to read the paired phones again after a failure.
+    read_again: Option<Instant>,
+    /// How many `CancelPairing` still wait in the inbox. An answer that is being carried out looks here.
+    cancels: Arc<AtomicUsize>,
 }
 
 impl Desk {
@@ -189,13 +206,19 @@ impl Desk {
         if let Err(e) = finished {
             log::warn!("sync: couldn't finish the last sync, the next one tries again: {e}");
         }
-        self.host.read_phones().await;
+        self.read_phones().await;
         loop {
             self.tidy().await;
             tokio::select! {
                 order = inbox.recv() => match order {
-                    Some(Order::Do(c)) if !self.host.is_stopped() => self.carry_out(c).await,
-                    Some(Order::Do(_)) => {}
+                    Some(Order::Do(c)) => {
+                        if c == SyncCmd::CancelPairing {
+                            self.cancels.fetch_sub(1, Ordering::Relaxed);
+                        }
+                        if !self.host.is_stopped() {
+                            self.carry_out(c).await;
+                        }
+                    }
                     Some(Order::Stop(stopped)) => {
                         self.stop().await;
                         let _ = stopped.send(());
@@ -205,8 +228,14 @@ impl Desk {
                 },
                 () = pairing_changed(&mut self.server) => {}
                 () = passed(self.next) => {}
+                () = passed(self.read_again) => self.read_phones().await,
             }
         }
+    }
+
+    async fn read_phones(&mut self) {
+        let read = self.host.read_phones().await;
+        self.read_again = (!read).then(|| Instant::now() + RETRY);
     }
 
     /// Shows the pairing as it is now, and makes the port fit: open while a phone is paired or being paired.
@@ -240,7 +269,7 @@ impl Desk {
         self.next = None;
         self.host.set_pairing(PairingState::Closed);
         self.host.set_door(SyncStatus::Off);
-        self.host.wait_for_turn().await;
+        drop(self.host.turn().await);
     }
 
     async fn open(&mut self, to_pair: bool) {
@@ -344,10 +373,17 @@ impl Desk {
             server.answer_pairing(phone, false);
             return;
         }
+        // a sync that lands while the tables are read one by one would leave half of it in the backup
+        let turn = self.host.turn().await;
         let saved = self.host.with_store(|s| save_backup(&s)).await;
+        drop(turn);
         if let Err(e) = saved {
             log::warn!("sync: no pairing, because the backup couldn't be saved: {e}");
             self.host.set_problem(Some(PairProblem::NoBackup));
+            server.answer_pairing(phone, false);
+            return;
+        }
+        if self.cancels.load(Ordering::Relaxed) > 0 {
             server.answer_pairing(phone, false);
             return;
         }
@@ -422,9 +458,8 @@ mod tests {
         assert_eq!(key_id(&"é".repeat(32)), None);
     }
 
-    /// The phone stops waiting while the backup is written, so nothing may be left of it.
-    #[tokio::test]
-    async fn a_phone_that_no_longer_waits_is_not_kept() {
+    /// A desk whose page shows the digits of a phone.
+    async fn asked() -> (Desk, Store, KeyId) {
         use rcgen::{CertificateParams, KeyPair, PKCS_ECDSA_P256_SHA256};
         let store = Store::in_memory();
         let (host, view) = Host::new(store.clone());
@@ -434,6 +469,8 @@ mod tests {
             server: None,
             next: None,
             asked: false,
+            read_again: None,
+            cancels: Default::default(),
         };
         desk.pair().await;
         let code = view.borrow().code.clone().unwrap();
@@ -458,7 +495,26 @@ mod tests {
         let PairingState::Confirm { phone, .. } = now else {
             panic!("no digits")
         };
+        (desk, store, phone)
+    }
 
+    #[tokio::test]
+    async fn the_backup_before_a_pairing_waits_for_a_running_sync() {
+        let (desk, store, phone) = asked().await;
+        let folder = store.paths.root.join("sync-backups");
+        let running = desk.host.turn().await;
+        let mut answer = std::pin::pin!(desk.answer_pairing(phone, true));
+        let early = tokio::time::timeout(std::time::Duration::from_millis(300), &mut answer).await;
+        assert!(early.is_err() && !folder.exists());
+        drop(running);
+        answer.await;
+        assert!(folder.exists() && desk.host.knows(&phone));
+    }
+
+    /// The phone stops waiting while the backup is written, so nothing may be left of it.
+    #[tokio::test]
+    async fn a_phone_that_no_longer_waits_is_not_kept() {
+        let (desk, store, phone) = asked().await;
         let gives_up = async { desk.server.as_ref().unwrap().0.close_pairing() };
         tokio::join!(biased; desk.answer_pairing(phone, true), gives_up);
         assert!(!desk.host.knows(&phone));

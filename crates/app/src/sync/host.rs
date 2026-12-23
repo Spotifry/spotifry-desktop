@@ -146,13 +146,14 @@ impl Host {
         self.change(|f| f.stopped = stopped);
     }
 
-    pub async fn wait_for_turn(&self) {
-        drop(self.turn.lock().await);
+    /// No sync or restore writes while this is held.
+    pub async fn turn(&self) -> tokio::sync::MutexGuard<'_, ()> {
+        self.turn.lock().await
     }
 
     /// `None` once sync is stopped, also for a phone that waited its turn meanwhile.
     async fn take_turn(&self) -> Option<tokio::sync::MutexGuard<'_, ()>> {
-        let turn = self.turn.lock().await;
+        let turn = self.turn().await;
         (!self.is_stopped()).then_some(turn)
     }
 
@@ -162,17 +163,20 @@ impl Host {
         self.facts().view.phones.iter().any(|(id, ..)| id == phone)
     }
 
-    /// Makes the list the one in the database.
-    pub async fn read_phones(&self) {
-        match self.with_store(|s| s.sync_peers()).await {
-            Ok(peers) => self.change(|f| {
-                let phones = peers.into_iter();
-                f.view.phones = phones
-                    .filter_map(|p| Some((key_id(&p.peer)?, p.name, p.last_at)))
-                    .collect();
-            }),
-            Err(e) => log::warn!("sync: couldn't read the paired phones: {e}"),
-        }
+    /// Makes the list the one in the database. False if that can't be read; the list stays as it was.
+    pub async fn read_phones(&self) -> bool {
+        let peers = self
+            .with_store(|s| s.sync_peers())
+            .await
+            .inspect_err(|e| log::warn!("sync: couldn't read the paired phones: {e}"));
+        let Ok(peers) = peers else { return false };
+        self.change(|f| {
+            let phones = peers.into_iter();
+            f.view.phones = phones
+                .filter_map(|p| Some((key_id(&p.peer)?, p.name, p.last_at)))
+                .collect();
+        });
+        true
     }
 
     /// Only the times: a phone that is being unpaired is still in the database.

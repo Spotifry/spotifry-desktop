@@ -108,6 +108,7 @@ pub struct AppCx<'a, 'w> {
     pub add_ons: Option<Arc<sources::lossless::AddOns>>,
     pub real: Option<Arc<sources::Sources>>,
     open: platform::updates::Opener,
+    pub(crate) post: crate::Post,
     pub bottom_inset: f32,
     /// The page host's kept pages, for `window::host::view`; `None` outside the frame's view.
     pub(crate) host: Option<&'a mut crate::window::host::PageHost>,
@@ -152,6 +153,7 @@ impl<'a, 'w> AppCx<'a, 'w> {
             add_ons: s.add_ons.clone(),
             real: s.real.clone(),
             open: s.open_url.clone(),
+            post: s.post.clone(),
             bottom_inset: 0.0,
             host: None,
             desktop: None,
@@ -195,10 +197,6 @@ impl AppCx<'_, '_> {
 
     pub fn quit(&mut self) {
         self.msg(Msg::Quit);
-    }
-
-    pub fn restart(&mut self) {
-        self.msg(Msg::Restart);
     }
 
     /// Empty until the shelf is filled.

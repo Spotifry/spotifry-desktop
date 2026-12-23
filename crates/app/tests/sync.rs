@@ -348,7 +348,8 @@ fn listens_only_when_needed() {
     assert!(d.view().pairing == PairingState::Showing);
     d.sync().send(SyncCmd::CancelPairing);
     until("the port to close", || !d.is_open());
-    assert_eq!(d.view(), SyncView::default());
+    // the view follows a moment after the port
+    until("the view to be empty", || d.view() == SyncView::default());
 
     // refused: the phone can still read that, then the port closes
     let mut phone = Phone::new(&d.options);
@@ -615,6 +616,39 @@ fn a_phone_that_cannot_be_saved_is_refused() {
     sql.execute_batch("DROP TRIGGER no").unwrap();
     phone.pair(d.sync(), &d.store.paths.sync_key());
     assert_eq!(d.view().problem, None);
+}
+
+#[test]
+fn a_cancel_counts_until_the_phone_is_saved() {
+    let d = Desktop::new();
+    let mut phone = Phone::new(&d.options);
+    phone.show_code(d.sync());
+    d.sync().send(SyncCmd::AnswerPairing(phone.id, true));
+    d.sync().send(SyncCmd::CancelPairing);
+    assert_eq!(phone.asks_until_answered(), "refused");
+    until("the page to close", || d.view().pairing == PairingState::Closed);
+    assert!(d.view().phones.is_empty() && d.store.sync_peers().unwrap().is_empty());
+
+    // the cancel before doesn't count for the next pairing, and one after it is saved changes nothing
+    phone.pair(d.sync(), &d.store.paths.sync_key());
+    d.sync().send(SyncCmd::CancelPairing);
+    std::thread::sleep(Duration::from_millis(200));
+    assert_eq!(d.view().phones.len(), 1);
+    assert_ne!(phone.sync(), End::Waiting);
+}
+
+#[test]
+fn unreadable_phones_are_read_again() {
+    let (mut d, phone) = paired();
+    d.stop();
+    let sql = rusqlite::Connection::open(d.store.paths.music_db()).unwrap();
+    sql.execute_batch("ALTER TABLE sync_peers RENAME TO away").unwrap();
+    d.start();
+    std::thread::sleep(Duration::from_secs(1));
+    assert!(!d.is_open());
+    sql.execute_batch("ALTER TABLE away RENAME TO sync_peers").unwrap();
+    d.becomes(SyncStatus::Listening);
+    assert_ne!(phone.sync(), End::Waiting);
 }
 
 /// Everything a sync may write, as it is on disk.

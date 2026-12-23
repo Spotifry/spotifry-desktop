@@ -207,6 +207,31 @@ impl SpotifryApp {
         }
     }
 
+    /// Builds the services again if that was asked for. Not only in a frame: a hidden window draws none.
+    fn restart_if_asked(&mut self, win: &mut engine::WindowCtl) {
+        if std::mem::take(&mut self.restarting)
+            && let Some(start) = self.restart.as_mut()
+        {
+            if let Some(d) = &mut self.desktop {
+                d.stop();
+            }
+            // the old services go first: the new ones open the same database, audio device and folder
+            drop(self.services.take());
+            match start() {
+                Ok(new) => {
+                    if let Some(d) = &mut self.desktop {
+                        d.rebind(&new);
+                    }
+                    self.services = Some(new);
+                }
+                Err(e) => {
+                    log::error!("restart failed: {e:#}");
+                    win.exit();
+                }
+            }
+        }
+    }
+
     fn run(&mut self, e: Effect, win: &mut engine::WindowCtl) {
         match e {
             Effect::Dialog(d) => {
@@ -251,25 +276,7 @@ impl engine::App for SpotifryApp {
     // what a frame asks for runs at the start of the next one: the elements a frame returns borrow the state
     fn frame<'a>(&'a mut self, ui: &mut engine::Ui, win: &mut engine::WindowCtl) -> engine::El<'a> {
         self.settle(win);
-        // the frame that showed the old screens is done: build the services again
-        if std::mem::take(&mut self.restarting)
-            && let Some(start) = self.restart.as_mut()
-        {
-            if let Some(d) = &mut self.desktop {
-                d.stop();
-            }
-            // the old services go first: the new ones open the same database, audio device and folder
-            drop(self.services.take());
-            match start() {
-                Ok(new) => {
-                    if let Some(d) = &mut self.desktop {
-                        d.rebind(&new);
-                    }
-                    self.services = Some(new);
-                }
-                Err(e) => log::error!("restart failed: {e:#}"),
-            }
-        }
+        self.restart_if_asked(win);
         let Some(services) = &self.services else {
             win.exit();
             return engine::div();
@@ -302,6 +309,7 @@ impl engine::App for SpotifryApp {
             }
         }
         self.settle(win);
+        self.restart_if_asked(win);
     }
 
     fn close_requested(&mut self, win: &mut engine::WindowCtl) -> bool {

@@ -479,6 +479,21 @@ mod tests {
     }
 
     #[test]
+    fn continue_during_the_restore_still_restarts() {
+        use crate::pages::backup::tests::{cx_of, restarts_once, with_services};
+        with_services(|rt, s, inbox| {
+            let file = s.store.backups("t").build(1).unwrap();
+            cx_of(s, &testkit::fake_state(), |cx| {
+                let mut p = FirstLaunch::new();
+                p.backup.restore(cx, file);
+                let _ = p.view(&mut engine::testing::ui_only(), cx);
+                assert!(HOLD.replace(false));
+            });
+            restarts_once(rt, inbox);
+        });
+    }
+
+    #[test]
     fn a_failed_restore_lets_the_page_go() {
         testkit::with_fake_cx(|cx| {
             let mut ui = engine::testing::ui_only();

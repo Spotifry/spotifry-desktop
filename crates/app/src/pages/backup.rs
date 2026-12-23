@@ -33,6 +33,7 @@ pub struct BackupFlow {
     saving: Option<Job<Saved>>,
     reading: Option<Job<Read>>,
     restoring: Option<Job<Result<usize, StoreError>>>,
+    restored: bool,
 }
 
 fn note(title: &str, text: &str) -> BackupStep {
@@ -124,10 +125,19 @@ impl BackupFlow {
 
     pub fn restore(&mut self, cx: &mut AppCx, file: BackupFile) {
         self.step = BackupStep::Working("Restoring…".into());
-        self.restoring = Some(Job::spawn(cx, restore_alone(cx.store.clone(), cx.sync.clone(), file)));
+        let restore = restore_alone(cx.store.clone(), cx.sync.clone(), file);
+        let post = cx.post.clone();
+        self.restoring = Some(Job::spawn(cx, async move {
+            let done = restore.await;
+            // from here, because this dialog can be gone by now
+            if done.is_ok() {
+                post.send(crate::Msg::Restart);
+            }
+            done
+        }));
     }
 
-    fn poll(&mut self, cx: &mut AppCx) {
+    fn poll(&mut self) {
         if let Some(done) = self.saving.as_mut().and_then(Job::take) {
             self.saving = None;
             self.step = match done {
@@ -153,7 +163,7 @@ impl BackupFlow {
         if let Some(done) = self.restoring.as_mut().and_then(Job::take) {
             self.restoring = None;
             match done {
-                Ok(_) => cx.restart(),
+                Ok(_) => self.restored = true,
                 Err(e) => self.step = restore_failed(&e),
             }
         }
@@ -161,7 +171,7 @@ impl BackupFlow {
 
     /// The open dialog, if any; the caller hands it to `Ui::overlay` every frame.
     pub fn view(&mut self, ui: &mut Ui, cx: &mut AppCx) -> Option<Overlay> {
-        self.poll(cx);
+        self.poll();
         let ok = |label, key, tone, primary, cancel| DialogButton {
             id: id(key),
             label,
@@ -227,13 +237,116 @@ impl BackupFlow {
 
 impl crate::host::Overlay for BackupFlow {
     fn view(&mut self, ui: &mut Ui, cx: &mut AppCx) -> Option<Overlay> {
-        BackupFlow::view(self, ui, cx)
+        BackupFlow::view(self, ui, cx).filter(|_| !self.restored)
     }
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
+    use crate::{Msg, Services, UserEvent, testkit};
+    use std::time::Duration;
+    use tokio::sync::mpsc::UnboundedReceiver;
+
+    pub(crate) type Inbox = UnboundedReceiver<UserEvent>;
+
+    pub(crate) fn with_services(test: impl FnOnce(&tokio::runtime::Runtime, &mut Services, &mut Inbox)) {
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        let (mut services, mut inbox) = testkit::fake_services(rt.handle());
+        test(&rt, &mut services, &mut inbox);
+        drop(services);
+        rt.shutdown_background();
+    }
+
+    pub(crate) fn cx_of<T>(s: &Services, state: &crate::AppState, f: impl FnOnce(&mut AppCx) -> T) -> T {
+        let (mut overlays, mut toasts) = Default::default();
+        f(&mut AppCx::new(s, state, &mut overlays, &mut toasts, None))
+    }
+
+    pub(crate) fn restarts_once(rt: &tokio::runtime::Runtime, inbox: &mut Inbox) {
+        let mut next = |ms| rt.block_on(async { tokio::time::timeout(Duration::from_millis(ms), inbox.recv()).await });
+        assert!(matches!(next(10_000), Ok(Some(UserEvent::Msg(Msg::Restart)))));
+        assert!(next(300).is_err(), "only one restart");
+    }
+
+    fn playing(id: &str) -> crate::AppState {
+        let mut state = testkit::fake_state();
+        state.player = model::PlayerState {
+            song: Some(testkit::song(id)),
+            queue: vec![testkit::song(id)],
+            ..Default::default()
+        };
+        state
+    }
+
+    #[test]
+    fn a_song_change_during_a_restore_still_restarts() {
+        with_services(|rt, s, inbox| {
+            let mut ui = engine::testing::ui_only();
+            let file = s.store.backups("t").build(1).unwrap();
+            let (mut overlays, mut toasts) = Default::default();
+            for song in ["a", "b"] {
+                let state = playing(song);
+                let mut cx = AppCx::new(s, &state, &mut overlays, &mut toasts, None);
+                if song == "a" {
+                    let mut flow = BackupFlow::default();
+                    flow.restore(&mut cx, file.clone());
+                    cx.overlays.open(Box::new(flow));
+                }
+                crate::pages::now_playing::close_menus_on_song_change(&mut ui, &mut cx);
+                assert_eq!(cx.overlays.is_open(), song == "a");
+            }
+            restarts_once(rt, inbox);
+        });
+    }
+
+    #[test]
+    fn an_open_dialog_restarts_once_and_closes() {
+        with_services(|rt, s, inbox| {
+            let mut ui = engine::testing::ui_only();
+            let file = s.store.backups("t").build(1).unwrap();
+            let state = testkit::fake_state();
+            let (mut overlays, mut toasts) = Default::default();
+            let mut cx = AppCx::new(s, &state, &mut overlays, &mut toasts, None);
+            let mut flow = BackupFlow::default();
+            flow.restore(&mut cx, file);
+            cx.overlays.open(Box::new(flow));
+            let until = std::time::Instant::now() + Duration::from_secs(2);
+            while cx.overlays.is_open() && std::time::Instant::now() < until {
+                crate::host::draw_overlays(&mut ui, &mut cx);
+                std::thread::sleep(Duration::from_millis(10));
+            }
+            assert!(!cx.overlays.is_open(), "the dialog stays over the restarted app");
+            assert_eq!(cx.into_queued(), []);
+            restarts_once(rt, inbox);
+        });
+    }
+
+    #[test]
+    fn a_failed_restore_without_its_dialog_lets_sync_go_on() {
+        with_services(|rt, s, inbox| {
+            let dir = tempfile::tempdir().unwrap();
+            let paths = store::DataPaths::at(dir.path().to_path_buf());
+            let sql = paths.music_db();
+            s.store = store::Store::open(paths).unwrap();
+            s.sync = crate::PhoneSync::start(rt.handle(), s.store.clone(), testkit::sync_options());
+            let playlist = s.store.db.create_playlist("P", 1).unwrap();
+            let file = s.store.backups("t").build(1).unwrap();
+            s.store.db.delete_playlist(playlist).unwrap();
+            let refuse = "CREATE TRIGGER no BEFORE INSERT ON playlists BEGIN SELECT RAISE(ABORT, 'no'); END";
+            rusqlite::Connection::open(sql).unwrap().execute_batch(refuse).unwrap();
+            cx_of(s, &testkit::fake_state(), |cx| BackupFlow::default().restore(cx, file));
+            let view = s.sync.view();
+            let until = std::time::Instant::now() + Duration::from_secs(10);
+            while view.borrow().code.is_none() && view.borrow().problem.is_none() {
+                assert!(std::time::Instant::now() < until, "sync stayed off");
+                s.sync.send(crate::SyncCmd::Pair);
+                std::thread::sleep(Duration::from_millis(50));
+            }
+            std::thread::sleep(Duration::from_millis(100));
+            assert!(inbox.try_recv().is_err(), "no restart");
+        });
+    }
 
     #[test]
     fn confirm_words() {
