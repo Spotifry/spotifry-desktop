@@ -174,6 +174,10 @@ fn one(key: &str, base: &str) -> AddOn {
     }
 }
 
+fn add_ons_json(list: &[AddOn]) -> String {
+    serde_json::Value::Array(list.iter().map(add_on_json).collect()).to_string()
+}
+
 #[test]
 fn add_ons_json_round_trip() {
     let list = vec![one("box", "https://a.example/x"), one("home", "http://192.168.1.2:80")];

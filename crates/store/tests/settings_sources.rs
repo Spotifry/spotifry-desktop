@@ -5,7 +5,10 @@ fn add_on_text_is_kept_as_written() {
     let p = PrefsFile::in_memory();
     let s = Settings::new(p.clone());
     assert_eq!(s.add_ons_raw(), None);
-    s.set_add_ons_raw(r#"[{"key":"tidal","base":"https://a.example"}]"#);
+    p.edit()
+        .put_string("add_ons", Some(r#"[{"key":"tidal","base":"https://a.example"}]"#))
+        .commit()
+        .unwrap();
     assert_eq!(
         s.add_ons_raw().as_deref(),
         Some(r#"[{"key":"tidal","base":"https://a.example"}]"#)

@@ -376,10 +376,6 @@ pub fn station_json(s: &RadioStation) -> serde_json::Value {
     })
 }
 
-pub fn stations_json(list: &[RadioStation]) -> String {
-    serde_json::Value::Array(list.iter().map(station_json).collect()).to_string()
-}
-
 /// The radio-browser.info servers among `names`, each once, in random order: the list is only a way in, so no one server takes everything.
 pub fn server_names(names: &[String], rng: &mut impl Rng) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();

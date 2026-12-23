@@ -45,7 +45,7 @@ fn a_station_is_a_song_with_no_length() {
 #[test]
 fn stations_json_reads_back() {
     let st = parse_stations(JSON).unwrap();
-    let back = parse_stations(&stations_json(&st)).unwrap();
+    let back = parse_stations(&serde_json::Value::Array(st.iter().map(station_json).collect()).to_string()).unwrap();
     assert_eq!(back, st);
     assert_eq!(station_json(&st[1])["favicon"], "");
 }

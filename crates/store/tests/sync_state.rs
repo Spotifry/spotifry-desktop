@@ -217,8 +217,8 @@ fn an_artist_name_leaves_the_other_lines() {
 #[test]
 fn stored_lists_change_in_place() {
     let s = Store::in_memory();
-    s.settings
-        .set_add_ons_raw(r#"[{"key":"a","base":"https://a.example","name":"A","later":1}]"#);
+    let stored = r#"[{"key":"a","base":"https://a.example","name":"A","later":1}]"#;
+    s.prefs.edit().put_string("add_ons", Some(stored)).commit().unwrap();
     s.settings.change_add_ons(|l| l.push(json!({"key": "b"})));
     assert_eq!(
         serde_json::from_str::<serde_json::Value>(&s.settings.add_ons_raw().unwrap()).unwrap(),
