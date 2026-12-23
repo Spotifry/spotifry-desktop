@@ -529,10 +529,10 @@ fn big_removal_waits_for_an_answer() {
         phone.store.db.delete_playlist(named(&phone.store, "Big")).unwrap();
         for _ in 0..2 {
             assert_eq!(phone.sync(), End::Waiting);
-            assert_eq!(d.view().asking.unwrap().playlists, 1);
+            assert_eq!(d.view().asking.unwrap().1.playlists, 1);
             assert_eq!(names(&d.store), ["Big"]);
         }
-        d.sync().send(SyncCmd::Remove(remove));
+        d.sync().send(SyncCmd::Remove(phone.id, remove));
         until("the question to close", || d.view().asking.is_none());
         assert_eq!(phone.sync(), End::Applied);
         let left: &[&str] = if remove { &[] } else { &["Big"] };
@@ -540,6 +540,173 @@ fn big_removal_waits_for_an_answer() {
         assert_eq!(names(&phone.store), left);
         assert_eq!(d.view().asking, None);
     }
+}
+
+/// Another phone paired with the same desktop.
+fn second_phone(d: &Desktop) -> Phone {
+    let mut phone = Phone::new(&d.options);
+    phone.pair(d.sync(), &d.store.paths.sync_key());
+    phone
+}
+
+#[test]
+fn an_answer_counts_only_for_its_phone() {
+    let ids: Vec<String> = (0..60).map(|n| format!("song{n:07}")).collect();
+    let (d, one) = paired();
+    let two = second_phone(&d);
+    for name in ["Big", "Large"] {
+        playlist(&d.store, name, &ids.iter().map(String::as_str).collect::<Vec<_>>());
+    }
+    for (phone, name) in [(&one, "Big"), (&two, "Large")] {
+        assert_eq!(phone.sync(), End::Applied);
+        phone.store.db.delete_playlist(named(&phone.store, name)).unwrap();
+        assert_eq!(phone.sync(), End::Waiting);
+    }
+    let asks = |phone: &Phone| d.view().asking.is_some_and(|(id, _)| id == phone.id);
+    assert!(asks(&one));
+    d.sync().send(SyncCmd::Remove(two.id, true));
+    d.sync().send(SyncCmd::Remove(one.id, true));
+    d.sync().send(SyncCmd::Remove(one.id, true));
+    until("the second question", || asks(&two));
+    std::thread::sleep(Duration::from_millis(100));
+    assert!(asks(&two));
+    assert_eq!(two.sync(), End::Waiting);
+    assert_eq!(one.sync(), End::Applied);
+    assert_eq!(names(&d.store), ["Large"]);
+}
+
+#[test]
+fn two_phones_at_once_both_get_everything() {
+    let (d, one) = paired();
+    let two = second_phone(&d);
+    playlist(&d.store, "Road trip", &[A, B]);
+    std::thread::scope(|t| {
+        for (phone, name) in [(&one, "one"), (&two, "two")] {
+            t.spawn(move || {
+                for n in 0..5 {
+                    playlist(&phone.store, &format!("{name} {n}"), &[A]);
+                    assert_eq!(phone.sync(), End::Applied);
+                }
+            });
+        }
+    });
+    one.sync();
+    two.sync();
+    one.sync();
+    assert_eq!(names(&d.store).len(), 11);
+    for phone in [&one, &two] {
+        assert_eq!(names(&phone.store), names(&d.store));
+        assert_eq!(phone.sync(), End::Same);
+    }
+}
+
+#[test]
+fn a_phone_that_cannot_be_saved_is_refused() {
+    let d = Desktop::new();
+    let sql = rusqlite::Connection::open(d.store.paths.music_db()).unwrap();
+    sql.execute_batch("CREATE TRIGGER no BEFORE INSERT ON sync_peers BEGIN SELECT RAISE(ABORT, 'no'); END")
+        .unwrap();
+    let mut phone = Phone::new(&d.options);
+    phone.show_code(d.sync());
+    d.sync().send(SyncCmd::AnswerPairing(phone.id, true));
+    assert_eq!(phone.asks_until_answered(), "refused");
+    until("the reason", || d.view().problem == Some(PairProblem::NotSaved));
+    assert!(d.view().phones.is_empty());
+    sql.execute_batch("DROP TRIGGER no").unwrap();
+    phone.pair(d.sync(), &d.store.paths.sync_key());
+    assert_eq!(d.view().problem, None);
+}
+
+/// Everything a sync may write, as it is on disk.
+fn on_disk(root: &Path) -> (Vec<String>, [String; 3]) {
+    let store = Store::open(DataPaths::at(root.to_path_buf())).unwrap();
+    let files = ["settings.json", "trims.json", "restore_pending.json"];
+    let text = files.map(|f| std::fs::read_to_string(root.join(f)).unwrap_or_default());
+    (library(&store, "nobody"), text)
+}
+
+#[test]
+fn a_restore_waits_for_the_sync_and_then_nothing_writes() {
+    let (mut d, one) = paired();
+    let two = second_phone(&d);
+    let old = d.store.backups("t").build(1).unwrap();
+    for (phone, name) in [(&one, "one"), (&two, "two")] {
+        assert_eq!(phone.sync(), End::Applied);
+        playlist(&phone.store, name, &[A]);
+        phone.store.settings.set_name(name);
+    }
+    // planned and applied on the second phone, so only its `done` is missing
+    assert_eq!(two.sync_cut(6), End::Cut);
+    let post = |phone: &Phone, path: &str, body: Value| {
+        let r = phone.send(Method::POST, path, body.to_string().into());
+        r.is_ok_and(|r| r.status() == 200)
+    };
+    let out = one.store.sync_send(&one.pc, false).unwrap();
+    let mut plan = serde_json::to_value(&out.changes).unwrap();
+    plan["v"] = 1.into();
+    plan["syncId"] = json!(out.sync_id);
+    let done = json!({"syncId": two.store.sync_news(&two.pc).unwrap().0});
+
+    // the plan stands still at its first write, and the done waits behind it
+    let hold = rusqlite::Connection::open(d.store.paths.music_db()).unwrap();
+    hold.execute_batch("BEGIN IMMEDIATE").unwrap();
+    std::thread::scope(|t| {
+        t.spawn(|| post(&one, "/v1/sync", plan));
+        d.becomes(SyncStatus::Syncing);
+        std::thread::sleep(Duration::from_millis(200));
+        let second = t.spawn(|| post(&two, "/v1/done", done));
+        std::thread::sleep(Duration::from_millis(200));
+        let sync = d.sync().clone();
+        let mut stop = std::pin::pin!(sync.stop());
+        let early = async { tokio::time::timeout(Duration::from_millis(300), &mut stop).await };
+        assert!(d.rt.block_on(early).is_err());
+        assert!(!d.is_open());
+        hold.execute_batch("COMMIT").unwrap();
+        d.rt.block_on(stop);
+        assert!(!second.join().unwrap());
+    });
+    let restore = app::pages::backup::restore_alone(d.store.clone(), d.sync().clone(), old);
+    d.rt.block_on(restore).unwrap();
+    let restored = on_disk(d.dir.path());
+    assert!(one.send(Method::GET, "/v1/hello", vec![]).is_err());
+    d.sync().send(SyncCmd::Pair);
+    d.sync().send(SyncCmd::Unpair(one.id));
+    std::thread::sleep(Duration::from_millis(500));
+    assert!(!d.is_open());
+    assert_eq!(d.store.sync_peers().unwrap().len(), 2);
+    assert_eq!(on_disk(d.dir.path()), restored);
+    assert!(names(&d.store).is_empty() && d.store.settings.name().is_empty());
+
+    // the restarted app syncs with both again
+    d.sync = None;
+    d.store = Store::open(DataPaths::at(d.dir.path().to_path_buf())).unwrap();
+    d.start();
+    d.becomes(SyncStatus::Listening);
+    for phone in [&one, &two, &one] {
+        assert_ne!(phone.sync(), End::Waiting);
+    }
+    assert_eq!(names(&d.store), ["one", "two"]);
+
+    // a restore stops sync by itself
+    let file = d.store.backups("t").build(1).unwrap();
+    let restore = app::pages::backup::restore_alone(d.store.clone(), d.sync().clone(), file);
+    d.rt.block_on(restore).unwrap();
+    assert!(!d.is_open());
+}
+
+#[test]
+fn a_failed_restore_lets_sync_go_on() {
+    let (d, phone) = paired();
+    let sql = rusqlite::Connection::open(d.store.paths.music_db()).unwrap();
+    playlist(&phone.store, "Gym", &[A]);
+    let full = phone.store.backups("t").build(1).unwrap();
+    sql.execute_batch("CREATE TRIGGER no BEFORE INSERT ON playlists BEGIN SELECT RAISE(ABORT, 'no'); END")
+        .unwrap();
+    let restore = app::pages::backup::restore_alone(d.store.clone(), d.sync().clone(), full);
+    assert!(d.rt.block_on(restore).is_err());
+    sql.execute_batch("DROP TRIGGER no").unwrap();
+    d.becomes(SyncStatus::Listening);
+    assert_eq!(phone.sync(), End::Applied);
 }
 
 #[test]

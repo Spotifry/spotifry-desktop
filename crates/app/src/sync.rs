@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 use store::{Loss, Store};
-use tokio::sync::{mpsc, watch};
+use tokio::sync::{mpsc, oneshot, watch};
 use tokio::time::Instant;
 
 const RETRY: Duration = Duration::from_secs(5);
@@ -47,8 +47,8 @@ pub struct SyncView {
     /// Key, name, and when it last synced in ms. In the order they were paired.
     pub phones: Vec<(KeyId, String, Option<i64>)>,
     pub pairing: PairingState,
-    /// What a sync would remove here; `SyncCmd::Remove` answers. The question first asked comes first.
-    pub asking: Option<Loss>,
+    /// The phone whose sync would remove this much here; `SyncCmd::Remove` answers. The first one asked is shown first.
+    pub asking: Option<(KeyId, Loss)>,
     /// The text of the QR code, only while `pairing` is `Showing`.
     pub code: Option<String>,
     pub problem: Option<PairProblem>,
@@ -80,7 +80,7 @@ impl std::fmt::Debug for SyncView {
             .field("status", &self.status)
             .field("phones", &self.phones.len())
             .field("pairing", &pairing)
-            .field("asking", &self.asking)
+            .field("asking", &self.asking.map(|(_, loss)| loss))
             .field("problem", &self.problem)
             .finish_non_exhaustive()
     }
@@ -93,8 +93,8 @@ pub enum SyncCmd {
     /// Whether the digits of this phone were the same.
     AnswerPairing(KeyId, bool),
     CancelPairing,
-    /// The answer to `SyncView::asking`.
-    Remove(bool),
+    /// The answer to `SyncView::asking`. Nothing happens if another phone's question is shown by now.
+    Remove(KeyId, bool),
     Unpair(KeyId),
 }
 
@@ -116,9 +116,17 @@ impl Default for SyncOptions {
     }
 }
 
-/// The app's end of sync. Dropping it ends sync and closes the port.
+enum Order {
+    Do(SyncCmd),
+    /// Answered once nothing of sync writes any more.
+    Stop(oneshot::Sender<()>),
+    GoOn,
+}
+
+/// The app's end of sync. Dropping the last clone ends sync and closes the port.
+#[derive(Clone)]
 pub struct PhoneSync {
-    commands: mpsc::UnboundedSender<SyncCmd>,
+    orders: mpsc::UnboundedSender<Order>,
     view: watch::Receiver<SyncView>,
     options: SyncOptions,
 }
@@ -126,7 +134,7 @@ pub struct PhoneSync {
 impl PhoneSync {
     pub fn start(rt: &tokio::runtime::Handle, store: Store, options: SyncOptions) -> PhoneSync {
         let (host, view) = Host::new(store);
-        let (commands, inbox) = mpsc::unbounded_channel();
+        let (orders, inbox) = mpsc::unbounded_channel();
         let desk = Desk {
             host: Arc::new(host),
             options: options.clone(),
@@ -135,15 +143,23 @@ impl PhoneSync {
             asked: false,
         };
         rt.spawn(desk.run(inbox));
-        PhoneSync {
-            commands,
-            view,
-            options,
-        }
+        PhoneSync { orders, view, options }
     }
 
     pub fn send(&self, c: SyncCmd) {
-        let _ = self.commands.send(c);
+        let _ = self.orders.send(Order::Do(c));
+    }
+
+    /// Closes the port, refuses every sync that waits, and returns once the running one has finished. From then on sync
+    /// writes nothing until `go_on`.
+    pub async fn stop(&self) {
+        let (stopped, wait) = oneshot::channel();
+        let _ = self.orders.send(Order::Stop(stopped));
+        let _ = wait.await;
+    }
+
+    pub fn go_on(&self) {
+        let _ = self.orders.send(Order::GoOn);
     }
 
     pub fn view(&self) -> watch::Receiver<SyncView> {
@@ -167,7 +183,7 @@ struct Desk {
 }
 
 impl Desk {
-    async fn run(mut self, mut inbox: mpsc::UnboundedReceiver<SyncCmd>) {
+    async fn run(mut self, mut inbox: mpsc::UnboundedReceiver<Order>) {
         // before the first phone gets in: a sync compares with what these change
         let finished = self.host.with_store(|s| s.sync_finish_leftovers()).await;
         if let Err(e) = finished {
@@ -177,8 +193,14 @@ impl Desk {
         loop {
             self.tidy().await;
             tokio::select! {
-                command = inbox.recv() => match command {
-                    Some(c) => self.carry_out(c).await,
+                order = inbox.recv() => match order {
+                    Some(Order::Do(c)) if !self.host.is_stopped() => self.carry_out(c).await,
+                    Some(Order::Do(_)) => {}
+                    Some(Order::Stop(stopped)) => {
+                        self.stop().await;
+                        let _ = stopped.send(());
+                    }
+                    Some(Order::GoOn) => self.host.set_stopped(false),
                     None => return,
                 },
                 () = pairing_changed(&mut self.server) => {}
@@ -209,6 +231,16 @@ impl Desk {
             (false, false) => self.next = None,
             _ => {}
         }
+    }
+
+    async fn stop(&mut self) {
+        // before the wait for the turn, so whoever gets it after us is refused
+        self.host.set_stopped(true);
+        self.server = None;
+        self.next = None;
+        self.host.set_pairing(PairingState::Closed);
+        self.host.set_door(SyncStatus::Off);
+        self.host.wait_for_turn().await;
     }
 
     async fn open(&mut self, to_pair: bool) {
@@ -264,7 +296,7 @@ impl Desk {
                 self.host.set_problem(None);
                 self.forget_failure();
             }
-            SyncCmd::Remove(yes) => self.host.answer_question(yes).await,
+            SyncCmd::Remove(phone, yes) => self.host.answer_question(phone, yes).await,
             SyncCmd::Unpair(phone) => {
                 self.host.unpair(phone).await;
                 self.forget_failure();

@@ -446,9 +446,16 @@ pub fn fixture_lyrics() -> Lyrics {
 
 /// Sync on a free port that only this computer reaches.
 pub fn sync_options() -> crate::SyncOptions {
-    let free = std::net::TcpListener::bind((std::net::Ipv4Addr::LOCALHOST, 0)).expect("a free port");
+    // below the ports the system gives to outgoing connections, or another test's client could take it first
+    static NEXT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+    let at = std::iter::repeat_with(|| {
+        let n = std::process::id() * 64 + NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        std::net::SocketAddr::from((std::net::Ipv4Addr::LOCALHOST, 20_000 + (n % 12_000) as u16))
+    })
+    .find(|at| std::net::TcpListener::bind(at).is_ok())
+    .expect("a free port");
     crate::SyncOptions {
-        at: free.local_addr().expect("bound"),
+        at,
         name: "my-pc".into(),
         tuning: platform::sync::Tuning {
             addresses: || vec![std::net::Ipv4Addr::new(192, 168, 1, 20)],

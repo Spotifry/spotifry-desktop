@@ -18,6 +18,8 @@ struct Facts {
     /// Why the last sync failed.
     trouble: Option<String>,
     asking: Vec<(KeyId, Loss)>,
+    /// Sync may not write: a backup is being restored.
+    stopped: bool,
 }
 
 pub(super) struct Host {
@@ -46,6 +48,7 @@ impl Host {
             busy: 0,
             trouble: None,
             asking: vec![],
+            stopped: false,
         };
         let host = Host {
             store,
@@ -63,7 +66,7 @@ impl Host {
     fn change<T>(&self, change: impl FnOnce(&mut Facts) -> T) -> T {
         let mut f = self.facts();
         let out = change(&mut f);
-        f.view.asking = f.asking.first().map(|(_, loss)| *loss);
+        f.view.asking = f.asking.first().copied();
         f.view.status = match (&f.door, &f.trouble) {
             (SyncStatus::Listening, _) if f.busy > 0 => SyncStatus::Syncing,
             (SyncStatus::Listening, Some(why)) => SyncStatus::Failed(why.clone()),
@@ -132,7 +135,25 @@ impl Host {
     pub fn needs_port(&self) -> bool {
         let f = self.facts();
         let pairing = matches!(f.view.pairing, PairingState::Showing | PairingState::Confirm { .. });
-        pairing || !f.view.phones.is_empty()
+        !f.stopped && (pairing || !f.view.phones.is_empty())
+    }
+
+    pub fn is_stopped(&self) -> bool {
+        self.facts().stopped
+    }
+
+    pub fn set_stopped(&self, stopped: bool) {
+        self.change(|f| f.stopped = stopped);
+    }
+
+    pub async fn wait_for_turn(&self) {
+        drop(self.turn.lock().await);
+    }
+
+    /// `None` once sync is stopped, also for a phone that waited its turn meanwhile.
+    async fn take_turn(&self) -> Option<tokio::sync::MutexGuard<'_, ()>> {
+        let turn = self.turn.lock().await;
+        (!self.is_stopped()).then_some(turn)
     }
 
     // phones
@@ -198,9 +219,17 @@ impl Host {
 
     // syncs
 
-    pub async fn answer_question(&self, remove: bool) {
-        let first = self.change(|f| (!f.asking.is_empty()).then(|| f.asking.remove(0)));
-        let Some((phone, _)) = first else { return };
+    pub async fn answer_question(&self, phone: KeyId, remove: bool) {
+        let shown = self.change(|f| {
+            let shown = f.asking.first().is_some_and(|(id, _)| *id == phone);
+            if shown {
+                f.asking.remove(0);
+            }
+            shown
+        });
+        if !shown {
+            return;
+        }
         let _turn = self.turn.lock().await;
         let answered = self.with_store(move |s| {
             s.sync_answer_here(&peer(&phone), remove);
@@ -292,7 +321,7 @@ impl SyncHost for Host {
     }
 
     async fn sync(&self, phone: KeyId, body: Value) -> Result<Value, SyncRefused> {
-        let _turn = self.turn.lock().await;
+        let _turn = self.take_turn().await.ok_or(SyncRefused::Failed)?;
         let _busy = self.start();
         let done = self.with_store(move |s| {
             let (id, changes, answer) = read(body).ok_or(StoreError::SyncMessage)?;
@@ -314,7 +343,9 @@ impl SyncHost for Host {
     }
 
     async fn done(&self, phone: KeyId, sync_id: String) -> bool {
-        let _turn = self.turn.lock().await;
+        let Some(_turn) = self.take_turn().await else {
+            return false;
+        };
         let _busy = self.start();
         let done = self
             .with_store(move |s| s.sync_done(&peer(&phone), &sync_id, now_ms()))
@@ -330,7 +361,34 @@ impl SyncHost for Host {
     }
 
     async fn keep_picture(&self, hash: String, bytes: Vec<u8>) -> bool {
+        let Some(_turn) = self.take_turn().await else {
+            return false;
+        };
         let kept = self.with_store(move |s| s.sync_keep_picture(&hash, &bytes)).await;
         kept.inspect_err(|e| log::warn!("sync: refused a picture: {e}")).is_ok()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::Arc;
+    use std::time::Duration;
+
+    #[tokio::test]
+    async fn phones_take_turns() {
+        let store = Store::in_memory();
+        store.sync_add_peer(&peer(&[2; 32]), "two").unwrap();
+        let host = Arc::new(Host::new(store).0);
+        let first = host.turn.lock().await;
+        let (sync, done, kept) = (host.clone(), host.clone(), host.clone());
+        let mut waiting = tokio::task::JoinSet::new();
+        waiting.spawn(async move { sync.sync([2; 32], json!({"v": 1})).await.is_ok() });
+        waiting.spawn(async move { done.done([2; 32], "x".into()).await });
+        waiting.spawn(async move { kept.keep_picture("x".into(), vec![]).await });
+        let early = tokio::time::timeout(Duration::from_millis(200), waiting.join_next()).await;
+        assert!(early.is_err());
+        drop(first);
+        assert!(waiting.join_all().await.contains(&true));
     }
 }

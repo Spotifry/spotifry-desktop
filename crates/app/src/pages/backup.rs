@@ -87,6 +87,19 @@ pub fn restore_failed(e: &StoreError) -> BackupStep {
     }
 }
 
+/// Restores while sync stands still. After a success it stays still: the app restarts, and a sync in between would write
+/// to files the new store has already read.
+pub async fn restore_alone(store: store::Store, sync: crate::PhoneSync, file: BackupFile) -> store::Result<usize> {
+    sync.stop().await;
+    let done = tokio::task::spawn_blocking(move || backups(&store).restore(&file, now_ms()))
+        .await
+        .unwrap_or_else(|_| Err(StoreError::Io(std::io::ErrorKind::Other.into())));
+    if done.is_err() {
+        sync.go_on();
+    }
+    done
+}
+
 impl BackupFlow {
     pub fn save(&mut self, cx: &mut AppCx) {
         let store = cx.store.clone();
@@ -110,13 +123,8 @@ impl BackupFlow {
     }
 
     pub fn restore(&mut self, cx: &mut AppCx, file: BackupFile) {
-        let store = cx.store.clone();
         self.step = BackupStep::Working("Restoring…".into());
-        self.restoring = Some(Job::spawn(cx, async move {
-            tokio::task::spawn_blocking(move || backups(&store).restore(&file, now_ms()))
-                .await
-                .unwrap_or_else(|_| Err(StoreError::Io(std::io::ErrorKind::Other.into())))
-        }));
+        self.restoring = Some(Job::spawn(cx, restore_alone(cx.store.clone(), cx.sync.clone(), file)));
     }
 
     fn poll(&mut self, cx: &mut AppCx) {

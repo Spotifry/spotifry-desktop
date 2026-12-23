@@ -98,6 +98,7 @@ pub struct AppCx<'a, 'w> {
     pub folder: Arc<audio::MusicFolder>,
     pub replay: Arc<audio::stream::replay::ReplayStore>,
     pub import: Arc<sources::PlaylistImport>,
+    pub sync: crate::PhoneSync,
     pub state: &'a AppState,
     pub nav: NavCtl,
     pub overlays: &'a mut Overlays,
@@ -138,6 +139,7 @@ impl<'a, 'w> AppCx<'a, 'w> {
             folder: s.folder.clone(),
             replay: s.replay.clone(),
             import: s.import.clone(),
+            sync: s.sync.clone(),
             state,
             nav: NavCtl {
                 current: state.nav.current().clone(),
