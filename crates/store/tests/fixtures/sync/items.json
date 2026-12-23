@@ -1,0 +1,23 @@
+[
+  {"kind": "addOn", "key": "https://addon.example/one", "value": {"name": "One", "base": "https://addon.example/one"}},
+  {"kind": "artist", "key": "daft punk", "value": {"name": "Daft Punk", "url": "https://music.example/daft-punk", "thumbnailUrl": null}},
+  {"kind": "artistName", "key": "daft punk", "value": {"show": "own", "style": "comic", "logoFile": "4eb4c4b85941bfdc843bf295b53be5b9464864f4b1a72d389d7b909686e40098", "tint": true}},
+  {"kind": "cleared", "key": "listening", "value": {"id": "cccccccccccccccccccccccccccccccc", "at": 5}},
+  {"kind": "history", "key": "aaaaaaaaaaa", "value": {"playedAt": 10}},
+  {"kind": "listen", "key": "9000", "value": {"songId": "aaaaaaaaaaa", "secondsHeard": 40, "skipped": false}},
+  {"kind": "lyricsPick", "key": "aaaaaaaaaaa", "value": "Deezer"},
+  {"kind": "lyricsShift", "key": "aaaaaaaaaaa", "value": -250},
+  {"kind": "member", "key": "11111111111111111111111111111111/aaaaaaaaaaa", "value": {"addedAt": 11}},
+  {"kind": "member", "key": "11111111111111111111111111111111/bbbbbbbbbbb", "value": {"addedAt": 12}},
+  {"kind": "notSuggested", "key": "bbbbbbbbbbb", "value": true},
+  {"kind": "note", "key": "aaaaaaaaaaa", "value": {"text": "  first  dance\n", "editedAt": 600}},
+  {"kind": "order", "key": "11111111111111111111111111111111", "value": ["aaaaaaaaaaa", "bbbbbbbbbbb"]},
+  {"kind": "play", "key": "aaaaaaaaaaa", "value": {"count": 1, "lastPlayedAt": 10}},
+  {"kind": "playlist", "key": "11111111111111111111111111111111", "value": {"name": "Road  trip", "createdAt": 7, "nameStyle": "neon", "nameShow": "own", "logoTint": true, "cover": "301719c15771aa2c23c572c8a6dd768a2e875f2bf5654e30f70331698d6a1607", "nameLogo": "4353a1de7e0dcc4e87350e22d5c9ee9f3e70e8ce9c31533ec991bee8870c4814"}},
+  {"kind": "profile", "key": "user_bio", "value": "Plays   loud"},
+  {"kind": "profile", "key": "user_frame", "value": "vinyl"},
+  {"kind": "profile", "key": "user_name", "value": "Sam"},
+  {"kind": "saved", "key": "aaaaaaaaaaa", "value": {"savedAt": 500}},
+  {"kind": "station", "key": "961a0000-0000-0000-0000-000000000001", "value": {"stationuuid": "961a0000-0000-0000-0000-000000000001", "name": "Harbor FM", "url_resolved": "https://radio.example/harbor"}},
+  {"kind": "trim", "key": "aaaaaaaaaaa", "value": "1000,2000"}
+]

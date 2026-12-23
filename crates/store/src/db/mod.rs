@@ -74,6 +74,7 @@ impl Db {
             tx.pragma_update(None, "user_version", DB_VERSION)?;
             tx.commit()?;
         }
+        conn.execute_batch(crate::sync::TABLES)?;
         Ok(Db {
             conn: Arc::new(Mutex::new(conn)),
             changes: Arc::new(watch::channel(0).0),
@@ -94,7 +95,7 @@ impl Db {
         Ok(out)
     }
 
-    fn read<T>(&self, f: impl FnOnce(&Connection) -> rusqlite::Result<T>) -> Result<T> {
+    pub(crate) fn read<T>(&self, f: impl FnOnce(&Connection) -> rusqlite::Result<T>) -> Result<T> {
         let c = self.conn.lock().unwrap_or_else(|e| e.into_inner());
         Ok(f(&c)?)
     }

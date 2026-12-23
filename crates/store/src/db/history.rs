@@ -139,6 +139,12 @@ impl Db {
             for t in ["history", "plays", "listens"] {
                 tx.execute(&format!("DELETE FROM {t}"), [])?;
             }
+            // a new marker tells sync about the clear, even when the same songs are played again
+            tx.execute("DELETE FROM sync_cleared", [])?;
+            tx.execute(
+                "INSERT INTO sync_cleared VALUES (lower(hex(randomblob(16))), CAST(unixepoch('subsec') * 1000 AS INTEGER))",
+                [],
+            )?;
             Ok(())
         })
     }
