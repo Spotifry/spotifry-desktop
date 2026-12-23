@@ -39,6 +39,7 @@ An ad-free music player for Linux, Windows and Mac.
 | Add-ons | Add extra lossless sources by pasting the link their maker gives you. Drag them into the order you want. They only get the song's title, artist and length. |
 | Discord status | Shows the song you are playing on your Discord profile. Off until you turn it on. |
 | Music bot | Plays your music into a Discord voice channel (see below). |
+| Phone sync | Keeps your phone and computer the same over your own Wi-Fi (see below). |
 | Backup | Saves your playlists, history and settings. |
 | Look | Choose your accent colour. |
 | Updates | The app tells you when a new version is out. |
@@ -67,6 +68,21 @@ An ad-free music player for Linux, Windows and Mac.
     </td>
   </tr>
 </table>
+
+---
+
+<h2 align="center"><a id="phone-sync"></a>Phone sync</h2>
+
+> [!NOTE]
+> Phone sync is new and not in a release yet.
+
+Pair your phone once, and your playlists, notes and listening history stay the same on both. They go straight from one to the other over your Wi-Fi, encrypted, with no account and no server. Saved song files are not copied.
+
+1. On your computer, open **Settings → Sync** and click **Pair a phone**.
+2. On your phone, open Spotifry, go to **Settings → Sync** and tap **Scan the code**.
+3. If both show the same 6 digits, click **They match**.
+
+Your phone starts each sync by itself while Spotifry is open on both, on the same Wi-Fi. If your phone can't connect, allow port 47821 for both TCP and UDP in your computer's firewall.
 
 ---
 

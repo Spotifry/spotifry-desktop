@@ -191,6 +191,13 @@ pub fn ui_only() -> Ui {
     Ui::new(TextSystem::new_fast(noop), images, cfg!(target_os = "macos"))
 }
 
+// wait for the system's fonts, which only a real window takes in by itself
+pub fn system_fonts(ui: &mut Ui) {
+    while !ui.text.poll_fonts() {
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+}
+
 // collect the screen reader's tree from the next frame on, for `clickables` and `words`
 pub fn tree_on(ui: &mut Ui) {
     ui.a11y_on(1.0);
@@ -201,7 +208,7 @@ pub fn clickables(ui: &Ui) -> Vec<(crate::ui::Id, String)> {
     ui.a11y.as_ref().map(|c| c.clickables()).unwrap_or_default()
 }
 
-// every label and text of the last frame, in tree order; empty without `tree_on`
+// every label, value and text of the last frame, in tree order; empty without `tree_on`
 pub fn words(ui: &Ui) -> Vec<String> {
     ui.a11y.as_ref().map(|c| c.words()).unwrap_or_default()
 }

@@ -1,5 +1,6 @@
 //! One context for 06's views and 07's and 08's pages.
 
+use crate::pages::settings::RemovalQuestion;
 use crate::pages::toast::Toasts;
 use crate::window::host::menu_extra;
 use crate::{AppState, Dialog, Msg, NavMsg, Route, Services, ShellMsg};
@@ -12,11 +13,18 @@ pub trait Page {
 /// `None`: closed, the host drops it.
 pub trait Overlay {
     fn view(&mut self, ui: &mut engine::Ui, cx: &mut AppCx) -> Option<engine::Overlay>;
+
+    /// Something the page is in the middle of: a new song leaves it open, and leaving the page closes it.
+    fn belongs_to_page(&self) -> bool {
+        false
+    }
 }
 
 #[derive(Default)]
 pub struct Overlays {
     list: Vec<Box<dyn Overlay>>,
+    /// Not in the list, so nothing that closes overlays closes it.
+    removal: RemovalQuestion,
 }
 
 impl Overlays {
@@ -25,11 +33,26 @@ impl Overlays {
     }
 
     pub fn is_open(&self) -> bool {
-        !self.list.is_empty()
+        !self.list.is_empty() || self.removal.is_open()
     }
 
     pub fn close_all(&mut self) {
         self.list.clear();
+    }
+
+    pub(crate) fn song_changed(&mut self) {
+        self.list.retain(|o| o.belongs_to_page());
+    }
+
+    pub(crate) fn page_left(&mut self) {
+        self.list.retain(|o| !o.belongs_to_page());
+        // asked again by the next frame that has room for it: the mini player has none
+        self.removal = RemovalQuestion::default();
+    }
+
+    /// Whether the question about removing things is up.
+    pub(crate) fn asks_removal(&self) -> bool {
+        self.removal.is_open()
     }
 
     /// Places each open overlay on `ui`, dropping the ones that closed.
@@ -47,7 +70,11 @@ impl Overlays {
 /// Draws every open overlay; ones opened while drawing join the list after them.
 pub(crate) fn draw_overlays(ui: &mut engine::Ui, cx: &mut AppCx) {
     let mut open = std::mem::take(&mut *cx.overlays);
-    open.draw(ui, cx);
+    // alone: Enter would also reach a dialog under it
+    match open.removal.view(ui, cx) {
+        Some(question) => ui.overlay(question),
+        None => open.draw(ui, cx),
+    }
     open.list.append(&mut cx.overlays.list);
     *cx.overlays = open;
 }

@@ -114,17 +114,18 @@ impl Host {
 
     pub fn set_pairing(&self, now: PairingState) {
         self.change(|f| {
-            if now != PairingState::Showing {
+            if !matches!(now, PairingState::Showing { .. }) {
                 f.view.code = None;
             }
             f.view.pairing = now;
         });
     }
 
-    pub fn show_code(&self, code: String) {
+    /// `now` is the pairing the code belongs to; a phone can have used it already.
+    pub fn show_code(&self, code: String, now: PairingState) {
         self.change(|f| {
-            f.view.pairing = PairingState::Showing;
-            f.view.code = Some(code);
+            f.view.code = matches!(now, PairingState::Showing { .. }).then_some(code);
+            f.view.pairing = now;
         });
     }
 
@@ -134,7 +135,10 @@ impl Host {
 
     pub fn needs_port(&self) -> bool {
         let f = self.facts();
-        let pairing = matches!(f.view.pairing, PairingState::Showing | PairingState::Confirm { .. });
+        let pairing = matches!(
+            f.view.pairing,
+            PairingState::Showing { .. } | PairingState::Confirm { .. }
+        );
         !f.stopped && (pairing || !f.view.phones.is_empty())
     }
 

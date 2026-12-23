@@ -106,12 +106,18 @@ impl Harness {
     /// The whole window, w × h, over `fake_services` with their watchers running. Every command the player is sent
     /// from here on is kept for `wait_for_command`.
     pub fn start(w: u32, h: u32) -> Harness {
+        Self::start_with(w, h, |_| {})
+    }
+
+    /// The same after `change` has swapped some of the services.
+    pub fn start_with(w: u32, h: u32, change: impl FnOnce(&mut Services)) -> Harness {
         let rt = tokio::runtime::Builder::new_multi_thread()
             .worker_threads(2)
             .enable_all()
             .build()
             .expect("test runtime");
         let (mut services, inbox) = fake_services(rt.handle());
+        change(&mut services);
         services.store.settings.mark_first_launch_seen(); // the shell shows; first launch has its own tests
         let sent = Arc::new(Mutex::new(vec![]));
         let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<audio::Command>();
@@ -271,6 +277,20 @@ impl Harness {
         self.live().ui.rect(id).is_some()
     }
 
+    /// Draws other scripts with the system's fonts, for pictures.
+    pub fn system_fonts(&mut self) {
+        testing::system_fonts(&mut self.live().ui);
+    }
+
+    /// Where the last frame laid out the box.
+    pub fn rect(&mut self, id: Id) -> engine::Rect {
+        self.live().ui.rect(id).expect("shown")
+    }
+
+    pub fn is_focused(&mut self, id: Id) -> bool {
+        self.live().ui.is_focused(id)
+    }
+
     /// The cursor with the pointer at a point of the box's row, `x` from the window's left.
     pub fn cursor_beside(&mut self, id: Id, x: f32) -> engine::Cursor {
         self.wait_until("the box to show", |h| h.shows(id));
@@ -296,9 +316,13 @@ impl Harness {
     /// A left click in the middle of the box, once it is on screen (a page fades in before it takes clicks).
     pub fn click(&mut self, id: Id) {
         self.wait_until("the box to click", |h| h.shows(id));
+        let r = self.rect(id);
+        self.click_at(r.x + r.w / 2.0, r.y + r.h / 2.0);
+    }
+
+    pub fn click_at(&mut self, x: f32, y: f32) {
         let ui = &mut self.live().ui;
-        let r = ui.rect(id).expect("shown");
-        testing::pointer(ui, r.x + r.w / 2.0, r.y + r.h / 2.0);
+        testing::pointer(ui, x, y);
         testing::press(ui, Mods::default());
         testing::release(ui);
         self.input_frames();

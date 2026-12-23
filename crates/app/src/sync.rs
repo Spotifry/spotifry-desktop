@@ -34,6 +34,8 @@ pub enum SyncStatus {
 /// Why the last try to pair ended without a pairing.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PairProblem {
+    /// The port couldn't be opened; `SyncView::status` says why.
+    NoPort,
     /// This computer has no address on a home network, so no code can be shown.
     NoAddress,
     /// The backup made before pairing couldn't be written.
@@ -73,7 +75,7 @@ impl std::fmt::Debug for SyncView {
     fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
         let pairing = match self.pairing {
             PairingState::Closed => "Closed",
-            PairingState::Showing => "Showing",
+            PairingState::Showing { .. } => "Showing",
             PairingState::Confirm { .. } => "Confirm",
             PairingState::Expired => "Expired",
         };
@@ -97,6 +99,8 @@ pub enum SyncCmd {
     /// The answer to `SyncView::asking`. Nothing happens if another phone's question is shown by now.
     Remove(KeyId, bool),
     Unpair(KeyId),
+    /// Tries to open the port now instead of at the next try.
+    Retry,
 }
 
 /// Where to listen, and as whom.
@@ -181,6 +185,42 @@ impl PhoneSync {
 
     pub fn options(&self) -> &SyncOptions {
         &self.options
+    }
+}
+
+/// The other end of a `PhoneSync` that only writes down what it is told; a test sends the views.
+#[cfg(any(test, feature = "testkit"))]
+pub struct FakeSync {
+    pub view: watch::Sender<SyncView>,
+    orders: mpsc::UnboundedReceiver<Order>,
+}
+
+#[cfg(any(test, feature = "testkit"))]
+impl FakeSync {
+    pub fn start(options: SyncOptions) -> (PhoneSync, FakeSync) {
+        let (orders, inbox) = mpsc::unbounded_channel();
+        let (shown, view) = watch::channel(SyncView::default());
+        let sync = PhoneSync {
+            orders,
+            view,
+            options,
+            cancels: Default::default(),
+        };
+        let fake = FakeSync {
+            view: shown,
+            orders: inbox,
+        };
+        (sync, fake)
+    }
+
+    /// The commands since the last call.
+    pub fn sent(&mut self) -> Vec<SyncCmd> {
+        std::iter::from_fn(|| self.orders.try_recv().ok())
+            .filter_map(|o| match o {
+                Order::Do(c) => Some(c),
+                _ => None,
+            })
+            .collect()
     }
 }
 
@@ -330,6 +370,7 @@ impl Desk {
                 self.host.unpair(phone).await;
                 self.forget_failure();
             }
+            SyncCmd::Retry => self.next = None,
         }
     }
 
@@ -347,11 +388,15 @@ impl Desk {
         if self.server.is_none() {
             self.open(true).await;
         }
-        let Some((server, _)) = &self.server else {
-            return self.host.set_pairing(PairingState::Closed);
+        let Some((server, pairing)) = &self.server else {
+            self.host.set_pairing(PairingState::Closed);
+            return self.host.set_problem(Some(PairProblem::NoPort));
         };
         match server.open_pairing() {
-            Some(code) => self.host.show_code(code),
+            Some(code) => {
+                let now = pairing.borrow().clone();
+                self.host.show_code(code, now)
+            }
             None => self.host.set_problem(Some(PairProblem::NoAddress)),
         }
     }

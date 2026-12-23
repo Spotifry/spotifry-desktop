@@ -211,12 +211,12 @@ pub(crate) fn on_nav(state: &mut AppState, was_key: u64) {
     }
 }
 
-/// Menus are about the song they opened on: a new song closes every open one. Once a frame, before overlays draw.
+/// Menus are about the song they opened on: a new song closes them. Once a frame, before overlays draw.
 pub fn close_menus_on_song_change(ui: &mut Ui, cx: &mut AppCx) {
     let now = cx.state.player.current().map(|s| s.id.0.clone());
     let last = ui.memory::<Option<Option<String>>>(id("np.menu_song"));
     if last.as_ref().is_some_and(|l| *l != now) {
-        cx.overlays.close_all();
+        cx.overlays.song_changed();
     }
     *last = Some(now);
 }

@@ -345,7 +345,7 @@ fn listens_only_when_needed() {
     d.sync().send(SyncCmd::Pair);
     until("the code", || d.view().code.is_some());
     assert!(d.is_open());
-    assert!(d.view().pairing == PairingState::Showing);
+    assert!(matches!(d.view().pairing, PairingState::Showing { .. }));
     d.sync().send(SyncCmd::CancelPairing);
     until("the port to close", || !d.is_open());
     // the view follows a moment after the port
@@ -787,8 +787,16 @@ fn port_taken_is_shown_and_app_starts() {
     let view = services.sync.view();
     until("the port to be taken", || view.borrow().status == SyncStatus::PortTaken);
     assert_eq!(view.borrow().phones, [(phone, "Pixel 8".into(), None)]);
+    services.sync.send(SyncCmd::Pair);
+    until("the reason", || view.borrow().problem == Some(PairProblem::NoPort));
+    assert!(view.borrow().pairing == PairingState::Closed);
+    services.sync.send(SyncCmd::CancelPairing);
+    until("the reason to go", || view.borrow().problem.is_none());
     drop(other);
+    let asked = Instant::now();
+    services.sync.send(SyncCmd::Retry);
     until("the port to be free", || view.borrow().status == SyncStatus::Listening);
+    assert!(asked.elapsed() < Duration::from_secs(3), "it waited for the next try");
     drop(services);
 }
 

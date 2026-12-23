@@ -10,7 +10,9 @@ use super::pairing::{LIFETIME, Pairing, digits};
 #[derive(Clone, PartialEq)]
 pub enum PairingState {
     Closed,
-    Showing,
+    Showing {
+        until: std::time::Instant,
+    },
     /// A phone has the code. The user compares the digits and answers.
     Confirm {
         phone: KeyId,
@@ -89,13 +91,16 @@ impl Desk {
         let now = Instant::now();
         let pairing = Pairing::new(now.into_std());
         let secret = *pairing.secret();
+        let until = now + LIFETIME;
         let mut open = self.current();
         *open = Some(Open {
             pairing,
             outcome: Outcome::Waiting,
-            until: now + LIFETIME,
+            until,
         });
-        self.state.send_replace(PairingState::Showing);
+        self.state.send_replace(PairingState::Showing {
+            until: until.into_std(),
+        });
         self.changed.notify_one();
         secret
     }
@@ -237,6 +242,8 @@ mod tests {
         desk.open();
         sleep(Duration::from_secs(100)).await;
         desk.open();
+        let end = (Instant::now() + LIFETIME).into_std();
+        assert!(*state.borrow() == PairingState::Showing { until: end });
         is_expired_after(&mut state, 120).await;
     }
 

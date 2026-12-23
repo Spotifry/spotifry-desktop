@@ -284,6 +284,7 @@ pub fn view<'a>(ui: &mut Ui, cx: &mut AppCx<'a, '_>) -> El<'a> {
     show_batch_ends(cx);
     toasts(ui, cx);
     if cx.state.ui.mini {
+        cx.overlays.page_left();
         return super::mini::view(ui, cx);
     }
     let root = div().w_pct(1.0).h_pct(1.0).bg(ui.theme().bg);
@@ -300,6 +301,7 @@ pub fn view<'a>(ui: &mut Ui, cx: &mut AppCx<'a, '_>) -> El<'a> {
     let (key, route, now) = (cx.state.nav.key(), cx.state.nav.current().clone(), ui.time());
     if host.shown.as_ref().map(|s| s.key) != Some(key) {
         host.enter(key, route.clone(), now, ui);
+        cx.overlays.page_left();
     }
     let reduce = cx.reduce_motion();
     let (out, fade_in) = page_fade(reduce);
@@ -343,7 +345,7 @@ pub fn view<'a>(ui: &mut Ui, cx: &mut AppCx<'a, '_>) -> El<'a> {
     let corner = super::corner::view(ui, cx);
     crate::pages::now_playing::close_menus_on_song_change(ui, cx);
     crate::host::draw_overlays(ui, cx);
-    if cx.state.ui.keys_shown {
+    if cx.state.ui.keys_shown && !cx.overlays.asks_removal() {
         crate::keys::draw_keys(ui, cx);
     }
     if cx.state.ui.space_tip {

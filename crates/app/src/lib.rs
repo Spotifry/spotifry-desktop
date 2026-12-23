@@ -37,6 +37,8 @@ pub use pages::make_page;
 pub use picks::{Picks, PicksMsg, select_line_text};
 pub use services::{Post, Services, SourceParts, UserEvent, export_saved, offline_sources, spawn_watchers};
 pub use startup::{cache_dir, data_dir, run, start_failed_text};
+#[cfg(any(test, feature = "testkit"))]
+pub use sync::FakeSync;
 pub use sync::{PairProblem, PhoneSync, SyncCmd, SyncOptions, SyncStatus, SyncView};
 pub use theme::theme;
 pub use ui_state::{ShellMsg, UiState};

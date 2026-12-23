@@ -117,9 +117,11 @@ impl Ui {
                     self.tab(k.mods.shift);
                 }
                 Key::Space | Key::Enter if !k.repeat && !self.typing() => {
-                    let focused = self
-                        .focus
-                        .filter(|f| self.hits.iter().any(|h| h.clickable() && h.id == Some(*f)));
+                    let focused = self.focus.filter(|f| {
+                        // as Tab does, only what is over the topmost modal
+                        let reachable = &mut self.hits.iter().skip(self.ov.modal_at);
+                        reachable.any(|h| h.clickable() && h.id == Some(*f))
+                    });
                     if let Some(f) = focused {
                         self.input.keys[i].used = true;
                         self.clicked = Some(f);
@@ -267,5 +269,43 @@ mod tests {
             assert!(ui.key_pressed(Key::Escape));
             crate::ui::div()
         });
+    }
+
+    #[test]
+    fn enter_does_not_reach_under_a_modal() {
+        use crate::ui::{Anchor, Overlay, div, id};
+        let mut ui = ui_only();
+        let (under, over) = (id("under"), id("over"));
+        let mut frame = |modal: bool, focus, enter: bool| {
+            ui.focus(focus);
+            if enter {
+                ui.input.keys.push(KeyPress {
+                    key: Key::Enter,
+                    mods: Mods::default(),
+                    repeat: false,
+                    used: false,
+                });
+            }
+            let mut clicked = (false, false);
+            layout(&mut ui, 100.0, 100.0, |ui| {
+                clicked = (ui.clicked(under), ui.clicked(over));
+                if modal {
+                    ui.overlay(Overlay {
+                        id: id("modal"),
+                        anchor: Anchor::Center,
+                        modal: true,
+                        veil: false,
+                        el: div().size(20.0, 20.0).id(over),
+                    });
+                }
+                div().size(50.0, 50.0).id(under)
+            });
+            clicked
+        };
+        frame(false, under, false);
+        assert_eq!(frame(false, under, true), (true, false));
+        frame(true, under, false);
+        assert_eq!(frame(true, under, true), (false, false));
+        assert_eq!(frame(true, over, true), (false, true));
     }
 }

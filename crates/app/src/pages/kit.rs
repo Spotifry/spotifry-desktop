@@ -132,7 +132,7 @@ fn words<'a>(title: &'a str, subtitle: Option<&'a str>, color: Color, underline:
         style = style.underline(3.0, 1.0);
     }
     col().grow(1.0).min_w(0.0).child(text(title, style)).child_opt(
-        subtitle.map(|s| text(s, TextStyle::albert(13.0, 400).color(ink2).lines(3)).margin(3.0, 0.0, 0.0, 0.0)),
+        subtitle.map(|s| text(s, TextStyle::albert(13.0, 400).color(ink2).lines(8)).margin(3.0, 0.0, 0.0, 0.0)),
     )
 }
 

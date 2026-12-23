@@ -161,6 +161,10 @@ impl Desktop {
         code.split_once("&s=").unwrap().1.to_owned()
     }
 
+    fn is_showing(&self) -> bool {
+        matches!(*self.server.pairing().borrow(), PairingState::Showing { .. })
+    }
+
     fn is(&self, state: PairingState) -> bool {
         *self.server.pairing().borrow() == state
     }
@@ -537,7 +541,7 @@ async fn paired_only_after_yes() {
     let d = desktop().await;
     assert!(d.is(PairingState::Closed));
     let secret = d.show_code();
-    assert!(d.is(PairingState::Showing));
+    assert!(d.is_showing());
     let phone = Phone::new();
     let answer = phone.pair(d.at, &secret).await.unwrap();
     assert_eq!((answer.status, answer.json()), (200, json!({"name": "my-pc"})));
@@ -618,9 +622,9 @@ async fn five_wrong_secrets_end_the_pairing() {
     let old = json!({"v": 2, "secret": secret, "name": "p"}).to_string();
     let answer = phone.ask(d.at, "POST", "/v1/pair", &old).await.unwrap();
     assert_eq!((answer.status, answer.json()), (426, json!({"v": 1})));
-    assert!(d.is(PairingState::Showing));
+    assert!(d.is_showing());
     for wrong in ["", "AAAA", "not base64!", &secret[1..], &"A".repeat(43)] {
-        assert!(d.is(PairingState::Showing));
+        assert!(d.is_showing());
         assert_eq!(phone.pair(d.at, wrong).await.unwrap().status, 403);
     }
     assert!(d.is(PairingState::Expired));

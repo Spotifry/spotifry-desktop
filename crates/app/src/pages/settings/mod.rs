@@ -9,6 +9,9 @@ mod skins;
 mod small_groups;
 mod sound;
 mod storage;
+mod sync;
+
+pub(crate) use sync::RemovalQuestion;
 
 use crate::pages::kit::Job;
 use crate::{AppCx, Page};
@@ -23,6 +26,7 @@ pub enum SettingsGroup {
     Lyrics,
     Discord,
     Storage,
+    Sync,
     History,
     About,
     Changes,
@@ -30,8 +34,8 @@ pub enum SettingsGroup {
 
 use SettingsGroup::*;
 
-const ALL: [SettingsGroup; 10] = [
-    Sound, Look, Skins, Music, Lyrics, Discord, Storage, History, About, Changes,
+const ALL: [SettingsGroup; 11] = [
+    Sound, Look, Skins, Music, Lyrics, Discord, Storage, Sync, History, About, Changes,
 ];
 
 impl SettingsGroup {
@@ -44,6 +48,7 @@ impl SettingsGroup {
             Lyrics => "Lyrics",
             Discord => "Discord",
             Storage => "Storage & backup",
+            Sync => "Sync",
             History => "History",
             About => "About",
             Changes => "Change log",
@@ -60,6 +65,7 @@ impl SettingsGroup {
             Lyrics => "Lyrics",
             Discord => "Discord",
             Storage => "Storage",
+            Sync => "Sync",
             History => "History",
             About => "About",
             Changes => "Changes",
@@ -85,6 +91,7 @@ pub struct SummaryFacts {
     /// The music bot's words when it isn't off.
     pub bot: Option<String>,
     pub storage_total: Option<u64>,
+    pub sync: String,
     pub version: String,
     pub checked: String,
 }
@@ -135,6 +142,7 @@ pub fn summary(g: SettingsGroup, f: &SummaryFacts) -> String {
             Some(n) => format!("{} used by Spotifry", store::size_text(n)),
             None => "Counting…".into(),
         },
+        Sync => f.sync.clone(),
         History => "Searches and listening history".into(),
         About => {
             let mut c = f.checked.chars();
@@ -159,6 +167,7 @@ pub struct SettingsPage {
     skins: skins::SkinsState,
     pub(crate) small: small_groups::SmallState,
     pub(crate) storage: storage::StorageState,
+    sync: sync::SyncState,
     pub(crate) history: history::HistoryState,
     pub(crate) about: about::AboutState,
     pub(crate) changes: change_log::ChangeLog,
@@ -176,6 +185,7 @@ impl SettingsPage {
             skins: Default::default(),
             small: Default::default(),
             storage: Default::default(),
+            sync: Default::default(),
             history: Default::default(),
             about: Default::default(),
             changes: change_log::ChangeLog::new(cx),
@@ -232,6 +242,7 @@ impl SettingsPage {
                 .filter(|b| **b != platform::bot::BotStatus::Off)
                 .map(|b| b.text()),
             storage_total: self.storage_total,
+            sync: sync::summary(&cx.state.data.sync),
             version: env!("CARGO_PKG_VERSION").into(),
             checked: platform::updates::checked_text(cx.settings.update_checked()),
         }
@@ -263,6 +274,9 @@ impl Page for SettingsPage {
             };
             if let Some(to) = to {
                 ui.focus(ids[to]);
+                if split {
+                    self.pick(cx, ALL[to]);
+                }
             }
         }
 
@@ -274,9 +288,6 @@ impl Page for SettingsPage {
         for (i, g) in ALL.into_iter().enumerate() {
             let iid = ids[i];
             let picked = split && g == self.group;
-            if split && ui.keyboard_mode() && ui.is_focused(iid) && g != self.group {
-                self.pick(cx, g);
-            }
             if ui.clicked(iid) {
                 self.pick(cx, g);
                 self.opened = true;
@@ -291,6 +302,7 @@ impl Page for SettingsPage {
                 .focusable()
                 .role(Role::Button)
                 .label(g.title())
+                .value(sum.clone())
                 .cursor(Cursor::Pointer)
                 .w_full()
                 .pad(9.0, 0.0, 9.0, 16.0)
@@ -344,6 +356,7 @@ impl Page for SettingsPage {
                 Lyrics => small_groups::lyrics_view(ui, cx, self),
                 Discord => small_groups::discord_view(ui, cx, self),
                 Storage => storage::view(ui, cx, self),
+                Sync => sync::view(ui, cx, self),
                 History => history::view(ui, cx, self),
                 About => about::view(ui, cx, self),
                 Changes => change_log::view(ui, cx, self),
@@ -379,6 +392,7 @@ mod tests {
             lyrics_off: ["lrc.red", "Deezer"].map(String::from).into(),
             bot: None,
             storage_total: Some(4_080_218_931),
+            sync: "No phone paired".into(),
             version: "2.4.0".into(),
             checked: "Checked 17 Dec, 09:12".into(),
         }
@@ -411,6 +425,7 @@ mod tests {
         assert_eq!(summary(Lyrics, &f), "9 of 11 sources on");
         assert_eq!(summary(Discord, &f), "Music bot: Off");
         assert_eq!(summary(Storage, &f), "3.8 GB used by Spotifry");
+        assert_eq!(summary(Sync, &f), "No phone paired");
         assert_eq!(summary(History, &f), "Searches and listening history");
         assert_eq!(summary(About, &f), "Version 2.4.0 · checked 17 Dec, 09:12");
         assert_eq!(summary(Changes, &f), "What's new in each version");

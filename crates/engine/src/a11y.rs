@@ -177,7 +177,7 @@ impl Collector {
     pub(crate) fn words(&self) -> Vec<String> {
         self.nodes
             .iter()
-            .filter_map(|e| e.label.as_ref().or(e.value.as_ref()).cloned())
+            .flat_map(|e| e.label.iter().chain(&e.value).cloned())
             .collect()
     }
 

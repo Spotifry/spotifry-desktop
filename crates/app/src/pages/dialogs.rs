@@ -48,7 +48,7 @@ pub fn save_note(cx: &mut AppCx, song: &Song, raw: &str) {
     let _ = saved;
 }
 
-fn button(label: &'static str, key: &str, tone: Tone, primary: bool, cancel: bool) -> DialogButton<'static> {
+pub(crate) fn button(label: &'static str, key: &str, tone: Tone, primary: bool, cancel: bool) -> DialogButton<'static> {
     DialogButton {
         id: id(key),
         label,
