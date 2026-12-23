@@ -15,6 +15,7 @@ pub mod media;
 mod media_linux;
 #[cfg(any(windows, target_os = "macos"))]
 pub mod media_souvlaki;
+pub mod sync;
 pub mod tray;
 #[cfg(target_os = "linux")]
 mod tray_linux;

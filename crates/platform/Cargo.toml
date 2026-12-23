@@ -33,6 +33,9 @@ open = "5"
 arboard = { version = "3", default-features = false, features = ["wayland-data-control"] }
 dirs = "6"
 sha2 = "0.10"
+subtle = "2.6"
+if-addrs = "0.16"
+rcgen = { version = "0.14", default-features = false, features = ["ring", "pem"] }
 twilight-gateway = { version = "0.16.0", default-features = false, features = ["rustls-ring", "rustls-platform-verifier", "zlib-stock"] }
 twilight-model = { version = "0.16.0", default-features = false }
 # 0.6 has Discord's end-to-end voice encryption (DAVE) through `davey`, which Discord requires of bots
