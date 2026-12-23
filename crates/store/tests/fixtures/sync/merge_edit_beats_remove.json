@@ -1,0 +1,84 @@
+{
+  "copy": [
+    {"kind": "note", "key": "a", "value": {"text": "old", "editedAt": 1}},
+    {"kind": "note", "key": "b", "value": {"text": "old", "editedAt": 1}},
+    {"kind": "trim", "key": "c", "value": "1,2"},
+    {"kind": "profile", "key": "user_bio", "value": "Hi"},
+    {"kind": "playlist", "key": "11111111111111111111111111111111", "value": {"name": "P", "createdAt": 1, "nameStyle": null, "nameShow": null, "logoTint": false, "cover": null, "nameLogo": null}},
+    {"kind": "member", "key": "11111111111111111111111111111111/a", "value": {"addedAt": 2}},
+    {"kind": "member", "key": "11111111111111111111111111111111/b", "value": {"addedAt": 3}},
+    {"kind": "order", "key": "11111111111111111111111111111111", "value": ["a", "b"]},
+    {"kind": "playlist", "key": "22222222222222222222222222222222", "value": {"name": "Q", "createdAt": 1, "nameStyle": null, "nameShow": null, "logoTint": false, "cover": null, "nameLogo": null}},
+    {"kind": "member", "key": "22222222222222222222222222222222/a", "value": {"addedAt": 2}},
+    {"kind": "member", "key": "22222222222222222222222222222222/b", "value": {"addedAt": 3}},
+    {"kind": "member", "key": "22222222222222222222222222222222/c", "value": {"addedAt": 4}},
+    {"kind": "order", "key": "22222222222222222222222222222222", "value": ["a", "b", "c"]}
+  ],
+  "phone": {
+    "set": [
+      {"kind": "note", "key": "b", "value": {"text": "phone", "editedAt": 5}},
+      {"kind": "trim", "key": "c", "value": "3,4"}
+    ],
+    "gone": [
+      {"kind": "note", "key": "a"},
+      {"kind": "profile", "key": "user_bio"},
+      {"kind": "playlist", "key": "11111111111111111111111111111111"},
+      {"kind": "member", "key": "11111111111111111111111111111111/a"},
+      {"kind": "member", "key": "11111111111111111111111111111111/b"},
+      {"kind": "order", "key": "11111111111111111111111111111111"},
+      {"kind": "playlist", "key": "22222222222222222222222222222222"},
+      {"kind": "member", "key": "22222222222222222222222222222222/a"},
+      {"kind": "member", "key": "22222222222222222222222222222222/b"},
+      {"kind": "member", "key": "22222222222222222222222222222222/c"},
+      {"kind": "order", "key": "22222222222222222222222222222222"}
+    ],
+    "keep": []
+  },
+  "desktop": {
+    "set": [
+      {"kind": "note", "key": "a", "value": {"text": "desktop", "editedAt": 5}},
+      {"kind": "profile", "key": "user_bio", "value": "Hello"},
+      {"kind": "playlist", "key": "11111111111111111111111111111111", "value": {"name": "P2", "createdAt": 1, "nameStyle": null, "nameShow": null, "logoTint": false, "cover": null, "nameLogo": null}},
+      {"kind": "order", "key": "22222222222222222222222222222222", "value": ["c", "a", "b"]}
+    ],
+    "gone": [
+      {"kind": "note", "key": "b"},
+      {"kind": "trim", "key": "c"}
+    ],
+    "keep": []
+  },
+  "first": false,
+  "ignoreRemovals": null,
+  "result": {
+    "phone": [
+      {"key": "11111111111111111111111111111111/a", "kind": "member", "new": {"addedAt": 2}, "old": null},
+      {"key": "11111111111111111111111111111111/b", "kind": "member", "new": {"addedAt": 3}, "old": null},
+      {"key": "22222222222222222222222222222222/a", "kind": "member", "new": {"addedAt": 2}, "old": null},
+      {"key": "22222222222222222222222222222222/b", "kind": "member", "new": {"addedAt": 3}, "old": null},
+      {"key": "22222222222222222222222222222222/c", "kind": "member", "new": {"addedAt": 4}, "old": null},
+      {"key": "a", "kind": "note", "new": {"editedAt": 5, "text": "desktop"}, "old": null},
+      {"key": "11111111111111111111111111111111", "kind": "order", "new": ["a", "b"], "old": null},
+      {"key": "22222222222222222222222222222222", "kind": "order", "new": ["c", "a", "b"], "old": null},
+      {"key": "11111111111111111111111111111111", "kind": "playlist", "new": {"cover": null, "createdAt": 1, "logoTint": false, "name": "P2", "nameLogo": null, "nameShow": null, "nameStyle": null}, "old": null},
+      {"key": "22222222222222222222222222222222", "kind": "playlist", "new": {"cover": null, "createdAt": 1, "logoTint": false, "name": "Q", "nameLogo": null, "nameShow": null, "nameStyle": null}, "old": null},
+      {"key": "user_bio", "kind": "profile", "new": "Hello", "old": null}
+    ],
+    "desktop": [
+      {"key": "b", "kind": "note", "new": {"editedAt": 5, "text": "phone"}, "old": null},
+      {"key": "c", "kind": "trim", "new": "3,4", "old": null}
+    ],
+    "copy": {
+      "set": [
+        {"key": "a", "kind": "note", "value": {"editedAt": 5, "text": "desktop"}},
+        {"key": "b", "kind": "note", "value": {"editedAt": 5, "text": "phone"}},
+        {"key": "22222222222222222222222222222222", "kind": "order", "value": ["c", "a", "b"]},
+        {"key": "11111111111111111111111111111111", "kind": "playlist", "value": {"cover": null, "createdAt": 1, "logoTint": false, "name": "P2", "nameLogo": null, "nameShow": null, "nameStyle": null}},
+        {"key": "user_bio", "kind": "profile", "value": "Hello"},
+        {"key": "c", "kind": "trim", "value": "3,4"}
+      ],
+      "gone": []
+    },
+    "assignPhone": {},
+    "assignDesktop": {}
+  }
+}

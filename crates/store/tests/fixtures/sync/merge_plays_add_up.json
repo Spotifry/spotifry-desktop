@@ -1,0 +1,47 @@
+{
+  "copy": [
+    {"kind": "play", "key": "b", "value": {"count": 7, "lastPlayedAt": 10}},
+    {"kind": "play", "key": "c", "value": {"count": 7, "lastPlayedAt": 10}}
+  ],
+  "phone": {
+    "set": [
+      {"kind": "play", "key": "a", "value": {"count": 5, "lastPlayedAt": 20}},
+      {"kind": "play", "key": "b", "value": {"count": 9, "lastPlayedAt": 20}},
+      {"kind": "play", "key": "c", "value": {"count": 3, "lastPlayedAt": 20}}
+    ],
+    "gone": [],
+    "keep": []
+  },
+  "desktop": {
+    "set": [
+      {"kind": "play", "key": "a", "value": {"count": 3, "lastPlayedAt": 30}},
+      {"kind": "play", "key": "b", "value": {"count": 8, "lastPlayedAt": 15}},
+      {"kind": "play", "key": "c", "value": {"count": 8, "lastPlayedAt": 30}}
+    ],
+    "gone": [],
+    "keep": []
+  },
+  "first": false,
+  "ignoreRemovals": null,
+  "result": {
+    "phone": [
+      {"key": "a", "kind": "play", "new": {"count": 8, "lastPlayedAt": 30}, "old": {"count": 5, "lastPlayedAt": 20}},
+      {"key": "b", "kind": "play", "new": {"count": 10, "lastPlayedAt": 20}, "old": {"count": 9, "lastPlayedAt": 20}},
+      {"key": "c", "kind": "play", "new": {"count": 8, "lastPlayedAt": 30}, "old": {"count": 3, "lastPlayedAt": 20}}
+    ],
+    "desktop": [
+      {"key": "a", "kind": "play", "new": {"count": 8, "lastPlayedAt": 30}, "old": {"count": 3, "lastPlayedAt": 30}},
+      {"key": "b", "kind": "play", "new": {"count": 10, "lastPlayedAt": 20}, "old": {"count": 8, "lastPlayedAt": 15}}
+    ],
+    "copy": {
+      "set": [
+        {"key": "a", "kind": "play", "value": {"count": 8, "lastPlayedAt": 30}},
+        {"key": "b", "kind": "play", "value": {"count": 10, "lastPlayedAt": 20}},
+        {"key": "c", "kind": "play", "value": {"count": 8, "lastPlayedAt": 30}}
+      ],
+      "gone": []
+    },
+    "assignPhone": {},
+    "assignDesktop": {}
+  }
+}

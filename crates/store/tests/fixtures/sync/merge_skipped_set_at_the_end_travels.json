@@ -1,0 +1,41 @@
+{
+  "copy": [
+    {"kind": "listen", "key": "10", "value": {"songId": "a", "secondsHeard": 40, "skipped": false}},
+    {"kind": "listen", "key": "11", "value": {"songId": "b", "secondsHeard": 40, "skipped": false}},
+    {"kind": "listen", "key": "12", "value": {"songId": "c", "secondsHeard": 40, "skipped": false}}
+  ],
+  "phone": {
+    "set": [
+      {"kind": "listen", "key": "11", "value": {"songId": "b", "secondsHeard": 55, "skipped": false}}
+    ],
+    "gone": [],
+    "keep": []
+  },
+  "desktop": {
+    "set": [
+      {"kind": "listen", "key": "10", "value": {"songId": "a", "secondsHeard": 40, "skipped": true}},
+      {"kind": "listen", "key": "11", "value": {"songId": "b", "secondsHeard": 50, "skipped": true}}
+    ],
+    "gone": [],
+    "keep": []
+  },
+  "first": false,
+  "ignoreRemovals": null,
+  "result": {
+    "phone": [
+      {"key": "10", "kind": "listen", "new": {"secondsHeard": 40, "skipped": true, "songId": "a"}, "old": {"secondsHeard": 40, "skipped": false, "songId": "a"}}
+    ],
+    "desktop": [
+      {"key": "11", "kind": "listen", "new": {"secondsHeard": 55, "skipped": false, "songId": "b"}, "old": {"secondsHeard": 50, "skipped": true, "songId": "b"}}
+    ],
+    "copy": {
+      "set": [
+        {"key": "10", "kind": "listen", "value": {"secondsHeard": 40, "skipped": true, "songId": "a"}},
+        {"key": "11", "kind": "listen", "value": {"secondsHeard": 55, "skipped": false, "songId": "b"}}
+      ],
+      "gone": []
+    },
+    "assignPhone": {},
+    "assignDesktop": {}
+  }
+}

@@ -1,0 +1,101 @@
+{
+  "copy": [],
+  "phone": {
+    "set": [
+      {"kind": "playlist", "key": "new:1", "value": {"name": "Gym", "createdAt": 5, "nameStyle": null, "nameShow": null, "logoTint": false, "cover": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc", "nameLogo": null}},
+      {"kind": "member", "key": "new:1/a", "value": {"addedAt": 6}},
+      {"kind": "member", "key": "new:1/b", "value": {"addedAt": 7}},
+      {"kind": "order", "key": "new:1", "value": ["a", "b"]},
+      {"kind": "profile", "key": "user_name", "value": "Phone"},
+      {"kind": "profile", "key": "user_bio", "value": ""},
+      {"kind": "play", "key": "a", "value": {"count": 5, "lastPlayedAt": 10}},
+      {"kind": "play", "key": "b", "value": {"count": 1, "lastPlayedAt": 10}},
+      {"kind": "history", "key": "a", "value": {"playedAt": 10}},
+      {"kind": "listen", "key": "10", "value": {"songId": "a", "secondsHeard": 40, "skipped": false}},
+      {"kind": "cleared", "key": "listening", "value": {"id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "at": 9}},
+      {"kind": "note", "key": "a", "value": {"text": "older", "editedAt": 1}}
+    ],
+    "gone": [
+      {"kind": "note", "key": "c"}
+    ],
+    "keep": []
+  },
+  "desktop": {
+    "set": [
+      {"kind": "playlist", "key": "new:1", "value": {"name": "Gym", "createdAt": 3, "nameStyle": "neon", "nameShow": null, "logoTint": false, "cover": null, "nameLogo": null}},
+      {"kind": "member", "key": "new:1/c", "value": {"addedAt": 4}},
+      {"kind": "member", "key": "new:1/b", "value": {"addedAt": 5}},
+      {"kind": "order", "key": "new:1", "value": ["c", "b"]},
+      {"kind": "playlist", "key": "new:2", "value": {"name": "Desktop only", "createdAt": 4, "nameStyle": null, "nameShow": null, "logoTint": false, "cover": null, "nameLogo": null}},
+      {"kind": "member", "key": "new:2/c", "value": {"addedAt": 5}},
+      {"kind": "order", "key": "new:2", "value": ["c"]},
+      {"kind": "profile", "key": "user_name", "value": "Desktop"},
+      {"kind": "profile", "key": "user_bio", "value": "Hello"},
+      {"kind": "play", "key": "a", "value": {"count": 3, "lastPlayedAt": 20}},
+      {"kind": "history", "key": "a", "value": {"playedAt": 5}},
+      {"kind": "history", "key": "c", "value": {"playedAt": 4}},
+      {"kind": "listen", "key": "4", "value": {"songId": "c", "secondsHeard": 40, "skipped": false}},
+      {"kind": "note", "key": "a", "value": {"text": "newer", "editedAt": 2}},
+      {"kind": "note", "key": "c", "value": {"text": "stays", "editedAt": 2}}
+    ],
+    "gone": [],
+    "keep": []
+  },
+  "first": true,
+  "ignoreRemovals": null,
+  "result": {
+    "phone": [
+      {"key": "listening", "kind": "cleared", "new": {"at": 0, "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}, "old": {"at": 9, "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}},
+      {"key": "c", "kind": "history", "new": {"playedAt": 4}, "old": null},
+      {"key": "4", "kind": "listen", "new": {"secondsHeard": 40, "skipped": false, "songId": "c"}, "old": null},
+      {"key": "00000000000000000000000000000001/c", "kind": "member", "new": {"addedAt": 4}, "old": null},
+      {"key": "00000000000000000000000000000002/c", "kind": "member", "new": {"addedAt": 5}, "old": null},
+      {"key": "a", "kind": "note", "new": {"editedAt": 2, "text": "newer"}, "old": {"editedAt": 1, "text": "older"}},
+      {"key": "c", "kind": "note", "new": {"editedAt": 2, "text": "stays"}, "old": null},
+      {"key": "00000000000000000000000000000001", "kind": "order", "new": ["a", "b", "c"], "old": ["a", "b"]},
+      {"key": "00000000000000000000000000000002", "kind": "order", "new": ["c"], "old": null},
+      {"key": "a", "kind": "play", "new": {"count": 5, "lastPlayedAt": 20}, "old": {"count": 5, "lastPlayedAt": 10}},
+      {"key": "00000000000000000000000000000001", "kind": "playlist", "new": {"cover": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc", "createdAt": 5, "logoTint": false, "name": "Gym", "nameLogo": null, "nameShow": null, "nameStyle": "neon"}, "old": {"cover": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc", "createdAt": 5, "logoTint": false, "name": "Gym", "nameLogo": null, "nameShow": null, "nameStyle": null}},
+      {"key": "00000000000000000000000000000002", "kind": "playlist", "new": {"cover": null, "createdAt": 4, "logoTint": false, "name": "Desktop only", "nameLogo": null, "nameShow": null, "nameStyle": null}, "old": null},
+      {"key": "user_bio", "kind": "profile", "new": "Hello", "old": ""}
+    ],
+    "desktop": [
+      {"key": "listening", "kind": "cleared", "new": {"at": 0, "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}, "old": null},
+      {"key": "a", "kind": "history", "new": {"playedAt": 10}, "old": {"playedAt": 5}},
+      {"key": "10", "kind": "listen", "new": {"secondsHeard": 40, "skipped": false, "songId": "a"}, "old": null},
+      {"key": "00000000000000000000000000000001/a", "kind": "member", "new": {"addedAt": 6}, "old": null},
+      {"key": "00000000000000000000000000000001/b", "kind": "member", "new": {"addedAt": 7}, "old": {"addedAt": 5}},
+      {"key": "00000000000000000000000000000001", "kind": "order", "new": ["a", "b", "c"], "old": ["c", "b"]},
+      {"key": "a", "kind": "play", "new": {"count": 5, "lastPlayedAt": 20}, "old": {"count": 3, "lastPlayedAt": 20}},
+      {"key": "b", "kind": "play", "new": {"count": 1, "lastPlayedAt": 10}, "old": null},
+      {"key": "00000000000000000000000000000001", "kind": "playlist", "new": {"cover": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc", "createdAt": 5, "logoTint": false, "name": "Gym", "nameLogo": null, "nameShow": null, "nameStyle": "neon"}, "old": {"cover": null, "createdAt": 3, "logoTint": false, "name": "Gym", "nameLogo": null, "nameShow": null, "nameStyle": "neon"}},
+      {"key": "user_name", "kind": "profile", "new": "Phone", "old": "Desktop"}
+    ],
+    "copy": {
+      "set": [
+        {"key": "listening", "kind": "cleared", "value": {"at": 0, "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}},
+        {"key": "a", "kind": "history", "value": {"playedAt": 10}},
+        {"key": "c", "kind": "history", "value": {"playedAt": 4}},
+        {"key": "10", "kind": "listen", "value": {"secondsHeard": 40, "skipped": false, "songId": "a"}},
+        {"key": "4", "kind": "listen", "value": {"secondsHeard": 40, "skipped": false, "songId": "c"}},
+        {"key": "00000000000000000000000000000001/a", "kind": "member", "value": {"addedAt": 6}},
+        {"key": "00000000000000000000000000000001/b", "kind": "member", "value": {"addedAt": 7}},
+        {"key": "00000000000000000000000000000001/c", "kind": "member", "value": {"addedAt": 4}},
+        {"key": "00000000000000000000000000000002/c", "kind": "member", "value": {"addedAt": 5}},
+        {"key": "a", "kind": "note", "value": {"editedAt": 2, "text": "newer"}},
+        {"key": "c", "kind": "note", "value": {"editedAt": 2, "text": "stays"}},
+        {"key": "00000000000000000000000000000001", "kind": "order", "value": ["a", "b", "c"]},
+        {"key": "00000000000000000000000000000002", "kind": "order", "value": ["c"]},
+        {"key": "a", "kind": "play", "value": {"count": 5, "lastPlayedAt": 20}},
+        {"key": "b", "kind": "play", "value": {"count": 1, "lastPlayedAt": 10}},
+        {"key": "00000000000000000000000000000001", "kind": "playlist", "value": {"cover": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc", "createdAt": 5, "logoTint": false, "name": "Gym", "nameLogo": null, "nameShow": null, "nameStyle": "neon"}},
+        {"key": "00000000000000000000000000000002", "kind": "playlist", "value": {"cover": null, "createdAt": 4, "logoTint": false, "name": "Desktop only", "nameLogo": null, "nameShow": null, "nameStyle": null}},
+        {"key": "user_bio", "kind": "profile", "value": "Hello"},
+        {"key": "user_name", "kind": "profile", "value": "Phone"}
+      ],
+      "gone": []
+    },
+    "assignPhone": {"new:1": "00000000000000000000000000000001"},
+    "assignDesktop": {"new:1": "00000000000000000000000000000001", "new:2": "00000000000000000000000000000002"}
+  }
+}

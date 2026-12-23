@@ -1,0 +1,52 @@
+{
+  "copy": [
+    {"kind": "playlist", "key": "11111111111111111111111111111111", "value": {"name": "P", "createdAt": 1, "nameStyle": null, "nameShow": null, "logoTint": false, "cover": null, "nameLogo": null}},
+    {"kind": "order", "key": "11111111111111111111111111111111", "value": []},
+    {"kind": "note", "key": "a", "value": {"text": "old", "editedAt": 1}},
+    {"kind": "note", "key": "b", "value": {"text": "old", "editedAt": 1}},
+    {"kind": "trim", "key": "a", "value": "1,2"}
+  ],
+  "phone": {
+    "set": [
+      {"kind": "playlist", "key": "11111111111111111111111111111111", "value": {"name": "Phone", "createdAt": 1, "nameStyle": null, "nameShow": null, "logoTint": false, "cover": null, "nameLogo": null}},
+      {"kind": "note", "key": "a", "value": {"text": "phone", "editedAt": 5}},
+      {"kind": "note", "key": "b", "value": {"text": "phone", "editedAt": 7}},
+      {"kind": "trim", "key": "a", "value": "3,4"}
+    ],
+    "gone": [],
+    "keep": []
+  },
+  "desktop": {
+    "set": [
+      {"kind": "playlist", "key": "11111111111111111111111111111111", "value": {"name": "Desktop", "createdAt": 1, "nameStyle": null, "nameShow": null, "logoTint": false, "cover": null, "nameLogo": null}},
+      {"kind": "note", "key": "a", "value": {"text": "desktop", "editedAt": 6}},
+      {"kind": "note", "key": "b", "value": {"text": "desktop", "editedAt": 6}},
+      {"kind": "trim", "key": "a", "value": "5,6"}
+    ],
+    "gone": [],
+    "keep": []
+  },
+  "first": false,
+  "ignoreRemovals": null,
+  "result": {
+    "phone": [
+      {"key": "a", "kind": "note", "new": {"editedAt": 6, "text": "desktop"}, "old": {"editedAt": 5, "text": "phone"}}
+    ],
+    "desktop": [
+      {"key": "b", "kind": "note", "new": {"editedAt": 7, "text": "phone"}, "old": {"editedAt": 6, "text": "desktop"}},
+      {"key": "11111111111111111111111111111111", "kind": "playlist", "new": {"cover": null, "createdAt": 1, "logoTint": false, "name": "Phone", "nameLogo": null, "nameShow": null, "nameStyle": null}, "old": {"cover": null, "createdAt": 1, "logoTint": false, "name": "Desktop", "nameLogo": null, "nameShow": null, "nameStyle": null}},
+      {"key": "a", "kind": "trim", "new": "3,4", "old": "5,6"}
+    ],
+    "copy": {
+      "set": [
+        {"key": "a", "kind": "note", "value": {"editedAt": 6, "text": "desktop"}},
+        {"key": "b", "kind": "note", "value": {"editedAt": 7, "text": "phone"}},
+        {"key": "11111111111111111111111111111111", "kind": "playlist", "value": {"cover": null, "createdAt": 1, "logoTint": false, "name": "Phone", "nameLogo": null, "nameShow": null, "nameStyle": null}},
+        {"key": "a", "kind": "trim", "value": "3,4"}
+      ],
+      "gone": []
+    },
+    "assignPhone": {},
+    "assignDesktop": {}
+  }
+}

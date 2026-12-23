@@ -1,8 +1,10 @@
 //! Wi-Fi sync: the library as flat `(kind, key)` items, compared with the copy both devices had after the last sync.
 
 mod items;
+mod merge;
 
 pub(crate) use items::PictureHashes;
+pub use merge::{Loss, Merged, Op, Side, loss, merge};
 
 use crate::db::songs::songs_by_ids_in;
 use crate::{Result, Store, is_path_safe_id};

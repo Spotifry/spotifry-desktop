@@ -1,0 +1,38 @@
+{
+  "copy": [
+    {"kind": "artist", "key": "air", "value": {"name": "Air", "url": "https://music.example/air", "thumbnailUrl": null}}
+  ],
+  "phone": {
+    "set": [
+      {"kind": "artist", "key": "moby", "value": {"name": "Moby", "url": "https://music.example/moby", "thumbnailUrl": null}}
+    ],
+    "gone": [],
+    "keep": []
+  },
+  "desktop": {
+    "set": [
+      {"kind": "artist", "key": "justice", "value": {"name": "Justice", "url": "https://music.example/justice", "thumbnailUrl": null}}
+    ],
+    "gone": [],
+    "keep": []
+  },
+  "first": false,
+  "ignoreRemovals": null,
+  "result": {
+    "phone": [
+      {"key": "justice", "kind": "artist", "new": {"name": "Justice", "thumbnailUrl": null, "url": "https://music.example/justice"}, "old": null}
+    ],
+    "desktop": [
+      {"key": "moby", "kind": "artist", "new": {"name": "Moby", "thumbnailUrl": null, "url": "https://music.example/moby"}, "old": null}
+    ],
+    "copy": {
+      "set": [
+        {"key": "justice", "kind": "artist", "value": {"name": "Justice", "thumbnailUrl": null, "url": "https://music.example/justice"}},
+        {"key": "moby", "kind": "artist", "value": {"name": "Moby", "thumbnailUrl": null, "url": "https://music.example/moby"}}
+      ],
+      "gone": []
+    },
+    "assignPhone": {},
+    "assignDesktop": {}
+  }
+}

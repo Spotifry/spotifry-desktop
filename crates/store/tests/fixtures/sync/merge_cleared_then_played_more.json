@@ -1,0 +1,36 @@
+{
+  "copy": [
+    {"kind": "play", "key": "a", "value": {"count": 7, "lastPlayedAt": 10}}
+  ],
+  "phone": {
+    "set": [
+      {"kind": "cleared", "key": "listening", "value": {"id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "at": 50}},
+      {"kind": "play", "key": "a", "value": {"count": 10, "lastPlayedAt": 70}}
+    ],
+    "gone": [],
+    "keep": []
+  },
+  "desktop": {
+    "set": [],
+    "gone": [],
+    "keep": []
+  },
+  "first": false,
+  "ignoreRemovals": null,
+  "result": {
+    "phone": [],
+    "desktop": [
+      {"key": "listening", "kind": "cleared", "new": {"at": 50, "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}, "old": null},
+      {"key": "a", "kind": "play", "new": {"count": 10, "lastPlayedAt": 70}, "old": {"count": 7, "lastPlayedAt": 10}}
+    ],
+    "copy": {
+      "set": [
+        {"key": "listening", "kind": "cleared", "value": {"at": 50, "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}},
+        {"key": "a", "kind": "play", "value": {"count": 10, "lastPlayedAt": 70}}
+      ],
+      "gone": []
+    },
+    "assignPhone": {},
+    "assignDesktop": {}
+  }
+}

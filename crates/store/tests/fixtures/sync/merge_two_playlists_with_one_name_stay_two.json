@@ -1,0 +1,68 @@
+{
+  "copy": [],
+  "phone": {
+    "set": [
+      {"kind": "playlist", "key": "new:9", "value": {"name": "Mix", "createdAt": 1, "nameStyle": null, "nameShow": null, "logoTint": false, "cover": null, "nameLogo": null}},
+      {"kind": "member", "key": "new:9/a", "value": {"addedAt": 2}},
+      {"kind": "order", "key": "new:9", "value": ["a"]},
+      {"kind": "playlist", "key": "new:10", "value": {"name": "Mix", "createdAt": 1, "nameStyle": null, "nameShow": null, "logoTint": false, "cover": null, "nameLogo": null}},
+      {"kind": "member", "key": "new:10/b", "value": {"addedAt": 2}},
+      {"kind": "order", "key": "new:10", "value": ["b"]},
+      {"kind": "playlist", "key": "new:11", "value": {"name": "Mix", "createdAt": 3, "nameStyle": null, "nameShow": null, "logoTint": false, "cover": null, "nameLogo": null}},
+      {"kind": "member", "key": "new:11/c", "value": {"addedAt": 4}},
+      {"kind": "order", "key": "new:11", "value": ["c"]}
+    ],
+    "gone": [],
+    "keep": []
+  },
+  "desktop": {
+    "set": [
+      {"kind": "playlist", "key": "11111111111111111111111111111111", "value": {"name": "Mix", "createdAt": 1, "nameStyle": null, "nameShow": null, "logoTint": false, "cover": null, "nameLogo": null}},
+      {"kind": "member", "key": "11111111111111111111111111111111/d", "value": {"addedAt": 2}},
+      {"kind": "order", "key": "11111111111111111111111111111111", "value": ["d"]},
+      {"kind": "playlist", "key": "new:9", "value": {"name": "Mix", "createdAt": 2, "nameStyle": null, "nameShow": null, "logoTint": false, "cover": null, "nameLogo": null}},
+      {"kind": "member", "key": "new:9/e", "value": {"addedAt": 3}},
+      {"kind": "order", "key": "new:9", "value": ["e"]}
+    ],
+    "gone": [],
+    "keep": []
+  },
+  "first": true,
+  "ignoreRemovals": null,
+  "result": {
+    "phone": [
+      {"key": "00000000000000000000000000000001/e", "kind": "member", "new": {"addedAt": 3}, "old": null},
+      {"key": "11111111111111111111111111111111/d", "kind": "member", "new": {"addedAt": 2}, "old": null},
+      {"key": "00000000000000000000000000000001", "kind": "order", "new": ["b", "e"], "old": ["b"]},
+      {"key": "11111111111111111111111111111111", "kind": "order", "new": ["a", "d"], "old": ["a"]}
+    ],
+    "desktop": [
+      {"key": "00000000000000000000000000000001/b", "kind": "member", "new": {"addedAt": 2}, "old": null},
+      {"key": "00000000000000000000000000000002/c", "kind": "member", "new": {"addedAt": 4}, "old": null},
+      {"key": "11111111111111111111111111111111/a", "kind": "member", "new": {"addedAt": 2}, "old": null},
+      {"key": "00000000000000000000000000000001", "kind": "order", "new": ["b", "e"], "old": ["e"]},
+      {"key": "00000000000000000000000000000002", "kind": "order", "new": ["c"], "old": null},
+      {"key": "11111111111111111111111111111111", "kind": "order", "new": ["a", "d"], "old": ["d"]},
+      {"key": "00000000000000000000000000000001", "kind": "playlist", "new": {"cover": null, "createdAt": 1, "logoTint": false, "name": "Mix", "nameLogo": null, "nameShow": null, "nameStyle": null}, "old": {"cover": null, "createdAt": 2, "logoTint": false, "name": "Mix", "nameLogo": null, "nameShow": null, "nameStyle": null}},
+      {"key": "00000000000000000000000000000002", "kind": "playlist", "new": {"cover": null, "createdAt": 3, "logoTint": false, "name": "Mix", "nameLogo": null, "nameShow": null, "nameStyle": null}, "old": null}
+    ],
+    "copy": {
+      "set": [
+        {"key": "00000000000000000000000000000001/b", "kind": "member", "value": {"addedAt": 2}},
+        {"key": "00000000000000000000000000000001/e", "kind": "member", "value": {"addedAt": 3}},
+        {"key": "00000000000000000000000000000002/c", "kind": "member", "value": {"addedAt": 4}},
+        {"key": "11111111111111111111111111111111/a", "kind": "member", "value": {"addedAt": 2}},
+        {"key": "11111111111111111111111111111111/d", "kind": "member", "value": {"addedAt": 2}},
+        {"key": "00000000000000000000000000000001", "kind": "order", "value": ["b", "e"]},
+        {"key": "00000000000000000000000000000002", "kind": "order", "value": ["c"]},
+        {"key": "11111111111111111111111111111111", "kind": "order", "value": ["a", "d"]},
+        {"key": "00000000000000000000000000000001", "kind": "playlist", "value": {"cover": null, "createdAt": 1, "logoTint": false, "name": "Mix", "nameLogo": null, "nameShow": null, "nameStyle": null}},
+        {"key": "00000000000000000000000000000002", "kind": "playlist", "value": {"cover": null, "createdAt": 3, "logoTint": false, "name": "Mix", "nameLogo": null, "nameShow": null, "nameStyle": null}},
+        {"key": "11111111111111111111111111111111", "kind": "playlist", "value": {"cover": null, "createdAt": 1, "logoTint": false, "name": "Mix", "nameLogo": null, "nameShow": null, "nameStyle": null}}
+      ],
+      "gone": []
+    },
+    "assignPhone": {"new:10": "00000000000000000000000000000001", "new:11": "00000000000000000000000000000002", "new:9": "11111111111111111111111111111111"},
+    "assignDesktop": {"new:9": "00000000000000000000000000000001"}
+  }
+}

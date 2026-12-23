@@ -1,0 +1,38 @@
+{
+  "copy": [
+    {"kind": "playlist", "key": "11111111111111111111111111111111", "value": {"name": "P", "createdAt": 1, "nameStyle": null, "nameShow": null, "logoTint": false, "cover": null, "nameLogo": null}},
+    {"kind": "order", "key": "11111111111111111111111111111111", "value": []}
+  ],
+  "phone": {
+    "set": [
+      {"kind": "playlist", "key": "11111111111111111111111111111111", "value": {"name": "P", "createdAt": 1, "nameStyle": null, "nameShow": null, "logoTint": false, "cover": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc", "nameLogo": null}}
+    ],
+    "gone": [],
+    "keep": []
+  },
+  "desktop": {
+    "set": [
+      {"kind": "playlist", "key": "11111111111111111111111111111111", "value": {"name": "New name", "createdAt": 1, "nameStyle": null, "nameShow": null, "logoTint": false, "cover": null, "nameLogo": null}}
+    ],
+    "gone": [],
+    "keep": []
+  },
+  "first": false,
+  "ignoreRemovals": null,
+  "result": {
+    "phone": [
+      {"key": "11111111111111111111111111111111", "kind": "playlist", "new": {"cover": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc", "createdAt": 1, "logoTint": false, "name": "New name", "nameLogo": null, "nameShow": null, "nameStyle": null}, "old": {"cover": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc", "createdAt": 1, "logoTint": false, "name": "P", "nameLogo": null, "nameShow": null, "nameStyle": null}}
+    ],
+    "desktop": [
+      {"key": "11111111111111111111111111111111", "kind": "playlist", "new": {"cover": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc", "createdAt": 1, "logoTint": false, "name": "New name", "nameLogo": null, "nameShow": null, "nameStyle": null}, "old": {"cover": null, "createdAt": 1, "logoTint": false, "name": "New name", "nameLogo": null, "nameShow": null, "nameStyle": null}}
+    ],
+    "copy": {
+      "set": [
+        {"key": "11111111111111111111111111111111", "kind": "playlist", "value": {"cover": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc", "createdAt": 1, "logoTint": false, "name": "New name", "nameLogo": null, "nameShow": null, "nameStyle": null}}
+      ],
+      "gone": []
+    },
+    "assignPhone": {},
+    "assignDesktop": {}
+  }
+}

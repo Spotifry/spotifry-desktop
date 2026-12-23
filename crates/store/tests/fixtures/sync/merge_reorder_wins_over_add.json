@@ -1,0 +1,66 @@
+{
+  "copy": [
+    {"kind": "playlist", "key": "11111111111111111111111111111111", "value": {"name": "P", "createdAt": 1, "nameStyle": null, "nameShow": null, "logoTint": false, "cover": null, "nameLogo": null}},
+    {"kind": "member", "key": "11111111111111111111111111111111/a", "value": {"addedAt": 2}},
+    {"kind": "member", "key": "11111111111111111111111111111111/b", "value": {"addedAt": 3}},
+    {"kind": "member", "key": "11111111111111111111111111111111/c", "value": {"addedAt": 4}},
+    {"kind": "order", "key": "11111111111111111111111111111111", "value": ["a", "b", "c"]},
+    {"kind": "playlist", "key": "22222222222222222222222222222222", "value": {"name": "Q", "createdAt": 1, "nameStyle": null, "nameShow": null, "logoTint": false, "cover": null, "nameLogo": null}},
+    {"kind": "member", "key": "22222222222222222222222222222222/a", "value": {"addedAt": 2}},
+    {"kind": "member", "key": "22222222222222222222222222222222/b", "value": {"addedAt": 3}},
+    {"kind": "member", "key": "22222222222222222222222222222222/c", "value": {"addedAt": 4}},
+    {"kind": "order", "key": "22222222222222222222222222222222", "value": ["a", "b", "c"]},
+    {"kind": "playlist", "key": "33333333333333333333333333333333", "value": {"name": "R", "createdAt": 1, "nameStyle": null, "nameShow": null, "logoTint": false, "cover": null, "nameLogo": null}},
+    {"kind": "member", "key": "33333333333333333333333333333333/a", "value": {"addedAt": 2}},
+    {"kind": "member", "key": "33333333333333333333333333333333/b", "value": {"addedAt": 3}},
+    {"kind": "member", "key": "33333333333333333333333333333333/c", "value": {"addedAt": 4}},
+    {"kind": "order", "key": "33333333333333333333333333333333", "value": ["a", "b", "c"]}
+  ],
+  "phone": {
+    "set": [
+      {"kind": "order", "key": "11111111111111111111111111111111", "value": ["c", "b", "a"]},
+      {"kind": "member", "key": "22222222222222222222222222222222/d", "value": {"addedAt": 9}},
+      {"kind": "order", "key": "22222222222222222222222222222222", "value": ["a", "b", "c", "d"]},
+      {"kind": "order", "key": "33333333333333333333333333333333", "value": ["b", "a", "c"]}
+    ],
+    "gone": [],
+    "keep": []
+  },
+  "desktop": {
+    "set": [
+      {"kind": "member", "key": "11111111111111111111111111111111/d", "value": {"addedAt": 9}},
+      {"kind": "order", "key": "11111111111111111111111111111111", "value": ["a", "b", "c", "d"]},
+      {"kind": "order", "key": "22222222222222222222222222222222", "value": ["c", "b", "a"]},
+      {"kind": "order", "key": "33333333333333333333333333333333", "value": ["c", "b", "a"]}
+    ],
+    "gone": [],
+    "keep": []
+  },
+  "first": false,
+  "ignoreRemovals": null,
+  "result": {
+    "phone": [
+      {"key": "11111111111111111111111111111111/d", "kind": "member", "new": {"addedAt": 9}, "old": null},
+      {"key": "11111111111111111111111111111111", "kind": "order", "new": ["c", "b", "a", "d"], "old": ["c", "b", "a"]},
+      {"key": "22222222222222222222222222222222", "kind": "order", "new": ["c", "b", "a", "d"], "old": ["a", "b", "c", "d"]}
+    ],
+    "desktop": [
+      {"key": "22222222222222222222222222222222/d", "kind": "member", "new": {"addedAt": 9}, "old": null},
+      {"key": "11111111111111111111111111111111", "kind": "order", "new": ["c", "b", "a", "d"], "old": ["a", "b", "c", "d"]},
+      {"key": "22222222222222222222222222222222", "kind": "order", "new": ["c", "b", "a", "d"], "old": ["c", "b", "a"]},
+      {"key": "33333333333333333333333333333333", "kind": "order", "new": ["b", "a", "c"], "old": ["c", "b", "a"]}
+    ],
+    "copy": {
+      "set": [
+        {"key": "11111111111111111111111111111111/d", "kind": "member", "value": {"addedAt": 9}},
+        {"key": "22222222222222222222222222222222/d", "kind": "member", "value": {"addedAt": 9}},
+        {"key": "11111111111111111111111111111111", "kind": "order", "value": ["c", "b", "a", "d"]},
+        {"key": "22222222222222222222222222222222", "kind": "order", "value": ["c", "b", "a", "d"]},
+        {"key": "33333333333333333333333333333333", "kind": "order", "value": ["b", "a", "c"]}
+      ],
+      "gone": []
+    },
+    "assignPhone": {},
+    "assignDesktop": {}
+  }
+}

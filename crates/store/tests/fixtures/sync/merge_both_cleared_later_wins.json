@@ -1,0 +1,59 @@
+{
+  "copy": [
+    {"kind": "play", "key": "a", "value": {"count": 7, "lastPlayedAt": 10}},
+    {"kind": "history", "key": "a", "value": {"playedAt": 10}},
+    {"kind": "listen", "key": "10", "value": {"songId": "a", "secondsHeard": 40, "skipped": false}}
+  ],
+  "phone": {
+    "set": [
+      {"kind": "cleared", "key": "listening", "value": {"id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "at": 50}},
+      {"kind": "play", "key": "a", "value": {"count": 3, "lastPlayedAt": 90}},
+      {"kind": "listen", "key": "60", "value": {"songId": "a", "secondsHeard": 40, "skipped": false}},
+      {"kind": "listen", "key": "85", "value": {"songId": "a", "secondsHeard": 40, "skipped": false}},
+      {"kind": "listen", "key": "90", "value": {"songId": "a", "secondsHeard": 40, "skipped": false}},
+      {"kind": "history", "key": "a", "value": {"playedAt": 90}}
+    ],
+    "gone": [],
+    "keep": []
+  },
+  "desktop": {
+    "set": [
+      {"kind": "cleared", "key": "listening", "value": {"id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "at": 80}},
+      {"kind": "play", "key": "a", "value": {"count": 1, "lastPlayedAt": 95}},
+      {"kind": "listen", "key": "95", "value": {"songId": "a", "secondsHeard": 40, "skipped": false}},
+      {"kind": "history", "key": "a", "value": {"playedAt": 95}}
+    ],
+    "gone": [],
+    "keep": []
+  },
+  "first": false,
+  "ignoreRemovals": null,
+  "result": {
+    "phone": [
+      {"key": "listening", "kind": "cleared", "new": {"at": 80, "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}, "old": {"at": 50, "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}},
+      {"key": "a", "kind": "history", "new": {"playedAt": 95}, "old": {"playedAt": 90}},
+      {"key": "95", "kind": "listen", "new": {"secondsHeard": 40, "skipped": false, "songId": "a"}, "old": null},
+      {"key": "a", "kind": "play", "new": {"count": 3, "lastPlayedAt": 95}, "old": {"count": 3, "lastPlayedAt": 90}}
+    ],
+    "desktop": [
+      {"key": "85", "kind": "listen", "new": {"secondsHeard": 40, "skipped": false, "songId": "a"}, "old": null},
+      {"key": "90", "kind": "listen", "new": {"secondsHeard": 40, "skipped": false, "songId": "a"}, "old": null},
+      {"key": "a", "kind": "play", "new": {"count": 3, "lastPlayedAt": 95}, "old": {"count": 1, "lastPlayedAt": 95}}
+    ],
+    "copy": {
+      "set": [
+        {"key": "listening", "kind": "cleared", "value": {"at": 80, "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}},
+        {"key": "a", "kind": "history", "value": {"playedAt": 95}},
+        {"key": "85", "kind": "listen", "value": {"secondsHeard": 40, "skipped": false, "songId": "a"}},
+        {"key": "90", "kind": "listen", "value": {"secondsHeard": 40, "skipped": false, "songId": "a"}},
+        {"key": "95", "kind": "listen", "value": {"secondsHeard": 40, "skipped": false, "songId": "a"}},
+        {"key": "a", "kind": "play", "value": {"count": 3, "lastPlayedAt": 95}}
+      ],
+      "gone": [
+        {"key": "10", "kind": "listen"}
+      ]
+    },
+    "assignPhone": {},
+    "assignDesktop": {}
+  }
+}

@@ -40,7 +40,7 @@ pub use settings::PickedArtist;
 pub use settings::{Accent, FrameId, Settings, about_this_device, setting_types};
 pub use stats::*;
 pub use storage::{StorageUse, measure_storage, size_text};
-pub use sync::{Changes, Items, Library, differences};
+pub use sync::{Changes, Items, Library, Loss, Merged, Op, Side, differences, loss, merge};
 pub use text::{BIO_MAX, NAME_MAX, NOTE_MAX, clean_name, clean_note, cut_name};
 
 /// Everything opened from one data folder. Cheap to clone (all fields are handles).
