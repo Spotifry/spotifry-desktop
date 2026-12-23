@@ -164,13 +164,18 @@ fn reply(plan: Plan) -> Reply {
     }
 }
 
-/// The phone gets the pictures it lacks, sends the ones the desktop wants, and applies.
+/// The phone gets the pictures it lacks, sends the ones the desktop wants, and applies. A picture that isn't there is
+/// skipped.
 fn phone_applies(phone: &Device, desktop: &Device, r: &Reply, sent: Sent) {
     for h in phone.sync_receive(DESKTOP, r.clone(), sent).unwrap() {
-        phone.sync_keep_picture(&h, &desktop.sync_picture(&h).unwrap()).unwrap();
+        if let Some(bytes) = desktop.sync_picture(&h) {
+            phone.sync_keep_picture(&h, &bytes).unwrap();
+        }
     }
     for h in &r.want {
-        desktop.sync_keep_picture(h, &phone.sync_picture(h).unwrap()).unwrap();
+        if let Some(bytes) = phone.sync_picture(h) {
+            desktop.sync_keep_picture(h, &bytes).unwrap();
+        }
     }
     phone.sync_done(DESKTOP, &r.sync_id, 5).unwrap();
 }
@@ -356,23 +361,129 @@ fn one_picture_on_two_playlists_is_two_files() {
     assert_eq!(names_in(phone.paths.playlist_covers()), 2);
 }
 
+fn cover_and_logo(d: &Device, name: &str) -> [Option<String>; 2] {
+    let p = d.named(name).unwrap();
+    [d.db.cover_of(p).unwrap(), d.db.name_logo_of(p).unwrap()]
+}
+
 #[test]
-fn a_missing_picture_applies_nothing() {
+fn a_playlist_comes_back_without_a_cover_nobody_has() {
+    for from_phone in [true, false] {
+        let (phone, desktop) = synced_pair(everything);
+        let (keeper, remover) = if from_phone {
+            (&phone, &desktop)
+        } else {
+            (&desktop, &phone)
+        };
+        for d in [&phone, &desktop] {
+            let [cover, _] = cover_and_logo(d, "Road  trip ");
+            std::fs::remove_file(d.paths.playlist_covers().join(cover.unwrap())).unwrap();
+        }
+        remover
+            .db
+            .delete_playlist(remover.named("Road  trip ").unwrap())
+            .unwrap();
+        keeper
+            .db
+            .rename_playlist(keeper.named("Road  trip ").unwrap(), "Kept")
+            .unwrap();
+        sync(&phone, &desktop).unwrap();
+        let [cover, logo] = cover_and_logo(remover, "Kept");
+        assert_eq!(cover, None);
+        assert!(remover.paths.playlist_logos().join(logo.unwrap()).is_file());
+        assert_eq!(remover.order(remover.named("Kept").unwrap()), [A, B]);
+        assert!(sync(&phone, &desktop).is_none());
+        for (d, peer) in [(&phone, DESKTOP), (&desktop, PHONE)] {
+            assert_eq!(d.sync_changes(peer).unwrap(), Changes::default());
+        }
+        // a later edit still travels
+        keeper
+            .db
+            .rename_playlist(keeper.named("Kept").unwrap(), "Later")
+            .unwrap();
+        sync(&phone, &desktop).unwrap();
+        assert!(remover.named("Later").is_some());
+    }
+}
+
+#[test]
+fn a_missing_logo_leaves_ours() {
+    let (phone, desktop) = synced_pair(everything);
+    let ours = desktop.settings.artist_names()["daft punk"].logo_file.clone().unwrap();
+    phone.picture(phone.paths.artist_logos(), "2.png", &[PNG, b"new"].concat());
+    let line = "daft punk\tposter\tneon\t2.png\t1";
+    phone
+        .prefs
+        .edit()
+        .put_string("artist_names", Some(line))
+        .commit()
+        .unwrap();
+    // the user deletes it before it is sent
+    let gone = phone.paths.artist_logos().join("2.png");
+    sync_with(&phone, &desktop, PHONE, || std::fs::remove_file(gone).unwrap()).unwrap();
+    let line = format!("daft punk\tposter\tneon\t{ours}\t1");
+    assert_eq!(desktop.prefs.get_string("artist_names"), Some(line));
+    assert!(desktop.paths.artist_logos().join(ours).is_file());
+    assert!(sync(&phone, &desktop).is_none());
+    for (d, peer) in [(&phone, DESKTOP), (&desktop, PHONE)] {
+        assert_eq!(d.sync_changes(peer).unwrap(), Changes::default());
+    }
+}
+
+/// A pair whose phone has a new cover and a new logo, planned but not applied.
+fn two_pictures() -> (Device, Device, Reply, Sent) {
     let (phone, desktop) = synced_pair(everything);
     let p = phone.named("Road  trip ").unwrap();
-    phone.picture(phone.paths.playlist_covers(), "new.jpg", JPEG_2);
-    phone.db.set_cover(p, Some("new.jpg")).unwrap();
-    phone.note(B, "new", 9);
-    let before = desktop.items(PHONE);
-    let r = reply(plan(&phone, &desktop, PHONE, None).0);
-    assert!(desktop.sync_done(PHONE, &r.sync_id, 6).is_err());
-    assert_eq!(desktop.items(PHONE), before);
-    desktop.sync_keep_picture(&r.want[0], JPEG_2).unwrap();
-    desktop.sync_done(PHONE, &r.sync_id, 6).unwrap();
-    assert_eq!(desktop.db.note(B).unwrap().unwrap(), "new");
-    // a lost 200 makes the phone ask again
-    desktop.sync_done(PHONE, &r.sync_id, 6).unwrap();
-    assert!(desktop.sync_done(PHONE, "other", 6).is_err());
+    phone.picture(phone.paths.playlist_covers(), "2.jpg", JPEG_2);
+    let logo = [PNG, b"new"].concat();
+    phone.picture(phone.paths.playlist_logos(), "2.png", &logo);
+    phone.db.set_cover(p, Some("2.jpg")).unwrap();
+    phone.db.set_name_logo(p, Some("2.png")).unwrap();
+    phone.db.rename_playlist(p, "New").unwrap();
+    let (plan, sent) = plan(&phone, &desktop, PHONE, None);
+    let r = reply(plan);
+    assert_eq!(r.want.len(), 2);
+    (phone, desktop, r, sent)
+}
+
+#[test]
+fn one_picture_arrives_and_one_does_not() {
+    // `done`, or the phone's next request with the new id
+    for lost_done in [false, true] {
+        let (phone, desktop, r, sent) = two_pictures();
+        std::fs::remove_file(phone.paths.playlist_covers().join("2.jpg")).unwrap();
+        phone_applies(&phone, &desktop, &r, sent);
+        if !lost_done {
+            desktop.sync_done(PHONE, &r.sync_id, 6).unwrap();
+        }
+        assert!(sync(&phone, &desktop).is_none());
+        let [cover, logo] = cover_and_logo(&desktop, "New");
+        assert_eq!(cover.as_deref(), Some("c.jpg"), "ours stays");
+        assert!(desktop.paths.playlist_covers().join("c.jpg").is_file());
+        assert!(logo.unwrap() != "l.png");
+        assert_eq!(names_in(desktop.paths.playlist_logos()), 1);
+        assert_eq!(desktop.sync_changes(PHONE).unwrap(), Changes::default());
+        assert_eq!(staged(&desktop), 0);
+        // a lost 200 makes the phone ask again
+        desktop.sync_done(PHONE, &r.sync_id, 6).unwrap();
+        assert!(desktop.sync_done(PHONE, "other", 6).is_err());
+    }
+}
+
+#[test]
+fn a_damaged_staged_picture_counts_as_missing() {
+    let (phone, desktop, r, sent) = two_pictures();
+    let file = desktop.paths.root.join("sync_pictures").join(hash(JPEG_2));
+    desktop.sync_keep_picture(&hash(JPEG_2), JPEG_2).unwrap();
+    std::fs::write(&file, JPEG).unwrap();
+    // the next plan asks for it again
+    let again = reply(plan(&phone, &desktop, PHONE, None).0);
+    assert_eq!(again.want, r.want);
+    phone_applies(&phone, &desktop, &again, sent);
+    std::fs::write(&file, JPEG).unwrap();
+    desktop.sync_done(PHONE, &again.sync_id, 6).unwrap();
+    assert_eq!(cover_and_logo(&desktop, "New")[0].as_deref(), Some("c.jpg"));
+    assert!(sync(&phone, &desktop).is_none());
 }
 
 #[test]

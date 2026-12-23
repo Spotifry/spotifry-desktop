@@ -83,8 +83,20 @@ enum Place {
     ArtistLogo,
 }
 
+impl Place {
+    fn field(self) -> &'static str {
+        match self {
+            Place::Cover => "cover",
+            Place::NameLogo => "nameLogo",
+            Place::ArtistLogo => "logoFile",
+        }
+    }
+}
+
 /// A picture that `ops` bring, and the new file it gets.
 struct Picture {
+    /// Its op's index in `ops`.
+    op: usize,
     hash: String,
     place: Place,
     key: String,
@@ -95,17 +107,18 @@ impl Pending {
     fn pictures(&self) -> Vec<Picture> {
         let mut out = Vec::new();
         for (n, op) in self.ops.iter().enumerate() {
-            let fields: &[(&str, Place)] = match op.kind.as_str() {
-                "playlist" => &[("cover", Place::Cover), ("nameLogo", Place::NameLogo)],
-                "artistName" => &[("logoFile", Place::ArtistLogo)],
+            let places: &[Place] = match op.kind.as_str() {
+                "playlist" => &[Place::Cover, Place::NameLogo],
+                "artistName" => &[Place::ArtistLogo],
                 _ => &[],
             };
-            for (field, place) in fields {
-                let hash = |v: &Option<Value>| v.as_ref().and_then(|v| v[*field].as_str()).map(String::from);
+            for place in places {
+                let hash = |v: &Option<Value>| v.as_ref().and_then(|v| v[place.field()].as_str()).map(String::from);
                 if let Some(new) = hash(&op.new).filter(|new| Some(new) != hash(&op.old).as_ref()) {
                     // the same name after a crash, so a second try leaves no extra file
                     let end = if *place == Place::Cover { "jpg" } else { "png" };
                     out.push(Picture {
+                        op: n,
                         hash: new,
                         place: *place,
                         key: op.key.clone(),
@@ -115,6 +128,22 @@ impl Pending {
             }
         }
         out
+    }
+
+    /// Leaves `picture` out: its field keeps the value it has here, in the library and in the copy.
+    fn leave_out(&mut self, picture: &Picture) {
+        let (op, field) = (&mut self.ops[picture.op], picture.place.field());
+        let ours = op.old.as_ref().map_or(Value::Null, |v| v[field].clone());
+        if let Some(new) = &mut op.new {
+            new[field] = ours.clone();
+            // not in `set` when the copy has the new value already
+            let copy = self
+                .copy
+                .set
+                .entry(id(&op.kind, &op.key))
+                .or_insert_with(|| new.clone());
+            copy[field] = ours;
+        }
     }
 }
 
@@ -308,11 +337,7 @@ impl Store {
         self.finish_leftovers()?;
         let mut row = self.sync_peer(peer)?;
         if let Some(p) = row.pending.take_if(|p| Some(p.id.as_str()) == sync_id) {
-            if !self.has_pictures(&p) {
-                // the phone is done, so this can't be planned again; a first sync loses nothing
-                return Ok(Plan::Restart);
-            }
-            self.finish_sync(peer, &p, now)?;
+            self.finish_sync(peer, p, now)?;
             all_questions.remove(peer);
             row = self.sync_peer(peer)?;
         }
@@ -412,14 +437,14 @@ impl Store {
         }
     }
 
-    /// The other device has applied `sync_id`: applies this side. Safe to call again.
+    /// The other device has applied `sync_id` and sent every picture it has: applies this side. Safe to call again.
     pub fn sync_done(&self, peer: &str, sync_id: &str, now: i64) -> Result<()> {
         let mut questions = self.questions();
         self.finish_leftovers()?;
         let row = self.sync_peer(peer)?;
         match row.pending {
             Some(p) if p.id == sync_id => {
-                self.finish_sync(peer, &p, now)?;
+                self.finish_sync(peer, p, now)?;
                 questions.remove(peer);
                 Ok(())
             }
@@ -537,20 +562,22 @@ impl Store {
     fn stage_known(&self, p: &Pending) -> Result<Vec<String>> {
         let mut missing = BTreeSet::new();
         for picture in p.pictures() {
-            let path = self.staged(&picture.hash);
-            if path.is_file() {
+            if self.staged_picture(&picture).is_some() {
                 continue;
             }
             match self.library_picture(&picture.hash) {
-                Some(bytes) if is_picture(picture.place, &bytes) => write_file(&path, &bytes)?,
+                Some(bytes) if is_picture(picture.place, &bytes) => write_file(&self.staged(&picture.hash), &bytes)?,
                 _ => _ = missing.insert(picture.hash),
             }
         }
         Ok(missing.into_iter().collect())
     }
 
-    fn has_pictures(&self, p: &Pending) -> bool {
-        p.pictures().iter().all(|p| self.staged(&p.hash).is_file())
+    /// A staged file that is damaged counts as missing.
+    fn staged_picture(&self, p: &Picture) -> Option<Vec<u8>> {
+        std::fs::read(self.staged(&p.hash))
+            .ok()
+            .filter(|b| is_picture(p.place, b) && format!("{:x}", Sha256::digest(b)) == p.hash)
     }
 
     /// Deletes the files a sync that was never applied may have made before a crash.
@@ -577,19 +604,23 @@ impl Store {
 
     // applying
 
-    fn finish_sync(&self, peer: &str, p: &Pending, now: i64) -> Result<()> {
-        let pictures = p.pictures();
-        if !self.has_pictures(p) {
-            return Err(StoreError::Sync("a picture is still missing"));
-        }
+    fn finish_sync(&self, peer: &str, mut p: Pending, now: i64) -> Result<()> {
         self.cache_pictures()?;
-        for picture in &pictures {
-            let bytes = std::fs::read(self.staged(&picture.hash))?;
-            write_file(&self.place(picture.place).join(&picture.name), &bytes)?;
+        let mut pictures = Vec::new();
+        for picture in p.pictures() {
+            let file = self.place(picture.place).join(&picture.name);
+            if let Some(bytes) = self.staged_picture(&picture) {
+                write_file(&file, &bytes)?;
+                pictures.push(picture);
+            } else {
+                // the other device sends all it has before this, so one that never came is one nobody has
+                p.leave_out(&picture);
+                let _ = std::fs::remove_file(file);
+            }
         }
         self.db.write(|tx| {
-            let (todo, skipped) = self.apply_in(tx, peer, p, &pictures)?;
-            store_copy(tx, peer, p, &skipped)?;
+            let (todo, skipped) = self.apply_in(tx, peer, &p, &pictures)?;
+            store_copy(tx, peer, &p, &skipped)?;
             tx.execute(
                 "UPDATE sync_peers SET syncId = ?, pending = NULL, lastAt = ? WHERE peer = ?",
                 params![p.id, now, peer],
