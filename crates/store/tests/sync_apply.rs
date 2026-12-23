@@ -1079,6 +1079,30 @@ fn a_file_lost_during_a_first_sync_restarts() {
     assert_settled(&phone, &desktop);
 }
 
+/// A first sync that fails while it reads the library has its stamps in both files by then.
+#[test]
+fn stamps_are_written_before_the_library_is_read() {
+    let (phone, desktop) = synced_pair(everything);
+    let stamps = |d: &Device, peer: &str| {
+        ["settings.json", "trims.json"].map(|f| {
+            let text = std::fs::read_to_string(d.dir.path().join(f)).unwrap();
+            let all: serde_json::Value = serde_json::from_str(&text).unwrap();
+            all[format!("sync_stamp_{peer}")].clone()
+        })
+    };
+    let before = [stamps(&phone, DESKTOP), stamps(&desktop, PHONE)];
+    let hide = "ALTER TABLE song_notes RENAME TO hidden";
+    for d in [&phone, &desktop] {
+        d.sql().execute_batch(hide).unwrap();
+    }
+    assert!(phone.sync_send(DESKTOP, true).is_err());
+    assert!(desktop.sync_plan(PHONE, None, Changes::default(), None, 5).is_err());
+    let after = [stamps(&phone, DESKTOP), stamps(&desktop, PHONE)];
+    for (b, a) in before.iter().flatten().zip(after.iter().flatten()) {
+        assert!(!a.is_null() && a != b);
+    }
+}
+
 #[test]
 fn restore_never_removes_on_the_phone() {
     let (phone, desktop) = synced_pair(everything);
