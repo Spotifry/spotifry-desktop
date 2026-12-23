@@ -28,25 +28,34 @@ fn accepted(address: &Ipv4Addr) -> bool {
     address.is_private() || address.is_link_local()
 }
 
-/// The text of the QR code. With no usable address there is no code to show.
-pub fn qr_text(addresses: &[Ipv4Addr], desktop: &KeyId, secret: &[u8; 32]) -> String {
+/// The text of the QR code, or `None` with no address the phone accepts.
+pub fn qr_text(addresses: &[Ipv4Addr], desktop: &KeyId, secret: &[u8; 32]) -> Option<String> {
     let hosts: Vec<String> = addresses
         .iter()
         .filter(|a| accepted(a))
         .map(Ipv4Addr::to_string)
         .collect();
-    format!(
-        "spotifry-sync:1?h={}&p={PORT}&k={}&s={}",
-        hosts.join(","),
-        URL_SAFE_NO_PAD.encode(desktop),
-        URL_SAFE_NO_PAD.encode(secret)
-    )
+    (!hosts.is_empty()).then(|| {
+        format!(
+            "spotifry-sync:1?h={}&p={PORT}&k={}&s={}",
+            hosts.join(","),
+            URL_SAFE_NO_PAD.encode(desktop),
+            URL_SAFE_NO_PAD.encode(secret)
+        )
+    })
 }
 
 /// The addresses a phone on the same network may reach, the default route's first.
 pub fn private_addresses() -> Vec<Ipv4Addr> {
-    let all = if_addrs::get_if_addrs().unwrap_or_default();
-    usable(all.iter().map(|i| i.ip()), default_route_address())
+    let first = default_route_address();
+    let all: Vec<IpAddr> = match if_addrs::get_if_addrs() {
+        Ok(all) => all.iter().filter(|i| i.is_oper_up()).map(|i| i.ip()).collect(),
+        Err(e) => {
+            tracing::warn!("couldn't list this computer's network addresses: {e}");
+            first.map(IpAddr::V4).into_iter().collect()
+        }
+    };
+    usable(all.into_iter(), first)
 }
 
 fn usable(all: impl Iterator<Item = IpAddr>, first: Option<Ipv4Addr>) -> Vec<Ipv4Addr> {

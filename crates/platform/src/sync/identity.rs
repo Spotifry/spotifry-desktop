@@ -23,6 +23,7 @@ impl Identity {
         // any other read error is returned: a passing fault must not unpair every phone
         let stored = match std::fs::read(file) {
             Ok(bytes) => {
+                lock_down(file)?;
                 let key = parse(&bytes);
                 if key.is_none() {
                     std::fs::rename(file, with_suffix(file, ".broken"))?;
@@ -35,16 +36,15 @@ impl Identity {
         let is_new = stored.is_none();
         let key = match stored {
             Some(key) => key,
-            None => {
-                let key = KeyPair::generate_for(&PKCS_ECDSA_P256_SHA256).map_err(io::Error::other)?;
-                write(file, &key.serialize_pem())?;
-                key
-            }
+            None => KeyPair::generate_for(&PKCS_ECDSA_P256_SHA256).map_err(io::Error::other)?,
         };
         // phones pin the public key, so the certificate can be made afresh every time
         let certificate = CertificateParams::new(vec!["spotifry-sync".into()])
             .and_then(|params| params.self_signed(&key))
             .map_err(io::Error::other)?;
+        if is_new {
+            write(file, &key.serialize_pem())?;
+        }
         Ok(Identity {
             id: Sha256::digest(key.subject_public_key_info()).into(),
             is_new,
@@ -57,6 +57,21 @@ impl Identity {
 fn parse(bytes: &[u8]) -> Option<KeyPair> {
     let key = KeyPair::from_pem(std::str::from_utf8(bytes).ok()?).ok()?;
     (key.algorithm() == &PKCS_ECDSA_P256_SHA256).then_some(key)
+}
+
+/// Takes the key away from other users, for a file restored or copied with a looser mode.
+#[cfg(unix)]
+fn lock_down(file: &Path) -> io::Result<()> {
+    use std::os::unix::fs::PermissionsExt;
+    if std::fs::metadata(file)?.permissions().mode() & 0o077 == 0 {
+        return Ok(());
+    }
+    std::fs::set_permissions(file, std::fs::Permissions::from_mode(0o600))
+}
+
+#[cfg(not(unix))]
+fn lock_down(_: &Path) -> io::Result<()> {
+    Ok(())
 }
 
 fn with_suffix(file: &Path, suffix: &str) -> PathBuf {

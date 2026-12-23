@@ -38,6 +38,19 @@ fn key_is_p256_and_stays() {
     assert_eq!(mode(&file), 0o600);
 }
 
+#[cfg(unix)]
+#[test]
+fn an_existing_key_others_can_read_is_locked_again() {
+    use std::os::unix::fs::PermissionsExt;
+    let (_dir, file) = key_file();
+    let id = Identity::open(&file).unwrap().id;
+    for loose in [0o644, 0o660, 0o604] {
+        std::fs::set_permissions(&file, std::fs::Permissions::from_mode(loose)).unwrap();
+        assert_eq!(Identity::open(&file).unwrap().id, id);
+        assert_eq!(mode(&file), 0o600);
+    }
+}
+
 #[test]
 fn key_is_made_in_a_missing_folder() {
     let (dir, _) = key_file();
@@ -131,7 +144,7 @@ fn digits_are_fixed() {
 fn qr_text_reads_back() {
     let j = sample();
     let addresses = [Ipv4Addr::new(192, 168, 1, 20), Ipv4Addr::new(10, 0, 0, 5)];
-    let text = qr_text(&addresses, &hex(&j["desktop"]), &hex(&j["secret"]));
+    let text = qr_text(&addresses, &hex(&j["desktop"]), &hex(&j["secret"])).unwrap();
     assert_eq!(text, j["code"].as_str().unwrap());
     let field = |name: &str| {
         let query = text.strip_prefix("spotifry-sync:1?").unwrap();
@@ -141,11 +154,11 @@ fn qr_text_reads_back() {
     assert_eq!(URL_SAFE_NO_PAD.decode(field("s=")).unwrap(), hex(&j["secret"]));
 }
 
-fn hosts(addresses: &[[u8; 4]]) -> String {
+fn hosts(addresses: &[[u8; 4]]) -> Option<String> {
     let addresses: Vec<Ipv4Addr> = addresses.iter().map(|a| Ipv4Addr::from(*a)).collect();
-    let text = qr_text(&addresses, &[0; 32], &[0; 32]);
+    let text = qr_text(&addresses, &[0; 32], &[0; 32])?;
     let rest = text.split_once("h=").unwrap().1;
-    rest.split_once('&').unwrap().0.to_owned()
+    Some(rest.split_once('&').unwrap().0.to_owned())
 }
 
 #[test]
@@ -163,8 +176,16 @@ fn qr_text_holds_only_addresses_the_phone_accepts() {
         [169, 254, 1, 1],
         [0, 0, 0, 0],
     ]);
-    assert_eq!(got, "10.0.0.1,172.16.0.1,172.31.255.255,192.168.0.1,169.254.1.1");
-    assert_eq!(hosts(&[[8, 8, 8, 8]]), "");
+    assert_eq!(
+        got.unwrap(),
+        "10.0.0.1,172.16.0.1,172.31.255.255,192.168.0.1,169.254.1.1"
+    );
+}
+
+#[test]
+fn no_usable_address_means_no_code() {
+    assert_eq!(hosts(&[[8, 8, 8, 8], [127, 0, 0, 1]]), None);
+    assert_eq!(hosts(&[]), None);
 }
 
 #[test]

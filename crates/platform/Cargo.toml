@@ -44,7 +44,7 @@ songbird = { version = "0.6.1", default-features = false, features = ["driver", 
 [dev-dependencies]
 tempfile = "3"
 wiremock = "0.6"
-tokio = { workspace = true, features = ["macros", "rt", "sync", "time", "test-util"] }
+tokio = { workspace = true, features = ["macros", "rt", "rt-multi-thread", "sync", "time", "test-util"] }
 
 [target.'cfg(target_os = "linux")'.dev-dependencies]
 futures-lite = "2"
