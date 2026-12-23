@@ -80,6 +80,14 @@ pub(super) enum Place {
 }
 
 impl Place {
+    fn of(kind: &str) -> &'static [Place] {
+        match kind {
+            "playlist" => &[Place::Cover, Place::NameLogo],
+            "artistName" => &[Place::ArtistLogo],
+            _ => &[],
+        }
+    }
+
     fn field(self) -> &'static str {
         match self {
             Place::Cover => "cover",
@@ -103,12 +111,7 @@ impl Pending {
     fn pictures(&self) -> Vec<Picture> {
         let mut out = Vec::new();
         for (n, op) in self.ops.iter().enumerate() {
-            let places: &[Place] = match op.kind.as_str() {
-                "playlist" => &[Place::Cover, Place::NameLogo],
-                "artistName" => &[Place::ArtistLogo],
-                _ => &[],
-            };
-            for place in places {
+            for place in Place::of(&op.kind) {
                 let hash = |v: &Option<Value>| v.as_ref().and_then(|v| v[place.field()].as_str()).map(String::from);
                 if let Some(new) = hash(&op.new).filter(|new| Some(new) != hash(&op.old).as_ref()) {
                     // the same name after a crash, so a second try leaves no extra file
@@ -572,8 +575,26 @@ impl Store {
 
     // applying
 
+    /// After a picture nobody has, the two copies differ in it, and `old` tells the other one's. A picture that is still
+    /// the one in this device's copy is unchanged, so it becomes the `old` that everything after this compares with.
+    fn know_own_pictures(&self, c: &Connection, peer: &str, p: &mut Pending) -> rusqlite::Result<()> {
+        let (copy, now) = (super::sync_copy_in(c, peer)?, self.library_in(c, peer)?.items);
+        for op in &mut p.ops {
+            let k = id(&op.kind, &op.key);
+            if let (Some(old), Some(copy), Some(now)) = (&mut op.old, copy.get(&k), now.get(&k)) {
+                for field in Place::of(&op.kind).iter().map(|p| p.field()) {
+                    if now[field] == copy[field] {
+                        old[field] = copy[field].clone();
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
+
     fn finish_sync(&self, peer: &str, mut p: Pending, now: i64) -> Result<()> {
         self.cache_pictures()?;
+        self.db.snapshot(|c| self.know_own_pictures(c, peer, &mut p))?;
         let mut pictures = Vec::new();
         for picture in p.pictures() {
             let file = self.place(picture.place).join(&picture.name);

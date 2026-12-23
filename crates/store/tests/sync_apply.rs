@@ -430,6 +430,134 @@ fn a_missing_logo_leaves_ours() {
     }
 }
 
+const DAFT: &str = "daft punk\tposter\tneon\t2.png\t1";
+
+/// A synced pair where one side got a new cover and logo that the other never received.
+fn differing_pair(phone_lacks: bool) -> (Device, Device) {
+    let (phone, desktop) = synced_pair(everything);
+    let has = if phone_lacks { &desktop } else { &phone };
+    let (cover, logo) = (has.paths.playlist_covers(), has.paths.artist_logos());
+    has.picture(cover.clone(), "2.jpg", JPEG_2);
+    has.picture(logo.clone(), "2.png", &[PNG, b"new"].concat());
+    has.db
+        .set_cover(has.named("Road  trip ").unwrap(), Some("2.jpg"))
+        .unwrap();
+    has.prefs
+        .edit()
+        .put_string("artist_names", Some(DAFT))
+        .commit()
+        .unwrap();
+    sync_with(&phone, &desktop, PHONE, || {
+        std::fs::remove_file(cover.join("2.jpg")).unwrap();
+        std::fs::remove_file(logo.join("2.png")).unwrap();
+    })
+    .unwrap();
+    assert!(sync(&phone, &desktop).is_none());
+    (phone, desktop)
+}
+
+fn set_new_cover(d: &Device, bytes: &[u8]) {
+    d.picture(d.paths.playlist_covers(), "3.jpg", bytes);
+    d.db.set_cover(d.named("Road  trip ").unwrap(), Some("3.jpg")).unwrap();
+}
+
+fn cover_bytes(d: &Device, name: &str) -> Vec<u8> {
+    let [cover, _] = cover_and_logo(d, name);
+    std::fs::read(d.paths.playlist_covers().join(cover.unwrap())).unwrap()
+}
+
+fn set_style(d: &Device, style: &str) {
+    let line = d.prefs.get_string("artist_names").unwrap().replace("neon", style);
+    d.prefs.edit().put_string("artist_names", Some(&line)).commit().unwrap();
+}
+
+#[test]
+fn edits_hold_after_a_picture_was_missing() {
+    let jpeg_3 = [JPEG, b"3"].concat();
+    for (phone_lacks, phone_edits) in [(true, true), (true, false), (false, true), (false, false)] {
+        for edit in ["delete", "cover", "style", "rename"] {
+            let case = format!("{edit}, phone lacks {phone_lacks}, phone edits {phone_edits}");
+            let (phone, desktop) = differing_pair(phone_lacks);
+            let editor = if phone_edits { &phone } else { &desktop };
+            let list = editor.named("Road  trip ").unwrap();
+            match edit {
+                "delete" => editor.db.delete_playlist(list).unwrap(),
+                "cover" => set_new_cover(editor, &jpeg_3),
+                "style" => set_style(editor, "comic"),
+                _ => editor.db.rename_playlist(list, "Later").unwrap(),
+            }
+            sync(&phone, &desktop).unwrap();
+            for d in [&phone, &desktop] {
+                match edit {
+                    "delete" => assert!(d.named("Road  trip ").is_none(), "{case}"),
+                    "cover" => assert_eq!(cover_bytes(d, "Road  trip "), jpeg_3, "{case}"),
+                    "style" => assert!(
+                        d.prefs.get_string("artist_names").unwrap().contains("\tcomic\t"),
+                        "{case}"
+                    ),
+                    _ => assert!(d.named("Later").is_some(), "{case}"),
+                }
+            }
+            assert!(sync(&phone, &desktop).is_none(), "{case}");
+            assert_eq!(phone.sync_changes(DESKTOP).unwrap(), Changes::default(), "{case}");
+            assert_eq!(desktop.sync_changes(PHONE).unwrap(), Changes::default(), "{case}");
+        }
+    }
+}
+
+#[test]
+fn a_picture_changed_during_the_sync_stays_after_one_was_missing() {
+    let ours = [JPEG, b"ours"].concat();
+    for phone_lacks in [true, false] {
+        for edit in ["delete", "cover", "style"] {
+            let case = format!("{edit}, phone lacks {phone_lacks}");
+            let (phone, desktop) = differing_pair(phone_lacks);
+            let (editor, receiver) = if phone_lacks {
+                (&desktop, &phone)
+            } else {
+                (&phone, &desktop)
+            };
+            match edit {
+                "delete" => editor.db.delete_playlist(editor.named("Road  trip ").unwrap()).unwrap(),
+                "cover" => set_new_cover(editor, &[JPEG, b"3"].concat()),
+                _ => set_style(editor, "comic"),
+            }
+            let logo = [PNG, b"ours"].concat();
+            sync_with(&phone, &desktop, PHONE, || {
+                if edit == "style" {
+                    receiver.picture(receiver.paths.artist_logos(), "o.png", &logo);
+                    let line = DAFT.replace("2.png", "o.png");
+                    receiver
+                        .prefs
+                        .edit()
+                        .put_string("artist_names", Some(&line))
+                        .commit()
+                        .unwrap();
+                } else {
+                    set_new_cover(receiver, &ours);
+                }
+            })
+            .unwrap();
+            let check = |d: &Device| {
+                if edit == "style" {
+                    let name = d.settings.artist_names()["daft punk"].clone();
+                    let file = d.paths.artist_logos().join(name.logo_file.unwrap());
+                    assert_eq!(std::fs::read(file).unwrap(), logo, "{case}");
+                } else {
+                    assert_eq!(cover_bytes(d, "Road  trip "), ours, "{case}");
+                    assert_eq!(d.order(d.named("Road  trip ").unwrap()), [A, B], "{case}");
+                }
+            };
+            check(receiver);
+            // and the next sync hands it over
+            sync(&phone, &desktop).unwrap();
+            check(&phone);
+            check(&desktop);
+            assert!(sync(&phone, &desktop).is_none(), "{case}");
+        }
+    }
+}
+
 /// A pair whose phone has a new cover and a new logo, planned but not applied.
 fn two_pictures() -> (Device, Device, Reply, Sent) {
     let (phone, desktop) = synced_pair(everything);
@@ -1749,6 +1877,10 @@ fn apply_samples() {
         let d = Device::new();
         d.sync_add_peer(PHONE, "x").unwrap();
         fill(&d, PHONE, &items_of(&f["now"]), &pictures);
+        for ((kind, k), v) in f.get("ownCopy").map(items_of).into_iter().flatten() {
+            let row = [PHONE, &kind, &k, &v.to_string()];
+            d.sql().execute("INSERT INTO sync_copy VALUES (?,?,?,?)", row).unwrap();
+        }
         let sent: Items = items_of(&f["sent"]).into_iter().collect();
         let locals = |v: &Value| {
             let list = v.as_array().unwrap().iter();
