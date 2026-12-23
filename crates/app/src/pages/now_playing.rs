@@ -711,20 +711,15 @@ fn station_starred(cx: &AppCx, song: &Song) -> bool {
 /// Adds the playing station to Your stations (newest first) or takes it out. Other entries are kept as written.
 fn toggle_station(cx: &AppCx, song: &Song) {
     let uuid = uuid_of(song);
-    let mut list = favourites(cx);
-    let before = list.len();
-    list.retain(|s| s["stationuuid"] != uuid);
-    if list.len() == before {
-        // the station's address is only in the last played station's entry
-        let last: Option<serde_json::Value> = cx.store.last_station.raw().and_then(|r| serde_json::from_str(&r).ok());
-        match last.filter(|s| s["stationuuid"] == uuid) {
-            Some(s) => list.insert(0, s),
-            None => return,
+    // the station's address is only in the last played station's entry
+    let last: Option<serde_json::Value> = cx.store.last_station.raw().and_then(|r| serde_json::from_str(&r).ok());
+    cx.store.radio_favourites.change(|list| {
+        let before = list.len();
+        list.retain(|s| s["stationuuid"] != uuid);
+        if list.len() == before {
+            list.splice(0..0, last.filter(|s| s["stationuuid"] == uuid));
         }
-    }
-    cx.store
-        .radio_favourites
-        .set_raw(&serde_json::Value::Array(list).to_string());
+    });
 }
 
 fn right_column<'a>(ui: &mut Ui, cx: &mut AppCx<'a, '_>, radio: bool) -> El<'a> {

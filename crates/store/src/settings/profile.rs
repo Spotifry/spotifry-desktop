@@ -2,6 +2,7 @@
 
 use super::{FrameId, Settings, commit};
 use crate::name_look::{NameLook, decode_artist_names, encode_artist_names};
+use crate::sync::write_line;
 use crate::text::{BIO_MAX, NAME_MAX, clean_name};
 use std::collections::BTreeMap;
 
@@ -74,33 +75,38 @@ impl Settings {
             })
             .collect()
     }
-    pub fn set_picked_artists(&self, list: &[PickedArtist]) {
-        let s = list
-            .iter()
-            .map(|a| {
-                format!(
-                    "{}\t{}\t{}",
-                    flat(&a.name),
-                    flat(&a.url),
-                    flat(a.thumbnail_url.as_deref().unwrap_or(""))
-                )
-            })
-            .collect::<Vec<_>>()
-            .join("\n");
-        commit(self.prefs.edit().put_string("picked_artists", Some(&s)));
+    /// Applies the edit that turned `before` into `after`, and leaves artists a sync added or removed meanwhile.
+    pub fn change_picked_artists(&self, before: &[PickedArtist], after: &[PickedArtist]) {
+        let missing_in = |list: &[PickedArtist], a: &PickedArtist| list.iter().all(|x| x.key() != a.key());
+        self.update(|map| {
+            let mut line = |a: &PickedArtist, new: Option<String>| {
+                write_line::<3>(
+                    map,
+                    "picked_artists",
+                    |f| f[0].trim().to_lowercase() == a.key(),
+                    |stored| {
+                        new.as_ref()
+                            .map(|new| stored.map_or_else(|| new.clone(), |s| s.join("\t")))
+                    },
+                );
+            };
+            for a in before.iter().filter(|a| missing_in(after, a)) {
+                line(a, None);
+            }
+            for a in after.iter().filter(|a| missing_in(before, a)) {
+                let thumb = a.thumbnail_url.as_deref().unwrap_or("");
+                line(a, Some([&a.name, &a.url, thumb].map(flat).join("\t")));
+            }
+        });
     }
 
     pub fn artist_names(&self) -> BTreeMap<String, NameLook> {
         decode_artist_names(self.prefs.get_string("artist_names").as_deref())
     }
     pub fn set_artist_name(&self, key: &str, look: NameLook) {
-        let mut m = self.artist_names();
-        m.insert(key.to_string(), look);
-        commit(
-            self.prefs
-                .edit()
-                .put_string("artist_names", Some(&encode_artist_names(&m))),
-        );
+        let line = encode_artist_names(&[(key.to_string(), look)].into());
+        let stored_key = line.split('\t').next().unwrap_or_default();
+        self.update(|map| write_line::<5>(map, "artist_names", |f| f[0] == stored_key, |_| Some(line.clone())));
     }
 
     pub fn fanart_key(&self) -> Option<String> {

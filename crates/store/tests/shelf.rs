@@ -273,11 +273,14 @@ async fn little_history_uses_saved_and_picked_artists() {
             .unwrap()
             .insert(id, (0..10).map(|j| song_of(&format!("n{i}-{j}"))).collect());
     }
-    r.settings.set_picked_artists(&[PickedArtist {
-        name: "Zed".into(),
-        url: "https://music.youtube.com/channel/z".into(),
-        thumbnail_url: None,
-    }]);
+    r.settings.change_picked_artists(
+        &[],
+        &[PickedArtist {
+            name: "Zed".into(),
+            url: "https://music.youtube.com/channel/z".into(),
+            thumbnail_url: None,
+        }],
+    );
     r.source.search.lock().unwrap().insert("Zed".into(), song("z1", "Zed"));
     r.source
         .related

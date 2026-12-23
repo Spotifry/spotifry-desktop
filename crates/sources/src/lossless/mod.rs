@@ -11,7 +11,8 @@ mod addons;
 pub mod dash;
 
 pub use addon::{
-    AddOnProblem, add_on_base, add_on_key, add_ons_json, is_home_host, is_safe_add_on_link, parse_add_ons, read_add_on,
+    AddOnProblem, add_on_base, add_on_json, add_on_key, add_ons_json, is_home_host, is_safe_add_on_link, parse_add_ons,
+    read_add_on,
 };
 pub use addon_source::{AddOnSource, AddOnStatus, DASH_MIME};
 pub use addons::{

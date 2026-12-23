@@ -9,8 +9,6 @@ use super::KeyId;
 /// This computer's sync key. Deliberately not `Debug`, so the key can't reach a log.
 pub struct Identity {
     pub id: KeyId,
-    /// The key was made by this `open`, so pairings saved for an older one are dead.
-    pub is_new: bool,
     pub(crate) certificate_der: Vec<u8>,
     pub(crate) key_der: Vec<u8>,
 }
@@ -31,10 +29,12 @@ impl Identity {
             Err(e) if e.kind() == ErrorKind::NotFound => None,
             Err(e) => return Err(e),
         };
-        let is_new = stored.is_none();
-        let key = match stored {
-            Some(key) => key,
-            None => KeyPair::generate_for(&PKCS_ECDSA_P256_SHA256).map_err(io::Error::other)?,
+        let (key, is_new) = match stored {
+            Some(key) => (key, false),
+            None => {
+                let key = KeyPair::generate_for(&PKCS_ECDSA_P256_SHA256).map_err(io::Error::other)?;
+                (key, true)
+            }
         };
         // phones pin the public key, so the certificate can be made afresh every time
         let certificate = CertificateParams::new(vec!["spotifry-sync".into()])
@@ -45,7 +45,6 @@ impl Identity {
         }
         Ok(Identity {
             id: Sha256::digest(key.subject_public_key_info()).into(),
-            is_new,
             certificate_der: certificate.der().to_vec(),
             key_der: key.serialize_der(),
         })

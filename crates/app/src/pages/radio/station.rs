@@ -3,7 +3,7 @@
 use crate::AppCx;
 use engine::{Cursor, El, Fit, ImageStatus, Role, Side, TextStyle, Theme, Ui, div, icon, id, image, row, text};
 use model::{QueueSong, RadioStation};
-use sources::radio::{parse_stations, station_initials, station_song, stations_json};
+use sources::radio::{parse_stations, station_initials, station_json, station_song};
 
 /// "Indonesia · pop · MP3 128 kbps": the country, the first tag and how the station sends its sound, whichever exist.
 pub fn station_line(s: &RadioStation) -> String {
@@ -146,14 +146,13 @@ pub fn starred(cx: &AppCx) -> Vec<RadioStation> {
 }
 
 pub fn toggle_star(cx: &AppCx, s: &RadioStation) {
-    let mut list = starred(cx);
-    match list.iter().position(|x| x.uuid == s.uuid) {
-        Some(i) => {
-            list.remove(i);
+    cx.store.radio_favourites.change(|list| {
+        let before = list.len();
+        list.retain(|x| x["stationuuid"] != s.uuid);
+        if list.len() == before {
+            list.push(station_json(s));
         }
-        None => list.push(s.clone()),
-    }
-    cx.store.radio_favourites.set_raw(&stations_json(&list));
+    });
 }
 
 pub fn play_station(cx: &AppCx, s: &RadioStation) {

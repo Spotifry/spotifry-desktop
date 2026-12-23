@@ -6,7 +6,7 @@ mod profile;
 pub use profile::PickedArtist;
 mod sources;
 
-use crate::{PrefsEdit, PrefsFile, default_music_dir};
+use crate::{PrefValue, PrefsEdit, PrefsFile, default_music_dir};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use tokio::sync::watch;
@@ -174,6 +174,13 @@ impl Settings {
         self.prefs.changes()
     }
 
+    /// For lists: reads and writes in one go, so a sync's change at the same moment isn't undone.
+    fn update(&self, change: impl FnOnce(&mut BTreeMap<String, PrefValue>)) {
+        if let Err(err) = self.prefs.update(change) {
+            log::warn!("could not save settings: {err}");
+        }
+    }
+
     // playback
     flag!(data_saver, set_data_saver, "data_saver", false);
     flag!(save_low, set_save_low, "save_low", false);
@@ -216,17 +223,15 @@ impl Settings {
             .collect()
     }
     pub fn set_not_suggested(&self, song_id: &str, no: bool) {
-        let mut set = self.not_suggested();
-        if no {
-            set.insert(song_id.to_string())
-        } else {
-            set.remove(song_id)
-        };
-        commit(
-            self.prefs
-                .edit()
-                .put_set("not_suggested", &set.into_iter().collect::<Vec<_>>()),
-        );
+        self.update(|map| {
+            let mut songs = match map.remove("not_suggested") {
+                Some(PrefValue::Set(songs)) => songs,
+                _ => Vec::new(),
+            };
+            songs.retain(|s| s != song_id);
+            songs.extend(no.then(|| song_id.to_string()));
+            map.insert("not_suggested".into(), PrefValue::Set(songs));
+        });
     }
     pub fn first_launch_seen(&self) -> bool {
         self.prefs.get_bool("first_launch_seen", false)

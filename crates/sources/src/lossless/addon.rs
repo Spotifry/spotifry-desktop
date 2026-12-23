@@ -150,11 +150,10 @@ pub fn parse_add_ons(json: &str) -> Vec<AddOn> {
 }
 
 pub fn add_ons_json(list: &[AddOn]) -> String {
-    let items: Vec<Value> = list
-        .iter()
-        .map(|a| {
-            json!({"key": a.key, "base": a.base, "name": a.name, "version": a.version, "on": a.on, "wifiOnly": a.wifi_only})
-        })
-        .collect();
-    Value::Array(items).to_string()
+    Value::Array(list.iter().map(add_on_json).collect()).to_string()
+}
+
+/// One entry in the `add_ons` format.
+pub fn add_on_json(a: &AddOn) -> Value {
+    json!({"key": a.key, "base": a.base, "name": a.name, "version": a.version, "on": a.on, "wifiOnly": a.wifi_only})
 }

@@ -34,6 +34,10 @@ impl Settings {
         commit(self.prefs.edit().put_bool("jiosaavn", on));
     }
     raw!(add_ons_raw, set_add_ons_raw, "add_ons");
+    /// The one way to edit the list: a copy read earlier would undo what a sync wrote since.
+    pub fn change_add_ons(&self, change: impl FnOnce(&mut Vec<serde_json::Value>)) {
+        self.prefs.change_list("add_ons", change);
+    }
     raw!(add_on_names_raw, set_add_on_names_raw, "add_on_names");
     raw!(lossless_order_raw, set_lossless_order_raw, "lossless_order");
 

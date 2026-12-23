@@ -226,7 +226,7 @@ fn check_room_file(path: &Path, schema: &Value) {
         .prepare("SELECT name FROM sqlite_master WHERE type = 'table'")
         .unwrap();
     // Room ignores tables it doesn't know, and these are the Wi-Fi sync's
-    want_tables.extend(["peers", "copy", "playlists", "local", "todo", "cleared"].map(|t| format!("sync_{t}")));
+    want_tables.extend(["peers", "copy", "playlists", "local", "todo", "cleared", "key"].map(|t| format!("sync_{t}")));
     let got: BTreeSet<String> = s
         .query_map([], |r| r.get::<_, String>(0))
         .unwrap()

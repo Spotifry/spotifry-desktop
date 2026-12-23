@@ -28,8 +28,6 @@ fn key_is_p256_and_stays() {
     let (_dir, file) = key_file();
     let first = Identity::open(&file).unwrap();
     let again = Identity::open(&file).unwrap();
-    assert!(first.is_new);
-    assert!(!again.is_new);
     assert_eq!(first.id, again.id);
     let key = stored_key(&file);
     assert_eq!(key.algorithm(), &PKCS_ECDSA_P256_SHA256);
@@ -55,7 +53,7 @@ fn an_existing_key_others_can_read_is_locked_again() {
 fn key_is_made_in_a_missing_folder() {
     let (dir, _) = key_file();
     let file = dir.path().join("new/sync.key");
-    assert!(Identity::open(&file).unwrap().is_new);
+    Identity::open(&file).unwrap();
     assert!(file.exists());
 }
 
@@ -78,7 +76,6 @@ fn a_damaged_key_is_set_aside_and_replaced() {
         let (dir, file) = key_file();
         std::fs::write(&file, bad).unwrap();
         let identity = Identity::open(&file).unwrap();
-        assert!(identity.is_new);
         assert_eq!(std::fs::read(dir.path().join("sync.key.broken")).unwrap(), bad);
         assert_eq!(stored_key(&file).algorithm(), &PKCS_ECDSA_P256_SHA256);
         assert_eq!(Identity::open(&file).unwrap().id, identity.id);

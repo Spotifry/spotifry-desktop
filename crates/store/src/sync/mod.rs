@@ -6,11 +6,14 @@ mod database;
 mod items;
 mod merge;
 mod outside;
+mod state;
 
 pub(crate) use apply::Questions;
 pub use apply::{Outgoing, Plan, Reply, Sent};
 pub(crate) use items::PictureHashes;
 pub use merge::{Loss, Merged, Op, Side, loss, merge};
+pub(crate) use outside::{stored_list, write_line};
+pub use state::SyncPeer;
 
 use crate::db::songs::songs_by_ids_in;
 use crate::{Result, Store, is_path_safe_id};
@@ -30,6 +33,7 @@ CREATE TABLE IF NOT EXISTS sync_playlists (peer TEXT, uid TEXT, localId INTEGER 
 CREATE TABLE IF NOT EXISTS sync_local (peer TEXT, uid TEXT, count INTEGER NOT NULL, PRIMARY KEY (peer, uid));
 CREATE TABLE IF NOT EXISTS sync_todo (id INTEGER PRIMARY KEY, body TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS sync_cleared (id TEXT NOT NULL, at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS sync_key (id TEXT NOT NULL);
 ";
 
 /// Starts the key that a first sync leaves in each settings file, one per device. A file that lacks it was lost, reset
@@ -358,12 +362,8 @@ impl Store {
 
     /// `sync_changes` and the library it saw. The same rules as for `library_in`.
     fn changes_in(&self, c: &Connection, peer: &str) -> rusqlite::Result<(Changes, Library)> {
-        let local_before: BTreeMap<String, u32> = c
-            .prepare("SELECT uid, count FROM sync_local WHERE peer = ?")?
-            .query_map([peer], |r| Ok((r.get(0)?, r.get(1)?)))?
-            .collect::<rusqlite::Result<_>>()?;
-        let library = self.library_in(c, peer)?;
-        let mut changes = differences(&sync_copy_in(c, peer)?, &library, &local_before);
+        let (copy, library, local_before) = self.compared_in(c, peer)?;
+        let mut changes = differences(&copy, &library, &local_before);
         // the other side doesn't know a playlist without a uid, so it can't remove it
         changes.keep.retain(|uid| !uid.starts_with("new:"));
         let ids = changes

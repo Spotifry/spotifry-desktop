@@ -243,7 +243,7 @@ pub(super) fn can_store(map: &BTreeMap<String, PrefValue>, op: &Op) -> bool {
     }
 }
 
-fn stored_list(map: &BTreeMap<String, PrefValue>, setting: &str) -> Option<Vec<Value>> {
+pub(crate) fn stored_list(map: &BTreeMap<String, PrefValue>, setting: &str) -> Option<Vec<Value>> {
     match map.get(setting) {
         None => Some(Vec::new()),
         Some(PrefValue::Str(s)) if s.trim().is_empty() => Some(Vec::new()),
@@ -258,7 +258,7 @@ fn is_text(map: &BTreeMap<String, PrefValue>, key: &str) -> bool {
 
 /// Rewrites, adds or removes one line of `N` fields and leaves the others, also ones that can't be read, exactly as
 /// they are.
-fn write_line<const N: usize>(
+pub(crate) fn write_line<const N: usize>(
     map: &mut BTreeMap<String, PrefValue>,
     setting: &str,
     is_it: impl Fn(&[String; N]) -> bool,

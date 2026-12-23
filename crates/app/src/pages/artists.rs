@@ -143,7 +143,17 @@ pub(crate) fn update(state: &mut AppState, m: Msg) -> Vec<Effect> {
             vec![]
         }
         Msg::Settings(s) => {
-            state.pages.artists.settings = s;
+            let st = &mut state.pages.artists;
+            let before = std::mem::replace(&mut st.settings, s);
+            // a sync can change the list while the picker is open
+            let has = |list: &[PickedArtist], a: &PickedArtist| list.iter().any(|x| x.key() == a.key());
+            let (picked, now) = (&mut st.picked, &st.settings);
+            picked.retain(|a| has(now, a) || !has(&before, a));
+            for a in now.iter().filter(|a| !has(&before, a)) {
+                if !has(picked, a) {
+                    picked.push(a.clone());
+                }
+            }
             vec![]
         }
         Msg::Edit(q) => {
@@ -189,7 +199,10 @@ pub(crate) fn update(state: &mut AppState, m: Msg) -> Vec<Effect> {
             if st.picked.len() < needed(st.first) {
                 return vec![];
             }
-            let mut fx = vec![Effect::Pref(Pref::Artists(done(&st.picked, &st.settings)))];
+            let mut fx = vec![Effect::Pref(Pref::Artists {
+                before: st.settings.clone(),
+                after: done(&st.picked, &st.settings),
+            })];
             if !st.first {
                 fx.extend(crate::update(state, AppMsg::Nav(NavMsg::Back)));
             }

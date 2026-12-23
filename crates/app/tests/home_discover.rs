@@ -64,11 +64,14 @@ fn fresh_home_asks_for_artists_until_one_is_picked() {
     fresh(&mut h);
     frames(&mut h);
     assert!(h.has_text("Pick your artists"));
-    h.settings().set_picked_artists(&[store::PickedArtist {
-        name: "SZA".into(),
-        url: "https://www.youtube.com/channel/UC1".into(),
-        thumbnail_url: None,
-    }]);
+    h.settings().change_picked_artists(
+        &[],
+        &[store::PickedArtist {
+            name: "SZA".into(),
+            url: "https://www.youtube.com/channel/UC1".into(),
+            thumbnail_url: None,
+        }],
+    );
     frames(&mut h);
     assert!(!h.has_text("Pick your artists"));
     assert!(h.has_text("Your artists"));

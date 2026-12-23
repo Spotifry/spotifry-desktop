@@ -131,7 +131,7 @@ pub(super) fn checked(mut c: Changes) -> Result<Changes> {
         removable && is_key(kind, key, is_uid)
     });
     if !set_ok || !gone_ok || !c.songs.iter().all(|s| is_path_safe_id(&s.id.0)) {
-        return Err(StoreError::Sync("the other device sent something this app can't use"));
+        return Err(StoreError::SyncMessage);
     }
     c.songs.retain(is_short_song);
     Ok(c)

@@ -6,7 +6,7 @@ use engine::widgets::{FieldOpts, Tone, button, spinner, switch, text_field};
 use engine::{Color, Cursor, El, Role, Side, TextStyle, Ui, col, div, icon, id, row, sub, text};
 use model::AddOn;
 use sources::lossless::{
-    AddOnProblem, AddOnStatus, AddOns, StatusTone, add_on_host, add_on_status_text, add_ons_json, full_order,
+    AddOnProblem, AddOnStatus, AddOns, StatusTone, add_on_host, add_on_json, add_on_status_text, full_order,
     move_lossless, parse_add_ons,
 };
 use std::sync::Arc;
@@ -165,17 +165,15 @@ fn write_order(cx: &AppCx, order: &[String]) {
 }
 
 pub fn toggle_add_on(cx: &AppCx, key: &str, on: bool) {
-    let mut list = parse_add_ons(&cx.settings.add_ons_raw().unwrap_or_default());
-    if let Some(a) = list.iter_mut().find(|a| a.key == key) {
-        a.on = on;
-    }
-    cx.settings.set_add_ons_raw(&add_ons_json(&list));
+    cx.settings.change_add_ons(|list| {
+        if let Some(a) = list.iter_mut().find(|a| a["key"] == key) {
+            a["on"] = on.into();
+        }
+    });
 }
 
 pub fn remove_add_on(cx: &AppCx, key: &str) {
-    let mut list = parse_add_ons(&cx.settings.add_ons_raw().unwrap_or_default());
-    list.retain(|a| a.key != key);
-    cx.settings.set_add_ons_raw(&add_ons_json(&list));
+    cx.settings.change_add_ons(|list| list.retain(|a| a["key"] != key));
     let origin = format!("addon-{key}");
     let (mut order, _) = load(cx);
     order.retain(|o| *o != origin);
@@ -183,12 +181,12 @@ pub fn remove_add_on(cx: &AppCx, key: &str) {
 }
 
 pub fn add_add_on(cx: &AppCx, a: AddOn) {
-    let mut list = parse_add_ons(&cx.settings.add_ons_raw().unwrap_or_default());
     let (mut order, _) = load(cx);
     let origin = a.origin();
-    list.retain(|x| x.key != a.key);
-    list.push(a);
-    cx.settings.set_add_ons_raw(&add_ons_json(&list));
+    cx.settings.change_add_ons(|list| {
+        list.retain(|x| x["key"] != a.key);
+        list.push(add_on_json(&a));
+    });
     order.retain(|o| *o != origin);
     order.push(origin);
     write_order(cx, &order);

@@ -55,7 +55,10 @@ impl Device {
 
     fn reopen(&mut self) {
         self.store = None;
-        self.store = Some(Store::open(DataPaths::at(self.dir.path().to_path_buf())).unwrap());
+        let store = Store::open(DataPaths::at(self.dir.path().to_path_buf())).unwrap();
+        // one that fails is tried again by the next sync
+        let _ = store.sync_finish_leftovers();
+        self.store = Some(store);
     }
 
     fn sql(&self) -> Connection {

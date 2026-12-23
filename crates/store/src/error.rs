@@ -12,6 +12,8 @@ pub enum StoreError {
     /// Never names library content, so it can be logged.
     #[error("sync: {0}")]
     Sync(&'static str),
+    #[error("sync: the other device sent something this app can't use")]
+    SyncMessage,
     /// The library merged, but settings, trims or the download list may not have been written.
     #[error("restored only in part: {0}")]
     PartlyApplied(Box<StoreError>),

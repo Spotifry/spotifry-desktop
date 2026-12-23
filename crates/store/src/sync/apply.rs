@@ -5,7 +5,7 @@ use super::check::checked;
 use super::database::store_copy;
 use super::merge::{Key, id, marker};
 use super::{Changes, Library, Loss, Merged, Op, STAMP, Side, details_in, loss, merge, songs_in, without_nulls};
-use crate::{MAX_COVER_BYTES, Result, Store, StoreError, is_jpeg, is_png};
+use crate::{BADGES_SEEN_ALL, MAX_COVER_BYTES, Result, Store, StoreError, is_jpeg, is_png};
 use model::{Song, SongId};
 use rusqlite::{Connection, OptionalExtension, params};
 use serde::{Deserialize, Serialize};
@@ -246,11 +246,11 @@ pub(super) struct Peer {
 }
 
 impl Store {
-    fn questions(&self) -> MutexGuard<'_, BTreeMap<String, [Option<Question>; 2]>> {
+    pub(super) fn questions(&self) -> MutexGuard<'_, BTreeMap<String, [Option<Question>; 2]>> {
         self.questions.lock().unwrap_or_else(|e| e.into_inner())
     }
 
-    fn sync_peer(&self, peer: &str) -> Result<Peer> {
+    pub(super) fn sync_peer(&self, peer: &str) -> Result<Peer> {
         let sql = "SELECT syncId, stamp, pending FROM sync_peers WHERE peer = ?";
         let row: Option<(_, _, Option<String>)> = self.db.read(|c| {
             c.query_row(sql, [peer], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
@@ -529,7 +529,7 @@ impl Store {
             })
     }
 
-    fn all_pending(&self) -> Result<Vec<Pending>> {
+    pub(super) fn all_pending(&self) -> Result<Vec<Pending>> {
         let rows: Vec<String> = self.db.read(|c| {
             c.prepare("SELECT pending FROM sync_peers WHERE pending IS NOT NULL")?
                 .query_map([], |r| r.get(0))?
@@ -562,14 +562,14 @@ impl Store {
     }
 
     /// Deletes the files a sync that was never applied may have made before a crash.
-    fn drop_pictures(&self, p: &Pending) {
+    pub(super) fn drop_pictures(&self, p: &Pending) {
         for picture in p.pictures() {
             let _ = std::fs::remove_file(self.place(picture.place).join(picture.name));
         }
     }
 
     /// Deletes staged pictures that no planned sync needs.
-    fn clean_staged(&self) -> Result<()> {
+    pub(super) fn clean_staged(&self) -> Result<()> {
         let Ok(dir) = std::fs::read_dir(self.staging()) else {
             return Ok(());
         };
@@ -586,6 +586,13 @@ impl Store {
     // applying
 
     fn finish_sync(&self, peer: &str, mut p: Pending, now: i64) -> Result<()> {
+        if self.sync_peer(peer)?.sync_id.is_none() {
+            // before the listens arrive: badges earned on the other device aren't news here
+            self.prefs
+                .edit()
+                .put_string("badges_seen", Some(BADGES_SEEN_ALL))
+                .commit()?;
+        }
         self.cache_pictures()?;
         let mut pictures = Vec::new();
         for picture in p.pictures() {

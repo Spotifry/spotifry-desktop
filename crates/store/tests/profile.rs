@@ -58,7 +58,7 @@ fn picked_artists_round_trip() {
             thumbnail_url: Some("https://t".into()),
         },
     ];
-    s.set_picked_artists(&l);
+    s.change_picked_artists(&[], &l);
     assert_eq!(s.picked_artists(), l);
     assert_eq!(l[0].key(), "tulus");
 }

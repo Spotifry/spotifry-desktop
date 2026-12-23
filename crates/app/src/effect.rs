@@ -53,7 +53,11 @@ pub enum Pref {
     LyricsShift(SongId, i32),
     LyricsPick(SongId, Option<String>),
     PlaylistOrder(PlaylistId, store::PlaylistOrder),
-    Artists(Vec<store::PickedArtist>),
+    /// Only what changed between the two lists is written.
+    Artists {
+        before: Vec<store::PickedArtist>,
+        after: Vec<store::PickedArtist>,
+    },
     RecentSearchAdd(String),
     RecentSearchRemove(String),
     RecentSearchClear,
@@ -237,7 +241,7 @@ pub fn run_effect(s: &Services, e: Effect) {
         Effect::Pref(Pref::MiniEq(on)) => s.store.settings.set_mini_eq(on),
         Effect::Pref(Pref::MiniPl(on)) => s.store.settings.set_mini_pl(on),
         Effect::Pref(Pref::GridTile(w)) => s.store.settings.set_grid_tile(w),
-        Effect::Pref(Pref::Artists(l)) => s.store.settings.set_picked_artists(&l),
+        Effect::Pref(Pref::Artists { before, after }) => s.store.settings.change_picked_artists(&before, &after),
         Effect::Load(key @ LoadKey::ArtistSearch(_)) => crate::pages::artists::run_load(s, key),
         Effect::Pref(Pref::SpaceTipShown) => s.store.settings.set_space_tip_shown(),
         Effect::Pref(Pref::LyricsShift(song, ms)) => s.store.settings.set_lyrics_shift(&song.0, ms),

@@ -194,6 +194,21 @@ impl PrefsFile {
         saved
     }
 
+    /// Changes a stored JSON list in place, keeping the entries `change` leaves alone exactly as they are.
+    pub(crate) fn change_list(&self, key: &str, change: impl FnOnce(&mut Vec<Value>)) {
+        let done = self.update(|map| match crate::sync::stored_list(map, key) {
+            Some(mut list) => {
+                change(&mut list);
+                map.insert(key.into(), PrefValue::Str(Value::Array(list).to_string()));
+            }
+            // replacing it would look like the user removed every entry
+            None => log::warn!("the stored {key} can't be read, so it stays as it is"),
+        });
+        if let Err(e) = done {
+            log::warn!("could not save settings: {e}");
+        }
+    }
+
     pub fn changes(&self) -> watch::Receiver<u64> {
         self.tick.subscribe()
     }

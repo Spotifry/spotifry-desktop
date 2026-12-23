@@ -89,6 +89,11 @@ impl RadioFavourites {
         self.0.get_string("radio_favourites")
     }
 
+    /// The one way to edit the list: a copy read earlier would undo what a sync wrote since.
+    pub fn change(&self, change: impl FnOnce(&mut Vec<serde_json::Value>)) {
+        self.0.change_list("radio_favourites", change);
+    }
+
     pub fn set_raw(&self, json: &str) {
         let _ = self.0.edit().put_string("radio_favourites", Some(json)).commit();
     }

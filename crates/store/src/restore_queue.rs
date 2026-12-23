@@ -46,6 +46,10 @@ impl RestoreQueue {
         self.status.subscribe()
     }
 
+    pub fn changes(&self) -> watch::Receiver<u64> {
+        self.prefs.changes()
+    }
+
     pub fn ids(&self) -> Vec<SongId> {
         ids_in(self.prefs.get(KEY).as_ref())
     }

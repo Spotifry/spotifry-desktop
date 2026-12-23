@@ -3,6 +3,7 @@
 mod desk;
 mod find;
 mod identity;
+mod name;
 mod pairing;
 mod routes;
 mod server;
@@ -12,6 +13,7 @@ mod turns;
 
 pub use desk::PairingState;
 pub use identity::Identity;
+pub use name::computer_name;
 pub use pairing::{Pairing, digits, is_private, private_addresses, qr_text};
 pub use server::{SyncHost, SyncRefused, SyncServer};
 #[doc(hidden)]
