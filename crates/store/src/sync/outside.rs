@@ -1,11 +1,12 @@
 //! What a sync writes outside the database: settings, trims, the download list, and the stamps that show those files
 //! are still the ones the last sync saw.
 
-use super::apply::{Peer, Place, Todo, random_id, same, sync_dir};
+use super::apply::{Peer, Place, Todo, random_id, same, sync_dir, write_file};
+use super::items::line_fields;
 use super::merge::{Key, id};
 use super::{Items, Op, STAMP};
-use crate::{PrefValue, Result, Store, StoreError, is_plain_file_name};
-use model::add_on_base;
+use crate::{PrefValue, Result, Store, is_plain_file_name};
+use model::{add_on_base, station_basics};
 use rusqlite::params;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
@@ -42,14 +43,21 @@ impl Store {
 
     /// Writes each record outside the database and deletes it. The caller holds the turn.
     pub(super) fn finish_leftovers(&self) -> Result<()> {
-        let rows: Vec<(i64, String)> = self.db.read(|c| {
-            c.prepare("SELECT id, body FROM sync_todo ORDER BY id")?
+        let rows: Vec<(i64, Vec<u8>)> = self.db.read(|c| {
+            c.prepare("SELECT id, CAST(body AS BLOB) FROM sync_todo ORDER BY id")?
                 .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
                 .collect()
         })?;
         for (row, body) in rows {
-            let todo: Todo =
-                serde_json::from_str(&body).map_err(|_| StoreError::Sync("the last sync's record can't be read"))?;
+            let todo: Todo = match serde_json::from_slice(&body) {
+                Ok(todo) => todo,
+                Err(_) => {
+                    log::warn!("the last sync's record can't be read, so the next sync starts over");
+                    self.set_aside(&body)?;
+                    // nothing to write, so only the record goes
+                    Todo::default()
+                }
+            };
             let (trims, settings): (Vec<&Op>, Vec<&Op>) = todo.ops.iter().partition(|op| op.kind == "trim");
             if !trims.is_empty() {
                 self.trims.update(|map| {
@@ -81,6 +89,15 @@ impl Store {
                 .write_quietly(|tx| tx.execute("DELETE FROM sync_todo WHERE id = ?", [row]).map(|_| ()))?;
         }
         Ok(())
+    }
+
+    /// Keeps a record that can't be read as a file. What it held is missing here, so every device has to start over, or
+    /// it would look like the user's own change.
+    fn set_aside(&self, body: &[u8]) -> Result<()> {
+        for f in [&self.prefs, &self.trims] {
+            f.update(|map| map.retain(|k, _| !k.starts_with(STAMP)))?;
+        }
+        write_file(&self.paths.root.join(format!("sync_todo_{}.broken", random_id())), body)
     }
 
     fn is_used(&self, place: Place, name: &str) -> Result<bool> {
@@ -152,7 +169,7 @@ fn write_setting(map: &mut BTreeMap<String, PrefValue>, op: &Op, logo: Option<&S
                 songs.extend(new.map(|_| key.to_string()));
             }
         }
-        "artist" => write_line(
+        "artist" => write_line::<3>(
             map,
             "picked_artists",
             |f| f[0].trim().to_lowercase() == key,
@@ -161,7 +178,7 @@ fn write_setting(map: &mut BTreeMap<String, PrefValue>, op: &Op, logo: Option<&S
                 Some([text("name")?, text("url")?, text("thumbnailUrl")?].join("\t"))
             },
         ),
-        "artistName" => write_line(
+        "artistName" => write_line::<5>(
             map,
             "artist_names",
             |f| f[0] == key,
@@ -170,7 +187,9 @@ fn write_setting(map: &mut BTreeMap<String, PrefValue>, op: &Op, logo: Option<&S
                 let hash = |v: Option<&Value>| v.and_then(|v| v["logoFile"].as_str()).map(String::from);
                 let file = match hash(Some(new)) {
                     None => "",
-                    Some(h) if Some(&h) == hash(op.old.as_ref()).as_ref() => stored.map_or("", |f| f[3]),
+                    Some(h) if Some(&h) == hash(op.old.as_ref()).as_ref() => {
+                        stored.map_or("", |[_, _, _, file, _]| file)
+                    }
                     Some(_) => logo.map_or("", String::as_str),
                 };
                 let text = |field: &str| new[field].as_str().unwrap_or_default();
@@ -219,7 +238,7 @@ pub(super) fn can_store(map: &BTreeMap<String, PrefValue>, op: &Op) -> bool {
         }
         "artistName" => is_text(map, "artist_names") && one_field(key) && new.is_none_or(fields_fit),
         "addOn" => stored_list(map, "add_ons").is_some() && (new.is_none() || add_on_base(key).is_some()),
-        "station" => stored_list(map, "radio_favourites").is_some(),
+        "station" => stored_list(map, "radio_favourites").is_some() && new.is_none_or(|v| station_basics(v).is_some()),
         _ => true,
     }
 }
@@ -237,12 +256,13 @@ fn is_text(map: &BTreeMap<String, PrefValue>, key: &str) -> bool {
     matches!(map.get(key), None | Some(PrefValue::Str(_)))
 }
 
-/// Rewrites, adds or removes one line and leaves the others exactly as they are.
-fn write_line(
+/// Rewrites, adds or removes one line of `N` fields and leaves the others, also ones that can't be read, exactly as
+/// they are.
+fn write_line<const N: usize>(
     map: &mut BTreeMap<String, PrefValue>,
     setting: &str,
-    is_it: impl Fn(&[&str]) -> bool,
-    line: impl Fn(Option<&[&str]>) -> Option<String>,
+    is_it: impl Fn(&[String; N]) -> bool,
+    line: impl Fn(Option<&[String; N]>) -> Option<String>,
 ) {
     let stored = match map.get(setting) {
         None => String::new(),
@@ -250,23 +270,16 @@ fn write_line(
         Some(_) => return,
     };
     let mut lines: Vec<String> = stored.lines().map(String::from).collect();
-    let fields = |l: &str| l.split('\t').map(String::from).collect::<Vec<_>>();
+    let its = |l: &str| line_fields::<N>(l).filter(|f| is_it(f));
     // the first of two lines with one key counts
-    let at = lines.iter().position(|l| is_it(&refs(&fields(l))));
-    let new = match at {
-        Some(i) => line(Some(&refs(&fields(&lines[i])))),
-        None => line(None),
-    };
+    let at = lines.iter().enumerate().find_map(|(i, l)| Some((i, its(l)?)));
+    let new = line(at.as_ref().map(|(_, fields)| fields));
     match (at, new) {
-        (Some(i), Some(l)) => lines[i] = l,
+        (Some((i, _)), Some(l)) => lines[i] = l,
         (None, Some(l)) => lines.push(l),
-        (_, None) => lines.retain(|l| !is_it(&refs(&fields(l)))),
+        (_, None) => lines.retain(|l| its(l).is_none()),
     }
     map.insert(setting.into(), PrefValue::Str(lines.join("\n")));
-}
-
-fn refs(fields: &[String]) -> Vec<&str> {
-    fields.iter().map(String::as_str).collect()
 }
 
 /// Changes a stored JSON list, given where the entry with this `key` is.

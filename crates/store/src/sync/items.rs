@@ -42,13 +42,19 @@ fn json_entries<T>(raw: &str, read: impl Fn(Value) -> Option<T>) -> Option<Vec<O
 /// Tab-separated lines of `N` fields with a name in the first.
 pub(super) fn line_entries<const N: usize>(stored: Option<&PrefValue>) -> (Vec<[String; N]>, bool) {
     entries(stored, |raw| {
-        let read = |l: &str| {
-            <[String; N]>::try_from(l.split('\t').map(String::from).collect::<Vec<_>>())
-                .ok()
-                .filter(|f| !f[0].trim().is_empty())
-        };
-        Some(raw.lines().filter(|l| !l.trim().is_empty()).map(read).collect())
+        Some(
+            raw.lines()
+                .filter(|l| !l.trim().is_empty())
+                .map(line_fields::<N>)
+                .collect(),
+        )
     })
+}
+
+/// `None` for a line that can't be read.
+pub(super) fn line_fields<const N: usize>(line: &str) -> Option<[String; N]> {
+    let fields: Vec<String> = line.split('\t').map(String::from).collect();
+    fields.try_into().ok().filter(|f: &[String; N]| !f[0].trim().is_empty())
 }
 
 /// The first item under a key counts.

@@ -165,6 +165,24 @@ pub struct Library {
     pub unreadable: BTreeSet<&'static str>,
 }
 
+/// The year 2100. Past it, sums with times could overflow.
+const LAST_TIME: i64 = 4_102_444_800_000;
+
+fn times_fit(kind: &str, key: &str, value: &Value) -> bool {
+    let time = match kind {
+        "playlist" => &value["createdAt"],
+        "member" => &value["addedAt"],
+        "saved" => &value["savedAt"],
+        "note" => &value["editedAt"],
+        "play" => &value["lastPlayedAt"],
+        "history" => &value["playedAt"],
+        "cleared" => &value["at"],
+        "listen" => return key.parse().is_ok_and(|t| (0..=LAST_TIME).contains(&t)),
+        _ => return true,
+    };
+    time.as_i64().is_some_and(|t| (0..=LAST_TIME).contains(&t))
+}
+
 /// The format's checks; an item that fails them is never sent.
 fn passes(kind: &str, key: &str, value: &Value) -> bool {
     let short_text = kind == "profile" && matches!(key, "user_name" | "user_bio");
@@ -175,7 +193,11 @@ fn passes(kind: &str, key: &str, value: &Value) -> bool {
         k => SONG_KEYED.contains(&k).then_some(key),
     };
     let stamp = kind == "trim" && key.starts_with(STAMP);
-    !stamp && song.is_none_or(is_path_safe_id) && key.len() <= MAX_TEXT && short(value, limit)
+    !stamp
+        && times_fit(kind, key, value)
+        && song.is_none_or(is_path_safe_id)
+        && key.len() <= MAX_TEXT
+        && short(value, limit)
 }
 
 /// A song this device knows only by its id.
@@ -236,7 +258,7 @@ pub fn differences(copy: &Items, now: &Library, local_before: &BTreeMap<String, 
     let cleared = now
         .items
         .get(&marker)
-        .is_some_and(|v| differs("cleared", copy.get(&marker), v));
+        .is_some_and(|v| passes("cleared", &marker.1, v) && differs("cleared", copy.get(&marker), v));
     let failed: BTreeSet<&str> = now
         .items
         .iter()
@@ -248,9 +270,26 @@ pub fn differences(copy: &Items, now: &Library, local_before: &BTreeMap<String, 
         let playlist = matches!(kind.as_str(), "playlist" | "member" | "order");
         playlist && failed.contains(key.split('/').next().unwrap_or_default())
     };
+    // a song that is left out is left out of the order too
+    let mut orders = Items::new();
+    for ((_, key), _) in now
+        .items
+        .iter()
+        .filter(|(k, v)| k.0 == "member" && !passes(&k.0, &k.1, v) && !copy.contains_key(*k))
+    {
+        let Some((uid, song)) = key.split_once('/') else {
+            continue;
+        };
+        let k = ("order".to_string(), uid.to_string());
+        let order = orders.entry(k.clone()).or_insert_with(|| now.items[&k].clone());
+        if let Value::Array(songs) = order {
+            songs.retain(|s| s != song);
+        }
+    }
     let set = now
         .items
         .iter()
+        .map(|(k, v)| (k, orders.get(k).unwrap_or(v)))
         .filter(|(k, v)| {
             let changed = match k.0.as_str() {
                 // each device stamps its own download time

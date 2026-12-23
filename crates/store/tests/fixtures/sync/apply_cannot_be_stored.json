@@ -11,7 +11,8 @@
     {"kind": "addOn", "key": "http://addon.example/x", "old": null, "new": {"name": "X", "base": "http://addon.example/x"}},
     {"kind": "artist", "key": "abba", "old": {"name": "Abba", "url": "u", "thumbnailUrl": null}, "new": {"name": "Abba", "url": "tab\there", "thumbnailUrl": null}},
     {"kind": "artist", "key": "cher", "old": {"name": "Cher", "url": "u", "thumbnailUrl": null}, "new": {"name": "Cher", "url": "v", "thumbnailUrl": null}},
-    {"kind": "artistName", "key": "line", "old": null, "new": {"show": null, "style": "line\nbreak", "logoFile": null, "tint": null}}
+    {"kind": "artistName", "key": "line", "old": null, "new": {"show": null, "style": "line\nbreak", "logoFile": null, "tint": null}},
+    {"kind": "station", "key": "s", "old": null, "new": {"stationuuid": "s", "name": "No link"}}
   ],
   "after": [
     {"kind": "artist", "key": "abba", "value": {"name": "Abba", "url": "u", "thumbnailUrl": null}},

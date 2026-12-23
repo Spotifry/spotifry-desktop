@@ -528,12 +528,7 @@ pub fn parse_stations(body: &str) -> Result<Vec<RadioStation>> {
         .into_iter()
         .flatten()
         .filter_map(|o| {
-            let resolved = s(o, "url_resolved");
-            let url = if resolved.is_empty() { s(o, "url") } else { resolved };
-            let (uuid, name) = (s(o, "stationuuid"), s(o, "name"));
-            if !url.starts_with("http") || uuid.is_empty() || name.is_empty() {
-                return None;
-            }
+            let [uuid, name, url] = model::station_basics(o)?;
             let logo = Some(s(o, "favicon")).filter(|f| f.starts_with("http"));
             let tags = s(o, "tags")
                 .split(',')

@@ -264,7 +264,7 @@ fn everything(d: &Device) {
     d.note(A, "  first  dance\n", 600);
     d.picture(d.paths.artist_logos(), "d.png", PNG_2);
     d.trims.edit().put_string(A, Some("1000,2000")).commit().unwrap();
-    let station = json!([{"stationuuid": "s1", "name": "Harbor FM", "x": 1}]);
+    let station = json!([{"stationuuid": "s1", "name": "Harbor FM", "url": "https://radio.example/h", "x": 1}]);
     let add_on = json!([{"key": "one", "base": "https://a.example/one", "name": "One", "on": true}]);
     d.prefs
         .edit()
@@ -838,6 +838,266 @@ fn clear_during_sync_reaches_the_other_side() {
     assert_settled(&phone, &desktop);
 }
 
+fn clear_at(d: &Device, at: i64) {
+    d.db.clear_listening().unwrap();
+    d.sql().execute("UPDATE sync_cleared SET at = ?", [at]).unwrap();
+}
+
+#[test]
+fn an_older_clear_from_another_phone_does_not_stop_a_later_one() {
+    for (at_a, at_b, left) in [(300, 100, 0), (100, 300, 1)] {
+        let (a, desktop) = new_pair();
+        let b = Device::new();
+        b.sync_add_peer(DESKTOP, "pc").unwrap();
+        desktop.sync_add_peer(PHONE_2, "Pixel 2").unwrap();
+        desktop.song(A);
+        sync(&a, &desktop).unwrap();
+        sync_with(&b, &desktop, PHONE_2, || {}).unwrap();
+
+        clear_at(&b, at_b);
+        desktop.db.insert_listen(&listen(200, A, 40)).unwrap();
+        desktop.db.count_play(A, 200).unwrap();
+        sync(&a, &desktop).unwrap();
+        clear_at(&a, at_a);
+        let (p, sent) = plan(&a, &desktop, PHONE, None);
+        let r = reply(p);
+        phone_applies(&a, &desktop, &r, sent);
+        sync_with(&b, &desktop, PHONE_2, || {}).unwrap();
+        if left > 0 {
+            desktop.db.insert_listen(&listen(400, A, 40)).unwrap();
+            desktop.db.count_play(A, 400).unwrap();
+        }
+        desktop.sync_done(PHONE, &r.sync_id, 6).unwrap();
+        for _ in 0..3 {
+            sync(&a, &desktop);
+            sync_with(&b, &desktop, PHONE_2, || {});
+        }
+        for d in [&a, &b, &desktop] {
+            assert_eq!((d.count("listens"), d.count("plays")), (left, left), "{at_a} {at_b}");
+            let at: i64 = d
+                .sql()
+                .query_row("SELECT at FROM sync_cleared", [], |r| r.get(0))
+                .unwrap();
+            assert_eq!(at, 300);
+        }
+        assert!(sync(&a, &desktop).is_none());
+        assert!(sync_with(&b, &desktop, PHONE_2, || {}).is_none());
+    }
+}
+
+#[test]
+fn damaged_lines_stay_as_they_are() {
+    let artist = "daft punk\tposter";
+    for good in ["\ndaft punk\tposter\tcomic\td.png\t1", ""] {
+        let (phone, mut desktop) = synced_pair(everything);
+        let stored = format!("{artist}{good}");
+        desktop
+            .prefs
+            .edit()
+            .put_string("artist_names", Some(&stored))
+            .put_string("picked_artists", Some("Daft Punk\nDaft Punk\thttps://m.example/d\t"))
+            .commit()
+            .unwrap();
+        if good.is_empty() {
+            // a first sync, as an artist this device can't read isn't one it removed
+            phone.sync_send(DESKTOP, true).unwrap();
+            sync(&phone, &desktop);
+        }
+        let line = phone.prefs.get_string("artist_names").unwrap().replace("comic", "neon");
+        phone
+            .prefs
+            .edit()
+            .put_string("artist_names", Some(&line))
+            .commit()
+            .unwrap();
+        phone
+            .prefs
+            .edit()
+            .put_string("picked_artists", Some("Daft Punk\tnew\t"))
+            .commit()
+            .unwrap();
+        sync(&phone, &desktop);
+        desktop.reopen();
+        let names = desktop.prefs.get_string("artist_names").unwrap();
+        let lines: Vec<&str> = names.lines().collect();
+        assert_eq!((lines.len(), lines[0]), (2, artist));
+        assert!(
+            lines[1].starts_with("daft punk\t") && lines[1].contains("\tneon\t"),
+            "{names}"
+        );
+        let picked = desktop.prefs.get_string("picked_artists").unwrap();
+        assert_eq!(picked, "Daft Punk\nDaft Punk\tnew\t");
+        assert!(sync(&phone, &desktop).is_none());
+
+        // and a removal leaves them too
+        phone
+            .prefs
+            .edit()
+            .remove("artist_names")
+            .remove("picked_artists")
+            .commit()
+            .unwrap();
+        sync(&phone, &desktop).unwrap();
+        assert_eq!(desktop.prefs.get_string("artist_names").unwrap(), artist);
+        assert_eq!(desktop.prefs.get_string("picked_artists").unwrap(), "Daft Punk");
+    }
+}
+
+#[test]
+fn an_unreadable_record_is_set_aside_and_sync_starts_over() {
+    for bytes in [&b"{\"ops\":5}"[..], b"\xff\x00"] {
+        let (phone, mut desktop) = synced_pair(everything);
+        phone
+            .prefs
+            .edit()
+            .put_string("user_name", Some("Ann"))
+            .commit()
+            .unwrap();
+        phone.trims.edit().put_string(A, Some("5,6")).commit().unwrap();
+        let (p, sent) = plan(&phone, &desktop, PHONE, None);
+        let r = reply(p);
+        phone_applies(&phone, &desktop, &r, sent);
+        let blocked = block(desktop.paths.trims());
+        assert!(desktop.sync_done(PHONE, &r.sync_id, 6).is_err());
+        std::fs::remove_dir(blocked).unwrap();
+        let sql = "UPDATE sync_todo SET body = CAST(? AS TEXT)";
+        assert_eq!(desktop.sql().execute(sql, [bytes]).unwrap(), 1);
+
+        desktop.reopen();
+        assert_eq!(desktop.count("sync_todo"), 0);
+        let files = std::fs::read_dir(desktop.dir.path())
+            .unwrap()
+            .map(|f| f.unwrap().path());
+        let kept: Vec<PathBuf> = files
+            .filter(|f| f.file_name().unwrap().to_str().unwrap().starts_with("sync_todo"))
+            .collect();
+        assert_eq!(kept.len(), 1);
+        assert_eq!(std::fs::read(&kept[0]).unwrap(), bytes);
+
+        let id = phone.sync_send(DESKTOP, false).unwrap().sync_id;
+        let restart = desktop.sync_plan(PHONE, id.as_deref(), Changes::default(), None, 7);
+        assert_eq!(restart.unwrap(), Plan::Restart);
+        sync(&phone, &desktop).unwrap();
+        for d in [&phone, &desktop] {
+            assert_eq!(d.settings.picked_artists().len(), 1);
+            assert_eq!(d.trims.get_string(A).as_deref(), Some("5,6"));
+        }
+        assert_eq!(phone.settings.name(), "Ann");
+        assert_settled(&phone, &desktop);
+    }
+}
+
+const LAST_TIME: i64 = 4_102_444_800_000;
+
+#[test]
+fn a_time_out_of_range_is_refused_and_never_sent() {
+    let (_, desktop) = synced_pair(everything);
+    let id = desktop.sync_send(PHONE, false).unwrap().sync_id;
+    let u = uid(1);
+    let playlist = |t: i64| {
+        json!({"name": "P", "createdAt": t, "nameStyle": null, "nameShow": null, "logoTint": true,
+            "cover": null, "nameLogo": null})
+    };
+    for (t, ok) in [(-1, false), (LAST_TIME + 1, false), (0, true), (LAST_TIME, true)] {
+        let heard = json!({"songId": A, "secondsHeard": 1, "skipped": false});
+        let items = [
+            ("playlist", u.clone(), playlist(t)),
+            ("member", format!("{u}/{A}"), json!({"addedAt": t})),
+            ("saved", A.into(), json!({"savedAt": t})),
+            ("note", A.into(), json!({"text": "t", "editedAt": t})),
+            ("play", A.into(), json!({"count": 1, "lastPlayedAt": t})),
+            ("history", A.into(), json!({"playedAt": t})),
+            ("listen", t.to_string(), heard),
+            ("cleared", "listening".into(), json!({"id": "x", "at": t})),
+        ];
+        for (kind, k, v) in items {
+            let mut c = Changes::default();
+            c.set.insert(key(kind, &k), v);
+            let plan = desktop.sync_plan(PHONE, id.as_deref(), c, None, 5);
+            assert_eq!(plan.is_ok(), ok, "{kind} {t}");
+        }
+    }
+
+    for t in [-1, LAST_TIME + 1] {
+        for phone_has in [true, false] {
+            let (phone, desktop) = synced_pair(everything);
+            let (d, other) = if phone_has {
+                (&phone, &desktop)
+            } else {
+                (&desktop, &phone)
+            };
+            d.playlist("Bad", &[A]);
+            let list = d.named("Road  trip ").unwrap();
+            d.song(C);
+            d.db.add_to_playlist(list, C, 5).unwrap();
+            d.note(C, "bad", 5);
+            d.note(B, "good", 5);
+            let sql = d.sql();
+            for (q, n) in [
+                ("UPDATE playlists SET createdAt = ? WHERE name = 'Bad'", 1),
+                ("UPDATE playlist_songs SET addedAt = ? WHERE songId = 'ccccccccccc'", 1),
+                ("UPDATE song_notes SET editedAt = ? WHERE text = 'bad'", 1),
+                (
+                    "INSERT INTO plays (songId, count, lastPlayedAt) VALUES ('ccccccccccc', 1, ?)",
+                    1,
+                ),
+                ("INSERT INTO history (songId, playedAt) VALUES ('ccccccccccc', ?)", 1),
+                (
+                    "INSERT INTO listens (startedAt, songId, secondsHeard, skipped) VALUES (?, 'ccccccccccc', 9, 0)",
+                    1,
+                ),
+            ] {
+                assert_eq!(sql.execute(&q.replace("ccccccccccc", C), [t]).unwrap(), n, "{q}");
+            }
+            let order = other.order(other.named("Road  trip ").unwrap());
+            sync(&phone, &desktop).unwrap();
+            assert_eq!(other.db.note(B).unwrap().as_deref(), Some("good"));
+            assert_eq!(other.db.note(C).unwrap(), None);
+            assert!(other.named("Bad").is_none());
+            assert_eq!(other.order(other.named("Road  trip ").unwrap()), order);
+            for table in ["plays", "history", "listens"] {
+                let sql = format!("SELECT COUNT(*) FROM {table} WHERE songId = ?");
+                let n: i64 = other.sql().query_row(&sql, [C], |r| r.get(0)).unwrap();
+                assert_eq!(n, 0, "{table}");
+            }
+            assert!(d.order(list).contains(&C.to_string()));
+            assert!(sync(&phone, &desktop).is_none());
+            // a clear that can't be sent counts as none, so nothing is listed again
+            sql.execute("DELETE FROM sync_cleared", []).unwrap();
+            sql.execute("INSERT INTO sync_cleared (id, at) VALUES ('x', ?)", [t])
+                .unwrap();
+            assert_eq!(
+                d.sync_changes(if phone_has { DESKTOP } else { PHONE }).unwrap(),
+                Changes::default()
+            );
+        }
+    }
+}
+
+#[test]
+fn a_station_the_list_cannot_read_stays_on_the_other_side() {
+    let (phone, desktop) = synced_pair(everything);
+    let ours = desktop.prefs.get_string("radio_favourites").unwrap();
+    let mut list: Value = serde_json::from_str(&phone.prefs.get_string("radio_favourites").unwrap()).unwrap();
+    for field in ["url", "url_resolved"] {
+        list[0][field] = json!("");
+    }
+    list.as_array_mut()
+        .unwrap()
+        .push(json!({"stationuuid": "nameless", "name": 5, "url": "https://x"}));
+    let theirs = list.to_string();
+    phone
+        .prefs
+        .edit()
+        .put_string("radio_favourites", Some(&theirs))
+        .commit()
+        .unwrap();
+    sync(&phone, &desktop).unwrap();
+    assert_eq!(desktop.prefs.get_string("radio_favourites").unwrap(), ours);
+    assert_eq!(phone.prefs.get_string("radio_favourites").unwrap(), theirs);
+    assert!(sync(&phone, &desktop).is_none());
+}
+
 #[test]
 fn phone_finished_but_answer_was_lost() {
     let (phone, desktop) = synced_pair(everything);
@@ -1085,7 +1345,7 @@ fn new_artists_go_last_and_new_stations_first() {
         .put_string("artist_names", Some("abba\t\t\t\t\ndaft punk\tposter\tneon\td.png\t"))
         .put_string(
             "radio_favourites",
-            Some(r#"[{"stationuuid":"s1","name":"New name"},{"stationuuid":"s2"}]"#),
+            Some(r#"[{"stationuuid":"s1","name":"New name","url":"http://h"},{"stationuuid":"s2","name":"Two","url":"http://t"}]"#),
         )
         .commit()
         .unwrap();
@@ -1102,7 +1362,7 @@ fn new_artists_go_last_and_new_stations_first() {
     let stations: Value = serde_json::from_str(&text("radio_favourites")).unwrap();
     assert_eq!(
         stations,
-        json!([{"stationuuid": "s2"}, {"stationuuid": "s1", "name": "New name"}])
+        json!([{"stationuuid": "s2", "name": "Two", "url": "http://t"}, {"stationuuid": "s1", "name": "New name", "url": "http://h"}])
     );
 }
 
@@ -2215,7 +2475,8 @@ fn with_uids(items: Items, assign: &BTreeMap<String, String>) -> Items {
 
 #[test]
 fn random_round_trips() {
-    let mut rng = StdRng::seed_from_u64(20261224);
+    const SEED: u64 = 20261224;
+    let mut rng = StdRng::seed_from_u64(SEED);
     let now = std::time::UNIX_EPOCH.elapsed().unwrap().as_millis() as i64;
     let (mut raced, mut survived) = (0, 0);
     for run in 0..40 {
@@ -2223,6 +2484,8 @@ fn random_round_trips() {
         // around a clear, some plays are from before it and some from after
         let mut base = || now + if rng.random_bool(0.5) { 3_600_000 } else { -3_600_000 };
         let bases = [base(), base(), base()];
+        // shown when it fails; the clock is part of what decides
+        println!("seed {SEED}, run {run}, now {now}, bases {bases:?}");
         let desktop = Device::new();
         let phones = [Device::new(), Device::new()];
         for (phone, peer) in phones.iter().zip([PHONE, PHONE_2]) {

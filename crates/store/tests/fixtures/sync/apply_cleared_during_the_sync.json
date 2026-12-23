@@ -16,7 +16,7 @@
     {"kind": "note", "key": "a", "value": {"text": "o", "editedAt": 1}}
   ],
   "ops": [
-    {"kind": "cleared", "key": "listening", "old": {"id": "m1", "at": 5}, "new": {"id": "m2", "at": 90}},
+    {"kind": "cleared", "key": "listening", "old": {"id": "m1", "at": 5}, "new": {"id": "m2", "at": 65}},
     {"kind": "history", "key": "b", "old": {"playedAt": 60}, "new": {"playedAt": 95}},
     {"kind": "listen", "key": "95", "old": null, "new": {"songId": "a", "secondsHeard": 40, "skipped": false}},
     {"kind": "note", "key": "a", "old": {"text": "o", "editedAt": 1}, "new": {"text": "n", "editedAt": 2}},

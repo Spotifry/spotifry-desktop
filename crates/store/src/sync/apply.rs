@@ -218,7 +218,7 @@ pub(super) fn same(a: Option<&Value>, b: Option<&Value>) -> bool {
 }
 
 /// On disk under its name only when it is whole.
-fn write_file(path: &Path, bytes: &[u8]) -> Result<()> {
+pub(super) fn write_file(path: &Path, bytes: &[u8]) -> Result<()> {
     use std::io::Write;
     let dir = path.parent().unwrap_or(Path::new("."));
     std::fs::create_dir_all(dir)?;

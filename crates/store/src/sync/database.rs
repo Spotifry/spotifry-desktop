@@ -2,7 +2,7 @@
 
 use super::apply::{Pending, Picture, Place, Todo, same, sent};
 use super::items::line_entries;
-use super::merge::{id, is_playlist_kind, members, number, reordered, songs};
+use super::merge::{id, is_playlist_kind, marker, members, number, reordered, songs};
 use super::outside::can_store;
 use super::{Items, Library, Op};
 use crate::db::history::trim_history_in;
@@ -39,7 +39,14 @@ impl Store {
             files: pictures.iter().map(|p| (p.place, p.name.clone())).collect(),
             ..Todo::default()
         };
-        if sent(&library).cleared == p.sent.cleared {
+        // a marker that came during the sync wins, unless the one in `ops` is a later clear
+        let at = |v: Option<&Value>| v.map_or(0, |v| number(v, "at"));
+        let clear = p
+            .ops
+            .iter()
+            .find(|op| op.kind == "cleared")
+            .and_then(|op| op.new.as_ref());
+        if sent(&library).cleared == p.sent.cleared || at(clear) > at(now.get(&marker())) {
             apply_listening(tx, &p.ops, now)?;
         }
         apply_playlists(tx, peer, p, &library, pictures, &mut todo)?;
