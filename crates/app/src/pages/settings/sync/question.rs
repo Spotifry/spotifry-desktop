@@ -10,7 +10,7 @@ use platform::sync::KeyId;
 use store::Loss;
 
 /// How long something new refuses answers, so a click or key meant for what was there before is none.
-const SETTLE: f32 = 0.5;
+pub(crate) const SETTLE: f32 = 0.5;
 
 pub(super) struct Settled<T> {
     shown: Option<T>,

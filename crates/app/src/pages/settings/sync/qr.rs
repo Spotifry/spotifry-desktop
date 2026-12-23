@@ -277,4 +277,39 @@ mod tests {
         assert_eq!(Qr::new(&"a".repeat(2953)).unwrap().size, 177);
         assert!(Qr::new(&"a".repeat(2954)).is_none());
     }
+
+    #[test]
+    fn black_on_white_with_its_margin_in_every_accent() {
+        use crate::pages::accent::AccentChoice::*;
+        let Some(mut h) = engine::testing::headless() else {
+            eprintln!("skipped: no GPU adapter");
+            return;
+        };
+        let text = include_str!("../../../../tests/fixtures/qr_v6.txt")
+            .lines()
+            .next()
+            .unwrap();
+        let qr = Qr::new(text).unwrap();
+        let across = qr.size + 2 * MARGIN;
+        for accent in [Ember, Blue, Golden, Chili] {
+            let accent = accent.color();
+            h.ui.set_theme(engine::Theme {
+                accent,
+                ..Default::default()
+            });
+            let side = 264 / across * across;
+            let img = h.frame(side as u32, side as u32, 1.0, |_| picture(text, 264.0));
+            for (y, x) in (0..across).flat_map(|y| (0..across).map(move |x| (y, x))) {
+                // the rounded corners
+                if [x, y].iter().all(|i| *i < 2 || *i >= across - 2) {
+                    continue;
+                }
+                let inside = |i: usize| (MARGIN..MARGIN + qr.size).contains(&i);
+                let dark = inside(x) && inside(y) && qr.is_dark(x - MARGIN, y - MARGIN);
+                let at = |i: usize| ((2 * i + 1) * side / across / 2) as u32;
+                let want = if dark { 0 } else { 255 };
+                assert_eq!(img.get_pixel(at(x), at(y)).0[..3], [want; 3], "square {x}, {y}");
+            }
+        }
+    }
 }

@@ -95,7 +95,13 @@ impl Desk {
         d
     }
 
+    /// `view` as the answer to the last `Pair`.
     fn show(&mut self, view: SyncView) {
+        let attempt = self.fake.attempt();
+        self.show_as_is(SyncView { attempt, ..view });
+    }
+
+    fn show_as_is(&mut self, view: SyncView) {
         self.fake.view.send_replace(view.clone());
         self.h.wait_until("the state", |h| h.state.data.sync == view);
         self.h.frame();
@@ -112,10 +118,15 @@ impl Desk {
     fn opened(view: SyncView) -> Desk {
         let mut d = Desk::new(SyncView::default());
         d.h.click(id("sync.pair"));
-        assert_eq!(d.fake.sent(), [SyncCmd::Pair]);
+        d.sent_only(SyncCmd::Pair(d.fake.attempt()));
         d.show(view);
         d.rest();
         d
+    }
+
+    #[track_caller]
+    fn sent_only(&mut self, c: SyncCmd) {
+        assert_eq!(self.fake.sent(), [c]);
     }
 
     #[track_caller]
@@ -225,7 +236,7 @@ fn several_phones_each_have_a_row() {
     d.rest();
     d.h.click(id("sync.pair"));
     d.says(&["Scan this with your phone"]);
-    assert_eq!(d.fake.sent(), [SyncCmd::Pair]);
+    d.sent_only(SyncCmd::Pair(d.fake.attempt()));
 }
 
 #[test]
@@ -307,13 +318,13 @@ fn an_expired_code_leads_to_help_and_a_new_code() {
         &format!("allow port {PORT} for both TCP and UDP"),
     ]);
     d.by_keys(id("sync.again"));
-    assert_eq!(d.fake.sent(), [SyncCmd::Pair]);
+    d.sent_only(SyncCmd::Pair(d.fake.attempt()));
     d.show(showing(120));
     d.says(&["Scan this with your phone"]);
     d.by_keys(id("sync.cancel"));
     d.rest();
     d.silent(&["Scan this with your phone"]);
-    assert_eq!(d.fake.sent(), [SyncCmd::CancelPairing]);
+    d.sent_only(SyncCmd::CancelPairing(d.fake.attempt()));
 }
 
 #[test]
@@ -376,7 +387,7 @@ fn a_yes_saves_a_backup_and_then_closes() {
 fn a_cancel_during_the_backup_tells_which_it_was() {
     let mut d = answered(false);
     d.h.click(id("sync.cancel"));
-    assert_eq!(d.fake.sent(), [SyncCmd::CancelPairing]);
+    d.sent_only(SyncCmd::CancelPairing(d.fake.attempt()));
     d.says(&["Cancelling…"]);
     d.show(SyncView::default());
     d.rest();
@@ -441,11 +452,11 @@ fn a_pairing_that_failed_says_why() {
         };
         d.says(&words);
         d.by_keys(id("sync.again"));
-        assert_eq!(d.fake.sent(), [SyncCmd::Pair]);
+        d.sent_only(SyncCmd::Pair(d.fake.attempt()));
         d.show(SyncView::default());
         d.says(&["Making the code…"]);
         d.escape();
-        assert_eq!(d.fake.sent(), [SyncCmd::CancelPairing]);
+        d.sent_only(SyncCmd::CancelPairing(d.fake.attempt()));
     }
 }
 
@@ -454,14 +465,14 @@ fn leaving_the_page_cancels() {
     let mut d = Desk::opened(showing(100));
     d.h.post(Msg::Nav(NavMsg::Go(Route::Radio)));
     d.rest();
-    assert_eq!(d.fake.sent(), [SyncCmd::CancelPairing]);
+    d.sent_only(SyncCmd::CancelPairing(d.fake.attempt()));
     d.silent(&["Scan this with your phone"]);
 
     let mut d = Desk::opened(showing(100));
     d.h.post(Msg::Shell(ShellMsg::Mini(true)));
     d.h.frame();
     d.h.frame();
-    assert_eq!(d.fake.sent(), [SyncCmd::CancelPairing]);
+    d.sent_only(SyncCmd::CancelPairing(d.fake.attempt()));
 }
 
 #[test]
@@ -554,6 +565,110 @@ fn the_question_waits_over_an_open_pairing() {
     assert_eq!(d.fake.sent(), []);
 }
 
+/// A second click after the answer, at the same place on the screen, is for the question and not for what was under it.
+#[test]
+fn an_answer_does_not_reach_what_the_question_covered() {
+    let covered = |mut view: SyncView| {
+        view.phones = paired(&[(TABLET, "Tablet")]).phones;
+        let asks = SyncView {
+            asking: Some((TABLET, LOSS)),
+            ..view.clone()
+        };
+        (view, asks)
+    };
+    let (view, asks) = covered(confirm(PIXEL, "Pixel 8"));
+    let mut d = Desk::opened(view.clone());
+    d.show(asks);
+    // the other way round: a click meant for "They match"
+    d.h.click(id("sync.remove"));
+    assert_eq!(d.fake.sent(), []);
+    d.rest();
+    d.h.click(id("sync.remove"));
+    d.show(view.clone());
+    d.h.click(id("sync.match"));
+    d.h.key(Key::Enter, Mods::default());
+    assert_eq!(d.fake.sent(), [SyncCmd::Remove(TABLET, true)]);
+    d.rest();
+    d.h.click(id("sync.match"));
+    d.sent_only(SyncCmd::AnswerPairing(PIXEL, true));
+
+    let (view, asks) = covered(SyncView::default());
+    for enter in [false, true] {
+        let mut d = Desk::new(view.clone());
+        d.h.click(phone_row(0));
+        d.rest();
+        d.show(asks.clone());
+        d.rest();
+        d.h.click(id("sync.keep"));
+        d.show(view.clone());
+        if enter {
+            d.h.key(Key::Enter, Mods::default());
+        } else {
+            d.h.click(id("app.dlg.ok"));
+        }
+        d.sent_only(SyncCmd::Remove(TABLET, false));
+        d.says(&["Unpair Tablet?"]);
+        d.rest();
+        d.h.click(id("app.dlg.ok"));
+        d.sent_only(SyncCmd::Unpair(TABLET));
+    }
+}
+
+#[test]
+fn a_new_pairing_ignores_what_is_left_of_the_old_one() {
+    let mut d = answered(false);
+    let old = d.h.state.data.sync.clone();
+    d.h.post(Msg::Nav(NavMsg::Go(Route::Radio)));
+    d.rest();
+    d.sent_only(SyncCmd::CancelPairing(1));
+    d.h.post(Msg::Nav(NavMsg::Go(Route::Settings)));
+    d.rest();
+    d.h.click(id("sync.pair"));
+    d.sent_only(SyncCmd::Pair(2));
+    let closed = SyncView {
+        attempt: 1,
+        ..SyncView::default()
+    };
+    let saved = SyncView {
+        attempt: 1,
+        ..paired(&[(PIXEL, "Pixel 8")])
+    };
+    let failed = SyncView {
+        attempt: 1,
+        ..problem(PairProblem::NoBackup, SyncStatus::Listening)
+    };
+    for left in [old, closed, saved, failed] {
+        d.show_as_is(left);
+        d.rest();
+        d.says(&["Making the code…"]);
+        d.silent(&["Do the digits match?", "Couldn't save a backup"]);
+    }
+    assert_eq!(d.fake.sent(), []);
+    d.show(showing(100));
+    assert!(d.h.shows(id("sync.qr")));
+    d.escape();
+    d.sent_only(SyncCmd::CancelPairing(2));
+}
+
+#[test]
+fn trying_the_port_again_is_seen() {
+    let taken = SyncView {
+        status: SyncStatus::PortTaken,
+        ..paired(&[(PIXEL, "Pixel 8")])
+    };
+    let mut d = Desk::new(taken);
+    d.silent(&["Trying…"]);
+    d.h.click(id("sync.retry"));
+    d.says(&["Trying…"]);
+    d.h.click(id("sync.retry"));
+    d.sent_only(SyncCmd::Retry);
+    d.rest();
+    d.rest();
+    d.silent(&["Trying…"]);
+    d.h.click(id("sync.retry"));
+    d.sent_only(SyncCmd::Retry);
+}
+
 #[test]
 fn losses_are_counted_in_words() {
     let lines = |songs, playlists, notes| {
@@ -582,6 +697,16 @@ fn names_from_outside_stay_short_and_in_their_place() {
     // turned around by a hidden mark, and nothing but hidden marks
     assert_eq!(phone_name("Pixel\u{202E}8"), "Pixel8");
     assert_eq!(phone_name("\u{200B}"), "Unnamed phone");
+    // accents stacked on one letter, 200 bytes; those of real words stay
+    assert_eq!(
+        phone_name(&format!("Z{}", "\u{0301}".repeat(100)))
+            .matches('\u{0301}')
+            .count(),
+        3
+    );
+    for real in ["Ti\u{0302}\u{0301}ng", "ที่นี่", "हिन्दी", "👩‍👩‍👧"] {
+        assert!(phone_name(real).contains(real), "{real}");
+    }
     let arabic = phone_name("هاتف آنا");
     assert_eq!(arabic, "\u{200E}\u{2068}هاتف آنا\u{2069}");
 
@@ -589,7 +714,11 @@ fn names_from_outside_stay_short_and_in_their_place() {
         let mut d = Desk::new(paired(&[(PIXEL, "Pixel 8")]));
         d.h.rect(phone_row(0))
     };
-    for name in ["x".repeat(200), "هاتف آنا الجديد ".repeat(6)] {
+    for name in [
+        "x".repeat(200),
+        format!("Z{}", "\u{0301}".repeat(100)),
+        "هاتف آنا الجديد ".repeat(6),
+    ] {
         let mut d = Desk::new(paired(&[(PIXEL, &name)]));
         assert_eq!(d.h.rect(phone_row(0)), normal, "{name}");
     }

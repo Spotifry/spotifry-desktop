@@ -2,6 +2,7 @@
 
 use app::testkit::{Harness, sync_options};
 use app::{Msg, NavMsg, PairProblem, PhoneSync, Route, SyncCmd, SyncOptions, SyncStatus, SyncView};
+use engine::id;
 use model::{PlaylistId, Song, SongId};
 use platform::sync::{Identity, KeyId, PairingState};
 use rcgen::{CertificateParams, KeyPair, PKCS_ECDSA_P256_SHA256, PublicKeyData};
@@ -81,6 +82,19 @@ impl Desktop {
 
     fn view(&self) -> SyncView {
         self.sync().view().borrow().clone()
+    }
+
+    fn cancel(&self) {
+        self.sync().send(SyncCmd::CancelPairing(self.view().attempt));
+    }
+
+    /// Nothing is shown but the number of the last attempt.
+    fn is_blank(&self) -> bool {
+        self.view()
+            == SyncView {
+                attempt: self.view().attempt,
+                ..SyncView::default()
+            }
     }
 
     fn is_open(&self) -> bool {
@@ -164,8 +178,12 @@ impl Phone {
     }
 
     fn show_code(&mut self, sync: &PhoneSync) {
-        sync.send(SyncCmd::Pair);
+        sync.pair();
         until("the code", || sync.view().borrow().code.is_some());
+        self.scan(sync);
+    }
+
+    fn scan(&mut self, sync: &PhoneSync) {
         let code = sync.view().borrow().code.clone().unwrap();
         let (_, secret) = code.split_once("&s=").unwrap();
         let hello = json!({"v": 1, "secret": secret, "name": "Pixel 8"});
@@ -342,14 +360,14 @@ fn listens_only_when_needed() {
     assert_eq!(d.view(), SyncView::default());
     assert!(!d.store.paths.sync_key().exists(), "no key before the first pairing");
 
-    d.sync().send(SyncCmd::Pair);
+    d.sync().pair();
     until("the code", || d.view().code.is_some());
     assert!(d.is_open());
     assert!(matches!(d.view().pairing, PairingState::Showing { .. }));
-    d.sync().send(SyncCmd::CancelPairing);
+    d.cancel();
     until("the port to close", || !d.is_open());
     // the view follows a moment after the port
-    until("the view to be empty", || d.view() == SyncView::default());
+    until("the view to be empty", || d.is_blank());
 
     // refused: the phone can still read that, then the port closes
     let mut phone = Phone::new(&d.options);
@@ -388,12 +406,12 @@ fn no_address_shows_no_code() {
     d.stop();
     d.options.tuning.addresses = Vec::new;
     d.start();
-    d.sync().send(SyncCmd::Pair);
+    d.sync().pair();
     until("the reason", || d.view().problem == Some(PairProblem::NoAddress));
     assert!(d.view().code.is_none() && d.view().pairing == PairingState::Closed);
     until("the port to close", || !d.is_open());
-    d.sync().send(SyncCmd::CancelPairing);
-    until("the reason to go", || d.view() == SyncView::default());
+    d.cancel();
+    until("the reason to go", || d.is_blank());
 }
 
 #[test]
@@ -624,14 +642,14 @@ fn a_cancel_counts_until_the_phone_is_saved() {
     let mut phone = Phone::new(&d.options);
     phone.show_code(d.sync());
     d.sync().send(SyncCmd::AnswerPairing(phone.id, true));
-    d.sync().send(SyncCmd::CancelPairing);
+    d.cancel();
     assert_eq!(phone.asks_until_answered(), "refused");
     until("the page to close", || d.view().pairing == PairingState::Closed);
     assert!(d.view().phones.is_empty() && d.store.sync_peers().unwrap().is_empty());
 
     // the cancel before doesn't count for the next pairing, and one after it is saved changes nothing
     phone.pair(d.sync(), &d.store.paths.sync_key());
-    d.sync().send(SyncCmd::CancelPairing);
+    d.cancel();
     std::thread::sleep(Duration::from_millis(200));
     assert_eq!(d.view().phones.len(), 1);
     assert_ne!(phone.sync(), End::Waiting);
@@ -703,7 +721,7 @@ fn a_restore_waits_for_the_sync_and_then_nothing_writes() {
     d.rt.block_on(restore).unwrap();
     let restored = on_disk(d.dir.path());
     assert!(one.send(Method::GET, "/v1/hello", vec![]).is_err());
-    d.sync().send(SyncCmd::Pair);
+    d.sync().pair();
     d.sync().send(SyncCmd::Unpair(one.id));
     std::thread::sleep(Duration::from_millis(500));
     assert!(!d.is_open());
@@ -787,10 +805,10 @@ fn port_taken_is_shown_and_app_starts() {
     let view = services.sync.view();
     until("the port to be taken", || view.borrow().status == SyncStatus::PortTaken);
     assert_eq!(view.borrow().phones, [(phone, "Pixel 8".into(), None)]);
-    services.sync.send(SyncCmd::Pair);
+    services.sync.pair();
     until("the reason", || view.borrow().problem == Some(PairProblem::NoPort));
     assert!(view.borrow().pairing == PairingState::Closed);
-    services.sync.send(SyncCmd::CancelPairing);
+    services.sync.send(SyncCmd::CancelPairing(1));
     until("the reason to go", || view.borrow().problem.is_none());
     drop(other);
     let asked = Instant::now();
@@ -808,6 +826,56 @@ fn app_and_phone() -> (Harness, Phone) {
     phone.pair(&h.services().sync, &key);
     h.wait_until("the paired phone", |h| h.state.data.sync.phones.len() == 1);
     (h, phone)
+}
+
+/// The page is left while the backup waits for another phone's sync, and pairing starts again there.
+#[test]
+fn pairing_again_during_the_backup_shows_a_new_code() {
+    // a library on disk, which a second connection can lock
+    let (rt, dir) = (runtime(), tempfile::tempdir().unwrap());
+    let mut h = Harness::start_with(1280, 840, |s| {
+        s.store = Store::open(DataPaths::at(dir.path().to_path_buf())).unwrap();
+        s.sync = PhoneSync::start(rt.handle(), s.store.clone(), sync_options());
+    });
+    let mut first = Phone::new(h.services().sync.options());
+    let key = h.services().store.paths.sync_key();
+    first.pair(&h.services().sync, &key);
+    h.wait_until("the paired phone", |h| h.state.data.sync.phones.len() == 1);
+    note(&first.store, A, "hi", 5);
+    h.settings().set_settings_group("Sync");
+    let mut second = Phone::new(h.services().sync.options());
+    h.post(Msg::Nav(NavMsg::Go(Route::Settings)));
+    h.click(id("sync.pair"));
+    h.wait_until("the code", |h| h.state.data.sync.code.is_some());
+    second.scan(&h.services().sync);
+    h.wait_until("the digits", |h| h.has_text("Do the digits match?"));
+    let frames = |h: &mut Harness| (0..40).for_each(|_| drop(h.frame()));
+    frames(&mut h);
+
+    let sql = rusqlite::Connection::open(h.services().store.paths.music_db()).unwrap();
+    sql.execute_batch("BEGIN IMMEDIATE").unwrap();
+    std::thread::scope(|s| {
+        let running = s.spawn(|| first.sync());
+        h.wait_until("the sync to run", |h| h.state.data.sync.status == SyncStatus::Syncing);
+        h.click(id("sync.match"));
+        h.post(Msg::Nav(NavMsg::Go(Route::Home)));
+        frames(&mut h);
+        h.post(Msg::Nav(NavMsg::Go(Route::Settings)));
+        h.click(id("sync.pair"));
+        frames(&mut h);
+        assert_eq!(h.state.data.sync.attempt, 2, "the old one goes on");
+        assert!(h.has_text("Making the code…") && !h.has_text("Do the digits match?"));
+        sql.execute_batch("ROLLBACK").unwrap();
+        assert_eq!(running.join().unwrap(), End::Applied);
+    });
+    h.wait_until("the new code", |h| h.shows(id("sync.qr")));
+    frames(&mut h);
+    assert!(h.shows(id("sync.qr")) && h.state.data.sync.attempt == 3);
+    assert_eq!(
+        h.state.data.sync.phones.len(),
+        1,
+        "the cancel came before the second was saved"
+    );
 }
 
 #[test]

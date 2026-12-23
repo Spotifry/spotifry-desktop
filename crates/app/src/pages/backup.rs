@@ -397,7 +397,7 @@ pub(crate) mod tests {
             let until = std::time::Instant::now() + Duration::from_secs(10);
             while view.borrow().code.is_none() && view.borrow().problem.is_none() {
                 assert!(std::time::Instant::now() < until, "sync stayed off");
-                s.sync.send(crate::SyncCmd::Pair);
+                s.sync.pair();
                 std::thread::sleep(Duration::from_millis(50));
             }
             std::thread::sleep(Duration::from_millis(100));

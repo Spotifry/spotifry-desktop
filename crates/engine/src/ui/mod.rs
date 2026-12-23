@@ -420,6 +420,12 @@ impl Ui {
         self.clicked = Some(id);
     }
 
+    // forgets this frame's click and Enter, when they were meant for something that has just gone
+    pub fn drop_answer(&mut self) {
+        self.clicked = None;
+        self.consume_key(Key::Enter);
+    }
+
     // the mouse's back button (button 4) went down this frame, or two fingers swiped right
     pub fn back_pressed(&self) -> bool {
         self.back

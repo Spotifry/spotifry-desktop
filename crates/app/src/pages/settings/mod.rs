@@ -11,7 +11,7 @@ mod sound;
 mod storage;
 mod sync;
 
-pub(crate) use sync::RemovalQuestion;
+pub(crate) use sync::{RemovalQuestion, SETTLE};
 
 use crate::pages::kit::Job;
 use crate::{AppCx, Page};

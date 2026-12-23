@@ -120,6 +120,7 @@ fn draw_sync() {
         ..Default::default()
     };
     let long = "Long name ".repeat(20);
+    let piled = format!("Z{}", "\u{0301}\u{0302}".repeat(50));
     let arabic = "هاتف آنا الجديد";
     let (pair, matches, help) = (id("sync.pair"), id("sync.match"), id("sync.help"));
     let phone = sub(id("sync.phone"), 0);
@@ -171,7 +172,12 @@ fn draw_sync() {
         ("3-digits-rtl", Some(pair), confirm(arabic), None),
         ("3-saving", Some(pair), confirm("Pixel 8"), Some(matches)),
         ("4-paired", None, phones(&["Pixel 8"]), None),
-        ("4-paired-several", None, phones(&["Pixel 8", &long, arabic]), None),
+        (
+            "4-paired-several",
+            None,
+            phones(&["Pixel 8", &long, arabic, &piled]),
+            None,
+        ),
         ("5-unpair", None, phones(&["Pixel 8"]), Some(phone)),
         ("5-unpair-long", None, phones(&[&long]), Some(phone)),
         ("5-unpair-rtl", None, phones(&[arabic]), Some(phone)),
@@ -189,7 +195,8 @@ fn draw_sync() {
             problem(PairProblem::NoPort, cannot()),
             None,
         ),
-        ("7b-port-paired", None, taken, None),
+        ("7b-port-paired", None, taken.clone(), None),
+        ("7b-trying", None, taken, Some(id("sync.retry"))),
         ("7b-failed-paired", None, trouble, None),
         ("7c-help", Some(pair), pairing(PairingState::Expired), Some(help)),
         ("8-expired", Some(pair), pairing(PairingState::Expired), None),
@@ -222,6 +229,7 @@ fn draw_sync() {
             if let PairingState::Showing { until } = &mut view.pairing {
                 *until = Instant::now() + Duration::from_secs(108);
             }
+            view.attempt = fake.attempt();
             fake.view.send_replace(view.clone());
             hn.wait_until("the state", |h| h.state.data.sync == view);
             wait(&mut hn);

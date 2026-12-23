@@ -28,6 +28,8 @@ struct Yes {
 /// Dropping it, whatever closed it, cancels the pairing.
 struct Pairing {
     sync: PhoneSync,
+    /// The number of its own `Pair`.
+    attempt: u64,
     /// The code or the digits were on screen, so a closed pairing is over and not still to start.
     started: bool,
     help: bool,
@@ -40,7 +42,7 @@ impl Drop for Pairing {
     fn drop(&mut self) {
         // sent already when the user cancelled during the backup
         if !self.yes.as_ref().is_some_and(|y| y.cancelled) {
-            self.sync.send(SyncCmd::CancelPairing);
+            self.sync.send(SyncCmd::CancelPairing(self.attempt));
         }
     }
 }
@@ -48,6 +50,7 @@ impl Drop for Pairing {
 pub(super) fn open(cx: &mut AppCx) {
     let mut p = Pairing {
         sync: cx.sync.clone(),
+        attempt: 0,
         started: false,
         help: false,
         copied: None,
@@ -87,7 +90,7 @@ fn waiting(ui: &mut Ui) -> El<'static> {
 
 impl Pairing {
     fn again(&mut self) {
-        self.sync.send(SyncCmd::Pair);
+        self.attempt = self.sync.pair();
         (self.started, self.help) = (false, false);
         (self.copied, self.yes) = (None, None);
     }
@@ -183,7 +186,7 @@ impl Pairing {
         let shown = step(ui, "Saving a backup", &lead, body, vec![cancel()]);
         if ready && ui.clicked(id("sync.cancel")) {
             yes.cancelled = true;
-            self.sync.send(SyncCmd::CancelPairing);
+            self.sync.send(SyncCmd::CancelPairing(self.attempt));
         }
         shown
     }
@@ -272,6 +275,11 @@ impl crate::Overlay for Pairing {
 
     fn view(&mut self, ui: &mut Ui, cx: &mut AppCx) -> Option<Overlay> {
         let v = &cx.state.data.sync;
+        if v.attempt != self.attempt {
+            // still about an earlier pairing
+            let shown = self.code(ui, cx, None);
+            return shown.filter(|_| !ui.clicked(id("sync.cancel")));
+        }
         if let PairingState::Confirm { phone, name, digits } = &v.pairing {
             self.started = true;
             return if self.yes.as_ref().is_some_and(|y| y.phone == *phone) {

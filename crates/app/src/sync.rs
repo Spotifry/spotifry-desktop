@@ -8,7 +8,7 @@ use platform::sync::{Identity, KeyId, PORT, PairingState, SyncServer, Tuning, co
 use std::net::{Ipv4Addr, SocketAddr};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 use store::{Loss, Store};
 use tokio::sync::{mpsc, oneshot, watch};
@@ -50,6 +50,8 @@ pub struct SyncView {
     /// Key, name, and when it last synced in ms. In the order they were paired.
     pub phones: Vec<(KeyId, String, Option<i64>)>,
     pub pairing: PairingState,
+    /// The `Pair` that `pairing`, `code` and `problem` belong to; 0 before the first.
+    pub attempt: u64,
     /// The phone whose sync would remove this much here; `SyncCmd::Remove` answers. The first one asked is shown first.
     pub asking: Option<(KeyId, Loss)>,
     /// The text of the QR code, only while `pairing` is `Showing`.
@@ -63,6 +65,7 @@ impl Default for SyncView {
             status: SyncStatus::Off,
             phones: vec![],
             pairing: PairingState::Closed,
+            attempt: 0,
             asking: None,
             code: None,
             problem: None,
@@ -91,11 +94,12 @@ impl std::fmt::Debug for SyncView {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SyncCmd {
-    /// Shows a new code.
-    Pair,
+    /// Shows a new code. The number comes from `PhoneSync::pair`.
+    Pair(u64),
     /// Whether the digits of this phone were the same.
     AnswerPairing(KeyId, bool),
-    CancelPairing,
+    /// Ends the attempt with this number, not a later one.
+    CancelPairing(u64),
     /// The answer to `SyncView::asking`. Nothing happens if another phone's question is shown by now.
     Remove(KeyId, bool),
     Unpair(KeyId),
@@ -134,14 +138,16 @@ pub struct PhoneSync {
     orders: mpsc::UnboundedSender<Order>,
     view: watch::Receiver<SyncView>,
     options: SyncOptions,
-    cancels: Arc<AtomicUsize>,
+    /// The number of the last attempt to pair.
+    attempts: Arc<AtomicU64>,
+    cancelled: Arc<AtomicU64>,
 }
 
 impl PhoneSync {
     pub fn start(rt: &tokio::runtime::Handle, store: Store, options: SyncOptions) -> PhoneSync {
         let (host, view) = Host::new(store);
         let (orders, inbox) = mpsc::unbounded_channel();
-        let cancels = Arc::new(AtomicUsize::new(0));
+        let cancelled = Arc::new(AtomicU64::new(0));
         let desk = Desk {
             host: Arc::new(host),
             options: options.clone(),
@@ -149,20 +155,29 @@ impl PhoneSync {
             next: None,
             asked: false,
             read_again: None,
-            cancels: cancels.clone(),
+            attempt: 0,
+            cancelled: cancelled.clone(),
         };
         rt.spawn(desk.run(inbox));
         PhoneSync {
             orders,
             view,
             options,
-            cancels,
+            attempts: Default::default(),
+            cancelled,
         }
     }
 
+    /// Asks for a new code, and returns the number `SyncView::attempt` has once the view is about it.
+    pub fn pair(&self) -> u64 {
+        let attempt = self.attempts.fetch_add(1, Ordering::Relaxed) + 1;
+        self.send(SyncCmd::Pair(attempt));
+        attempt
+    }
+
     pub fn send(&self, c: SyncCmd) {
-        if c == SyncCmd::CancelPairing {
-            self.cancels.fetch_add(1, Ordering::Relaxed);
+        if let SyncCmd::CancelPairing(attempt) = c {
+            self.cancelled.fetch_max(attempt, Ordering::Relaxed);
         }
         let _ = self.orders.send(Order::Do(c));
     }
@@ -193,6 +208,7 @@ impl PhoneSync {
 pub struct FakeSync {
     pub view: watch::Sender<SyncView>,
     orders: mpsc::UnboundedReceiver<Order>,
+    attempts: Arc<AtomicU64>,
 }
 
 #[cfg(any(test, feature = "testkit"))]
@@ -204,13 +220,20 @@ impl FakeSync {
             orders,
             view,
             options,
-            cancels: Default::default(),
+            attempts: Default::default(),
+            cancelled: Default::default(),
         };
         let fake = FakeSync {
             view: shown,
             orders: inbox,
+            attempts: sync.attempts.clone(),
         };
         (sync, fake)
+    }
+
+    /// The number of the last attempt to pair.
+    pub fn attempt(&self) -> u64 {
+        self.attempts.load(Ordering::Relaxed)
     }
 
     /// The commands since the last call.
@@ -235,8 +258,10 @@ struct Desk {
     asked: bool,
     /// When to read the paired phones again after a failure.
     read_again: Option<Instant>,
-    /// How many `CancelPairing` still wait in the inbox. An answer that is being carried out looks here.
-    cancels: Arc<AtomicUsize>,
+    /// The attempt the server's pairing belongs to.
+    attempt: u64,
+    /// The last attempt that was cancelled, set before its `CancelPairing` is read: an answer being carried out looks here.
+    cancelled: Arc<AtomicU64>,
 }
 
 impl Desk {
@@ -252,9 +277,6 @@ impl Desk {
             tokio::select! {
                 order = inbox.recv() => match order {
                     Some(Order::Do(c)) => {
-                        if c == SyncCmd::CancelPairing {
-                            self.cancels.fetch_sub(1, Ordering::Relaxed);
-                        }
                         if !self.host.is_stopped() {
                             self.carry_out(c).await;
                         }
@@ -355,9 +377,10 @@ impl Desk {
 
     async fn carry_out(&mut self, c: SyncCmd) {
         match c {
-            SyncCmd::Pair => self.pair().await,
+            SyncCmd::Pair(attempt) => self.pair(attempt).await,
             SyncCmd::AnswerPairing(phone, yes) => self.answer_pairing(phone, yes).await,
-            SyncCmd::CancelPairing => {
+            SyncCmd::CancelPairing(attempt) if attempt != self.attempt => {}
+            SyncCmd::CancelPairing(_) => {
                 match &self.server {
                     Some((server, _)) => server.close_pairing(),
                     None => self.host.set_pairing(PairingState::Closed),
@@ -381,8 +404,9 @@ impl Desk {
         }
     }
 
-    async fn pair(&mut self) {
-        self.host.set_problem(None);
+    async fn pair(&mut self, attempt: u64) {
+        self.attempt = attempt;
+        self.host.start_pairing(attempt);
         self.asked = false;
         self.next = None;
         if self.server.is_none() {
@@ -428,7 +452,7 @@ impl Desk {
             server.answer_pairing(phone, false);
             return;
         }
-        if self.cancels.load(Ordering::Relaxed) > 0 {
+        if self.cancelled.load(Ordering::Relaxed) >= self.attempt {
             server.answer_pairing(phone, false);
             return;
         }
@@ -504,7 +528,7 @@ mod tests {
     }
 
     /// A desk whose page shows the digits of a phone.
-    async fn asked() -> (Desk, Store, KeyId) {
+    async fn asked() -> (Desk, Store, KeyId, watch::Receiver<SyncView>) {
         use rcgen::{CertificateParams, KeyPair, PKCS_ECDSA_P256_SHA256};
         let store = Store::in_memory();
         let (host, view) = Host::new(store.clone());
@@ -515,9 +539,10 @@ mod tests {
             next: None,
             asked: false,
             read_again: None,
-            cancels: Default::default(),
+            attempt: 0,
+            cancelled: Default::default(),
         };
-        desk.pair().await;
+        desk.pair(1).await;
         let code = view.borrow().code.clone().unwrap();
         let key = KeyPair::generate_for(&PKCS_ECDSA_P256_SHA256).unwrap();
         let certificate = CertificateParams::new(vec!["phone".into()])
@@ -540,12 +565,12 @@ mod tests {
         let PairingState::Confirm { phone, .. } = now else {
             panic!("no digits")
         };
-        (desk, store, phone)
+        (desk, store, phone, view)
     }
 
     #[tokio::test]
     async fn the_backup_before_a_pairing_waits_for_a_running_sync() {
-        let (desk, store, phone) = asked().await;
+        let (desk, store, phone, _) = asked().await;
         let folder = store.paths.root.join("sync-backups");
         let running = desk.host.turn().await;
         let mut answer = std::pin::pin!(desk.answer_pairing(phone, true));
@@ -559,11 +584,49 @@ mod tests {
     /// The phone stops waiting while the backup is written, so nothing may be left of it.
     #[tokio::test]
     async fn a_phone_that_no_longer_waits_is_not_kept() {
-        let (desk, store, phone) = asked().await;
+        let (desk, store, phone, _) = asked().await;
         let gives_up = async { desk.server.as_ref().unwrap().0.close_pairing() };
         tokio::join!(biased; desk.answer_pairing(phone, true), gives_up);
         assert!(!desk.host.knows(&phone));
         assert_eq!(store.sync_peers().unwrap(), []);
+    }
+
+    /// The first page is left during the backup, and a second one pairs before that is carried out.
+    #[tokio::test]
+    async fn a_new_attempt_waits_for_the_old_one_to_end() {
+        let (desk, _store, phone, mut view) = asked().await;
+        let (host, options) = (desk.host.clone(), desk.options.clone());
+        let (orders, inbox) = mpsc::unbounded_channel();
+        let sync = PhoneSync {
+            orders,
+            view: view.clone(),
+            options,
+            attempts: Arc::new(AtomicU64::new(1)),
+            cancelled: desk.cancelled.clone(),
+        };
+        let backup = host.turn().await;
+        tokio::spawn(desk.run(inbox));
+        sync.send(SyncCmd::AnswerPairing(phone, true));
+        sync.send(SyncCmd::CancelPairing(1));
+        assert_eq!(sync.pair(), 2);
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        assert!(view.borrow().attempt == 1 && matches!(view.borrow().pairing, PairingState::Confirm { .. }));
+        drop(backup);
+        let new = view.wait_for(|v| v.attempt == 2 && v.code.is_some());
+        let new = tokio::time::timeout(Duration::from_secs(5), new)
+            .await
+            .unwrap()
+            .unwrap()
+            .clone();
+        assert!(matches!(new.pairing, PairingState::Showing { .. }));
+        assert!(!host.knows(&phone), "the cancel came before it was saved");
+        // the old page's cancel, late
+        sync.send(SyncCmd::CancelPairing(1));
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        assert!(*view.borrow() == new);
+        sync.send(SyncCmd::CancelPairing(2));
+        let closed = view.wait_for(|v| v.pairing == PairingState::Closed);
+        assert!(tokio::time::timeout(Duration::from_secs(5), closed).await.is_ok());
     }
 
     #[test]

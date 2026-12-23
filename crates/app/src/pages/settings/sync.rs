@@ -6,7 +6,7 @@ mod question;
 #[cfg(test)]
 mod tests;
 
-pub(crate) use question::RemovalQuestion;
+pub(crate) use question::{RemovalQuestion, SETTLE};
 
 use super::SettingsPage;
 use crate::pages::dialogs::ConfirmDialog;
@@ -15,6 +15,10 @@ use crate::{AppCx, SyncCmd, SyncStatus, SyncView};
 use engine::{El, TextStyle, Ui, col, id, sub, text};
 
 const NAME_MAX: usize = 24;
+/// Accents on one letter. Real words need no more, and a tall pile would cover the row above.
+const MARKS_MAX: usize = 3;
+/// How long "Try again" says that it tries: the answer itself can come too fast to be seen.
+const TRYING: f32 = 1.0;
 const PORT_TAKEN: &str = "Another app is using port 47821. Close that app, then try again. If you don't know which app \
                           it is, restart the computer.";
 
@@ -23,12 +27,19 @@ pub struct SyncState {
     // rows borrow their words from the page
     phones: Vec<(String, String)>,
     trouble: String,
+    /// When "Try again" was pressed.
+    tried: Option<f32>,
 }
 
 /// A phone's name as it is shown: it comes from outside, so it is cleaned and cut.
 fn phone_name(raw: &str) -> String {
-    let whole = store::clean_name(raw, usize::MAX);
-    let mut name = store::clean_name(raw, NAME_MAX);
+    let mut marks = 0;
+    let mut whole = store::clean_name(raw, usize::MAX);
+    whole.retain(|c| {
+        marks = if joins(c) { marks + 1 } else { 0 };
+        marks <= MARKS_MAX
+    });
+    let mut name = store::clean_name(&whole, NAME_MAX);
     if name.is_empty() {
         return "Unnamed phone".into();
     }
@@ -42,6 +53,11 @@ fn phone_name(raw: &str) -> String {
         // keeps a right-to-left name from turning the sentence around it
         format!("\u{200E}\u{2068}{name}\u{2069}")
     }
+}
+
+/// Whether `c` is drawn on the letter before it.
+fn joins(c: char) -> bool {
+    store::cut_name(&format!("a{c}"), 1).len() > 1
 }
 
 /// "23 Dec, 14:32"
@@ -102,18 +118,25 @@ pub fn view<'a>(ui: &mut Ui, cx: &mut AppCx, page: &'a mut SettingsPage) -> El<'
                 danger: true,
                 ..clickable
             };
+            let left = words.tried.map(|at| at + TRYING - ui.time()).filter(|left| *left > 0.0);
+            let label = if left.is_some() { "Trying…" } else { "Try again" };
+            if let Some(left) = left {
+                ui.wake_in(std::time::Duration::from_secs_f32(left));
+            }
             let (row, retry) = item(
                 ui,
                 id("sync.retry"),
                 "Sync can't start",
                 Some(PORT_TAKEN),
                 bad,
-                Some(action("Try again", false)),
+                Some(action(label, false)),
             );
-            if retry {
+            if retry && left.is_none() {
+                words.tried = Some(ui.time());
+                ui.wake_in(std::time::Duration::ZERO);
                 cx.sync.send(SyncCmd::Retry);
             }
-            rows.push(row.label("Try again").value(PORT_TAKEN));
+            rows.push(row.label(label).value(PORT_TAKEN));
         }
         SyncStatus::Failed(why) if !v.phones.is_empty() => {
             words.trouble = format!(

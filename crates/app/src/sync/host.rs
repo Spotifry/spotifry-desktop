@@ -112,6 +112,15 @@ impl Host {
         });
     }
 
+    /// From here on the view is about `attempt`, and nothing of an earlier one is in it.
+    pub fn start_pairing(&self, attempt: u64) {
+        self.change(|f| {
+            f.view.attempt = attempt;
+            f.view.pairing = PairingState::Closed;
+            (f.view.code, f.view.problem) = (None, None);
+        });
+    }
+
     pub fn set_pairing(&self, now: PairingState) {
         self.change(|f| {
             if !matches!(now, PairingState::Showing { .. }) {

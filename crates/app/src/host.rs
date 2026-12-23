@@ -1,6 +1,6 @@
 //! One context for 06's views and 07's and 08's pages.
 
-use crate::pages::settings::RemovalQuestion;
+use crate::pages::settings::{RemovalQuestion, SETTLE};
 use crate::pages::toast::Toasts;
 use crate::window::host::menu_extra;
 use crate::{AppState, Dialog, Msg, NavMsg, Route, Services, ShellMsg};
@@ -25,6 +25,10 @@ pub struct Overlays {
     list: Vec<Box<dyn Overlay>>,
     /// Not in the list, so nothing that closes overlays closes it.
     removal: RemovalQuestion,
+    /// The question covered the list in the last frame.
+    covered: bool,
+    /// When the list came back from under the question.
+    back_at: Option<f32>,
 }
 
 impl Overlays {
@@ -72,8 +76,21 @@ pub(crate) fn draw_overlays(ui: &mut engine::Ui, cx: &mut AppCx) {
     let mut open = std::mem::take(&mut *cx.overlays);
     // alone: Enter would also reach a dialog under it
     match open.removal.view(ui, cx) {
-        Some(question) => ui.overlay(question),
-        None => open.draw(ui, cx),
+        Some(question) => {
+            open.covered = true;
+            ui.overlay(question);
+        }
+        None => {
+            if std::mem::take(&mut open.covered) {
+                open.back_at = Some(ui.time());
+                ui.blur();
+            }
+            // the rest of a double click on the question is no answer to a dialog in its place
+            if !open.list.is_empty() && open.back_at.is_some_and(|at| ui.time() - at < SETTLE) {
+                ui.drop_answer();
+            }
+            open.draw(ui, cx);
+        }
     }
     open.list.append(&mut cx.overlays.list);
     *cx.overlays = open;
