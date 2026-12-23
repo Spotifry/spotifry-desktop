@@ -355,7 +355,7 @@ impl Desk {
     }
 
     /// `None` when no phone is left to listen for.
-    async fn listen(&self, to_pair: bool) -> anyhow::Result<Option<SyncServer>> {
+    async fn listen(&mut self, to_pair: bool) -> anyhow::Result<Option<SyncServer>> {
         let identity = self
             .host
             .with_store(|s| {
@@ -365,7 +365,7 @@ impl Desk {
             })
             .await?;
         // the key can be a new one, which ends every pairing
-        self.host.read_phones().await;
+        self.read_phones().await;
         if !to_pair && !self.host.needs_port() {
             return Ok(None);
         }
@@ -627,6 +627,29 @@ mod tests {
         sync.send(SyncCmd::CancelPairing(2));
         let closed = view.wait_for(|v| v.pairing == PairingState::Closed);
         assert!(tokio::time::timeout(Duration::from_secs(5), closed).await.is_ok());
+    }
+
+    #[tokio::test]
+    async fn phones_that_could_not_be_read_after_the_key_are_read_again() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = Store::open(store::DataPaths::at(dir.path().to_path_buf())).unwrap();
+        let mut desk = Desk {
+            host: Arc::new(Host::new(store.clone()).0),
+            options: crate::testkit::sync_options(),
+            server: None,
+            next: None,
+            asked: false,
+            read_again: None,
+            attempt: 0,
+            cancelled: Default::default(),
+        };
+        drop(desk.listen(true).await.unwrap());
+        assert!(desk.read_again.is_none());
+        let sql = rusqlite::Connection::open(store.paths.music_db()).unwrap();
+        sql.execute("INSERT INTO sync_peers (peer, name) VALUES ('a1', x'00')", [])
+            .unwrap();
+        drop(desk.listen(true).await.unwrap());
+        assert!(desk.read_again.is_some());
     }
 
     #[test]
