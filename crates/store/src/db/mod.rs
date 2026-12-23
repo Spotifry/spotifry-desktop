@@ -86,12 +86,18 @@ impl Db {
     }
 
     /// Runs `f` in one transaction and tells watchers once it has committed.
-    fn write<T>(&self, f: impl FnOnce(&Transaction) -> rusqlite::Result<T>) -> Result<T> {
+    pub(crate) fn write<T>(&self, f: impl FnOnce(&Transaction) -> rusqlite::Result<T>) -> Result<T> {
+        let out = self.write_quietly(f)?;
+        self.changes.send_modify(|n| *n += 1);
+        Ok(out)
+    }
+
+    /// For sync's own tables: watchers start a sync, so telling them here would never end.
+    pub(crate) fn write_quietly<T>(&self, f: impl FnOnce(&Transaction) -> rusqlite::Result<T>) -> Result<T> {
         let mut c = self.conn.lock().unwrap_or_else(|e| e.into_inner());
         let tx = c.transaction()?;
         let out = f(&tx)?;
         tx.commit()?;
-        self.changes.send_modify(|n| *n += 1);
         Ok(out)
     }
 

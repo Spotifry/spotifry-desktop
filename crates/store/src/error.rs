@@ -9,6 +9,9 @@ pub enum StoreError {
     /// Shown to the listener as it is (backup messages).
     #[error("{0}")]
     Backup(String),
+    /// Never names library content, so it can be logged.
+    #[error("sync: {0}")]
+    Sync(&'static str),
     /// The library merged, but settings, trims or the download list may not have been written.
     #[error("restored only in part: {0}")]
     PartlyApplied(Box<StoreError>),

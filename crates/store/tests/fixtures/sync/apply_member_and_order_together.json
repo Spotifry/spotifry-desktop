@@ -1,0 +1,28 @@
+{
+  "sent": [
+    {"kind": "playlist", "key": "11111111111111111111111111111111", "value": {"name": "Mix", "createdAt": 1, "nameStyle": null, "nameShow": null, "logoTint": true, "cover": null, "nameLogo": null}},
+    {"kind": "order", "key": "11111111111111111111111111111111", "value": ["a", "b", "c"]},
+    {"kind": "member", "key": "11111111111111111111111111111111/a", "value": {"addedAt": 1}},
+    {"kind": "member", "key": "11111111111111111111111111111111/b", "value": {"addedAt": 1}},
+    {"kind": "member", "key": "11111111111111111111111111111111/c", "value": {"addedAt": 1}}
+  ],
+  "now": [
+    {"kind": "playlist", "key": "11111111111111111111111111111111", "value": {"name": "Mix", "createdAt": 1, "nameStyle": null, "nameShow": null, "logoTint": true, "cover": null, "nameLogo": null}},
+    {"kind": "order", "key": "11111111111111111111111111111111", "value": ["a", "b", "c"]},
+    {"kind": "member", "key": "11111111111111111111111111111111/a", "value": {"addedAt": 1}},
+    {"kind": "member", "key": "11111111111111111111111111111111/b", "value": {"addedAt": 1}},
+    {"kind": "member", "key": "11111111111111111111111111111111/c", "value": {"addedAt": 1}}
+  ],
+  "ops": [
+    {"kind": "member", "key": "11111111111111111111111111111111/a", "old": {"addedAt": 1}, "new": null},
+    {"kind": "member", "key": "11111111111111111111111111111111/d", "old": null, "new": {"addedAt": 1}},
+    {"kind": "order", "key": "11111111111111111111111111111111", "old": ["a", "b", "c"], "new": ["d", "c", "b"]}
+  ],
+  "after": [
+    {"kind": "playlist", "key": "11111111111111111111111111111111", "value": {"name": "Mix", "createdAt": 1, "nameStyle": null, "nameShow": null, "logoTint": true, "cover": null, "nameLogo": null}},
+    {"kind": "order", "key": "11111111111111111111111111111111", "value": ["d", "c", "b"]},
+    {"kind": "member", "key": "11111111111111111111111111111111/d", "value": {"addedAt": 1}},
+    {"kind": "member", "key": "11111111111111111111111111111111/c", "value": {"addedAt": 1}},
+    {"kind": "member", "key": "11111111111111111111111111111111/b", "value": {"addedAt": 1}}
+  ]
+}

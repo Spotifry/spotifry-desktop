@@ -180,6 +180,20 @@ impl PrefsFile {
         }
     }
 
+    /// Reads and writes under one lock, so an edit made at the same moment isn't lost. Memory first, then disk;
+    /// on a disk error memory keeps the new values.
+    pub(crate) fn update(&self, f: impl FnOnce(&mut BTreeMap<String, PrefValue>)) -> Result<()> {
+        let mut inner = self.lock();
+        f(&mut inner.map);
+        let saved = match &inner.path {
+            Some(p) => save(p, &inner.map),
+            None => Ok(()),
+        };
+        drop(inner);
+        self.tick.send_modify(|n| *n += 1);
+        saved
+    }
+
     pub fn changes(&self) -> watch::Receiver<u64> {
         self.tick.subscribe()
     }
@@ -232,27 +246,16 @@ impl PrefsEdit {
         self
     }
 
-    /// Memory first, then disk; on a disk error memory keeps the new values.
     pub fn commit(self) -> Result<()> {
-        let mut inner = self.file.lock();
-        for op in self.ops {
-            match op {
-                Op::Put(k, v) => {
-                    inner.map.insert(k, v);
+        self.file.update(|map| {
+            for op in self.ops {
+                match op {
+                    Op::Put(k, v) => _ = map.insert(k, v),
+                    Op::Remove(k) => _ = map.remove(&k),
+                    Op::Clear => map.clear(),
                 }
-                Op::Remove(k) => {
-                    inner.map.remove(&k);
-                }
-                Op::Clear => inner.map.clear(),
             }
-        }
-        let saved = match &inner.path {
-            Some(p) => save(p, &inner.map),
-            None => Ok(()),
-        };
-        drop(inner);
-        self.file.tick.send_modify(|n| *n += 1);
-        saved
+        })
     }
 }
 

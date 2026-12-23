@@ -343,6 +343,7 @@ impl Settings {
 pub fn about_this_device(key: &str) -> bool {
     key.starts_with("desktop_")
         || key.starts_with("playlist_order_")
+        || key.starts_with(crate::sync::STAMP)
         || matches!(
             key,
             "first_launch_seen"

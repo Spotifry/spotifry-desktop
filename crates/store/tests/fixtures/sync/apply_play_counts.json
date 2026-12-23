@@ -1,0 +1,29 @@
+{
+  "sent": [
+    {"kind": "play", "key": "a", "value": {"count": 7, "lastPlayedAt": 10}},
+    {"kind": "play", "key": "c", "value": {"count": 3, "lastPlayedAt": 10}},
+    {"kind": "play", "key": "d", "value": {"count": 5, "lastPlayedAt": 10}},
+    {"kind": "play", "key": "e", "value": {"count": 4, "lastPlayedAt": 10}}
+  ],
+  "now": [
+    {"kind": "play", "key": "a", "value": {"count": 8, "lastPlayedAt": 40}},
+    {"kind": "play", "key": "b", "value": {"count": 1, "lastPlayedAt": 40}},
+    {"kind": "play", "key": "c", "value": {"count": 3, "lastPlayedAt": 10}},
+    {"kind": "play", "key": "d", "value": {"count": 5, "lastPlayedAt": 10}},
+    {"kind": "play", "key": "e", "value": {"count": 1, "lastPlayedAt": 10}}
+  ],
+  "ops": [
+    {"kind": "play", "key": "a", "old": {"count": 7, "lastPlayedAt": 10}, "new": null},
+    {"kind": "play", "key": "b", "old": null, "new": {"count": 3, "lastPlayedAt": 30}},
+    {"kind": "play", "key": "c", "old": {"count": 3, "lastPlayedAt": 10}, "new": {"count": 6, "lastPlayedAt": 30}},
+    {"kind": "play", "key": "d", "old": {"count": 5, "lastPlayedAt": 10}, "new": null},
+    {"kind": "play", "key": "e", "old": {"count": 4, "lastPlayedAt": 10}, "new": {"count": 2, "lastPlayedAt": 30}},
+    {"kind": "play", "key": "f", "old": null, "new": {"count": 2, "lastPlayedAt": 30}}
+  ],
+  "after": [
+    {"kind": "play", "key": "a", "value": {"count": 1, "lastPlayedAt": 40}},
+    {"kind": "play", "key": "b", "value": {"count": 4, "lastPlayedAt": 40}},
+    {"kind": "play", "key": "c", "value": {"count": 6, "lastPlayedAt": 30}},
+    {"kind": "play", "key": "f", "value": {"count": 2, "lastPlayedAt": 30}}
+  ]
+}

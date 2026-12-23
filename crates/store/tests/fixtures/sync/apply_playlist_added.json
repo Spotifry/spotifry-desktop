@@ -1,0 +1,17 @@
+{
+  "pictures": {"ea42ea6c51e8eae9d737a5e99e89ebc661375c534103544b35e5af2529df45dc": "/9j/4AE="},
+  "sent": [],
+  "now": [],
+  "ops": [
+    {"kind": "member", "key": "11111111111111111111111111111111/a", "old": null, "new": {"addedAt": 1}},
+    {"kind": "member", "key": "11111111111111111111111111111111/b", "old": null, "new": {"addedAt": 1}},
+    {"kind": "order", "key": "11111111111111111111111111111111", "old": null, "new": ["b", "a"]},
+    {"kind": "playlist", "key": "11111111111111111111111111111111", "old": null, "new": {"name": "New", "createdAt": 5, "nameStyle": "neon", "nameShow": null, "logoTint": true, "cover": "ea42ea6c51e8eae9d737a5e99e89ebc661375c534103544b35e5af2529df45dc", "nameLogo": null}}
+  ],
+  "after": [
+    {"kind": "playlist", "key": "11111111111111111111111111111111", "value": {"name": "New", "createdAt": 5, "nameStyle": "neon", "nameShow": null, "logoTint": true, "cover": "ea42ea6c51e8eae9d737a5e99e89ebc661375c534103544b35e5af2529df45dc", "nameLogo": null}},
+    {"kind": "order", "key": "11111111111111111111111111111111", "value": ["b", "a"]},
+    {"kind": "member", "key": "11111111111111111111111111111111/b", "value": {"addedAt": 1}},
+    {"kind": "member", "key": "11111111111111111111111111111111/a", "value": {"addedAt": 1}}
+  ]
+}

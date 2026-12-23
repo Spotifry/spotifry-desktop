@@ -1,0 +1,28 @@
+{
+  "sent": [
+    {"kind": "listen", "key": "1", "value": {"songId": "a", "secondsHeard": 10, "skipped": false}},
+    {"kind": "listen", "key": "2", "value": {"songId": "a", "secondsHeard": 40, "skipped": false}},
+    {"kind": "listen", "key": "3", "value": {"songId": "a", "secondsHeard": 40, "skipped": false}},
+    {"kind": "listen", "key": "4", "value": {"songId": "a", "secondsHeard": 40, "skipped": false}}
+  ],
+  "now": [
+    {"kind": "listen", "key": "1", "value": {"songId": "a", "secondsHeard": 20, "skipped": false}},
+    {"kind": "listen", "key": "2", "value": {"songId": "a", "secondsHeard": 40, "skipped": false}},
+    {"kind": "listen", "key": "3", "value": {"songId": "a", "secondsHeard": 40, "skipped": true}},
+    {"kind": "listen", "key": "4", "value": {"songId": "a", "secondsHeard": 90, "skipped": false}}
+  ],
+  "ops": [
+    {"kind": "listen", "key": "1", "old": {"songId": "a", "secondsHeard": 10, "skipped": false}, "new": {"songId": "a", "secondsHeard": 30, "skipped": false}},
+    {"kind": "listen", "key": "2", "old": {"songId": "a", "secondsHeard": 40, "skipped": false}, "new": {"songId": "a", "secondsHeard": 40, "skipped": true}},
+    {"kind": "listen", "key": "3", "old": {"songId": "a", "secondsHeard": 40, "skipped": false}, "new": {"songId": "b", "secondsHeard": 40, "skipped": false}},
+    {"kind": "listen", "key": "4", "old": {"songId": "a", "secondsHeard": 40, "skipped": false}, "new": {"songId": "a", "secondsHeard": 50, "skipped": false}},
+    {"kind": "listen", "key": "5", "old": null, "new": {"songId": "a", "secondsHeard": 33, "skipped": false}}
+  ],
+  "after": [
+    {"kind": "listen", "key": "1", "value": {"songId": "a", "secondsHeard": 30, "skipped": false}},
+    {"kind": "listen", "key": "2", "value": {"songId": "a", "secondsHeard": 40, "skipped": true}},
+    {"kind": "listen", "key": "3", "value": {"songId": "a", "secondsHeard": 40, "skipped": true}},
+    {"kind": "listen", "key": "4", "value": {"songId": "a", "secondsHeard": 90, "skipped": false}},
+    {"kind": "listen", "key": "5", "value": {"songId": "a", "secondsHeard": 33, "skipped": false}}
+  ]
+}

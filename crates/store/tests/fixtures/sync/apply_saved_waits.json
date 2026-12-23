@@ -1,0 +1,17 @@
+{
+  "sent": [],
+  "now": [
+    {"kind": "saved", "key": "a", "value": {"savedAt": 1}},
+    {"kind": "waiting", "key": "b", "value": true}
+  ],
+  "ops": [
+    {"kind": "saved", "key": "a", "old": null, "new": {"savedAt": 7}},
+    {"kind": "saved", "key": "b", "old": null, "new": {"savedAt": 7}},
+    {"kind": "saved", "key": "c", "old": null, "new": {"savedAt": 7}}
+  ],
+  "after": [
+    {"kind": "saved", "key": "a", "value": {"savedAt": 1}},
+    {"kind": "waiting", "key": "b", "value": true},
+    {"kind": "waiting", "key": "c", "value": true}
+  ]
+}

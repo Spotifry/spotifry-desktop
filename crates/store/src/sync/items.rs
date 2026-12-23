@@ -1,6 +1,6 @@
 //! Lists the library as sync items. Text and settings go out as stored, never cleaned or typed.
 
-use super::{Items, Library, SONG_KEYED, sync_copy_in};
+use super::{Items, Library, SONG_KEYED, STAMP, sync_copy_in};
 use crate::db::history::{all_history_in, all_notes_in, all_plays_in, plain_listens_in};
 use crate::db::playlists::{all_playlist_songs_in, all_playlists_in};
 use crate::db::songs::all_songs_in;
@@ -40,7 +40,7 @@ fn json_entries<T>(raw: &str, read: impl Fn(Value) -> Option<T>) -> Option<Vec<O
 }
 
 /// Tab-separated lines of `N` fields with a name in the first.
-fn line_entries<const N: usize>(stored: Option<&PrefValue>) -> (Vec<[String; N]>, bool) {
+pub(super) fn line_entries<const N: usize>(stored: Option<&PrefValue>) -> (Vec<[String; N]>, bool) {
     entries(stored, |raw| {
         let read = |l: &str| {
             <[String; N]>::try_from(l.split('\t').map(String::from).collect::<Vec<_>>())
@@ -58,7 +58,7 @@ fn put(items: &mut Items, kind: &str, key: impl Into<String>, value: Value) {
 
 impl Store {
     /// The hash of `dir/name`, read from disk only when its size or time changed.
-    fn picture_hash(&self, dir: &Path, name: &str, ok: fn(&[u8]) -> bool) -> Option<String> {
+    pub(super) fn picture_hash(&self, dir: &Path, name: &str, ok: fn(&[u8]) -> bool) -> Option<String> {
         let path = dir.join(Some(name).filter(|n| is_plain_file_name(n))?);
         let meta = std::fs::metadata(&path).ok()?;
         if !meta.is_file() || meta.len() > MAX_COVER_BYTES as u64 {
@@ -189,9 +189,10 @@ impl Store {
             put(&mut items, "cleared", "listening", json!({"id": id, "at": at}));
         }
 
-        let mut unreadable = self.setting_items(&mut items, &before);
+        let mut unreadable = self.setting_items(&self.prefs.all(), &mut items, &before);
         for (song, v) in self.trims.all() {
             match v {
+                _ if song.starts_with(STAMP) => {}
                 PrefValue::Str(s) => put(&mut items, "trim", song, json!(s)),
                 // a `local:` trim never syncs, so it can't hold removals back
                 _ if song.starts_with(LOCAL_PREFIX) => {}
@@ -208,12 +209,12 @@ impl Store {
     }
 
     /// Returns the kinds that have a setting, or an entry of one, that can't be read.
-    fn setting_items<'a>(
+    pub(super) fn setting_items<'a>(
         &self,
+        prefs: &BTreeMap<String, PrefValue>,
         items: &mut Items,
         before: &impl Fn(&str, &str, &str) -> Option<&'a Value>,
     ) -> BTreeSet<&'static str> {
-        let prefs = self.prefs.all();
         let mut unreadable = BTreeSet::new();
         for key in ["user_name", "user_bio", "user_frame"] {
             match prefs.get(key) {
@@ -278,7 +279,7 @@ impl Store {
                 put(items, kind, key, value);
             }
         }
-        for (key, v) in &prefs {
+        for (key, v) in prefs {
             for (prefix, kind) in [("lyrics_shift_", "lyricsShift"), ("lyrics_pick_", "lyricsPick")] {
                 let Some(song) = key.strip_prefix(prefix) else {
                     continue;

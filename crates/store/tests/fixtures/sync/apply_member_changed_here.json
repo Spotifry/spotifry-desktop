@@ -1,0 +1,24 @@
+{
+  "sent": [
+    {"kind": "playlist", "key": "11111111111111111111111111111111", "value": {"name": "Mix", "createdAt": 1, "nameStyle": null, "nameShow": null, "logoTint": true, "cover": null, "nameLogo": null}},
+    {"kind": "order", "key": "11111111111111111111111111111111", "value": ["a", "b"]},
+    {"kind": "member", "key": "11111111111111111111111111111111/a", "value": {"addedAt": 1}},
+    {"kind": "member", "key": "11111111111111111111111111111111/b", "value": {"addedAt": 1}}
+  ],
+  "now": [
+    {"kind": "playlist", "key": "11111111111111111111111111111111", "value": {"name": "Mix", "createdAt": 1, "nameStyle": null, "nameShow": null, "logoTint": true, "cover": null, "nameLogo": null}},
+    {"kind": "order", "key": "11111111111111111111111111111111", "value": ["a", "b"]},
+    {"kind": "member", "key": "11111111111111111111111111111111/a", "value": {"addedAt": 9}},
+    {"kind": "member", "key": "11111111111111111111111111111111/b", "value": {"addedAt": 1}}
+  ],
+  "ops": [
+    {"kind": "member", "key": "11111111111111111111111111111111/a", "old": {"addedAt": 1}, "new": {"addedAt": 5}},
+    {"kind": "member", "key": "11111111111111111111111111111111/b", "old": {"addedAt": 1}, "new": {"addedAt": 5}}
+  ],
+  "after": [
+    {"kind": "playlist", "key": "11111111111111111111111111111111", "value": {"name": "Mix", "createdAt": 1, "nameStyle": null, "nameShow": null, "logoTint": true, "cover": null, "nameLogo": null}},
+    {"kind": "order", "key": "11111111111111111111111111111111", "value": ["a", "b"]},
+    {"kind": "member", "key": "11111111111111111111111111111111/a", "value": {"addedAt": 9}},
+    {"kind": "member", "key": "11111111111111111111111111111111/b", "value": {"addedAt": 5}}
+  ]
+}

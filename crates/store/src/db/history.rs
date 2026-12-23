@@ -38,11 +38,7 @@ impl Db {
                 "INSERT OR REPLACE INTO history (songId, playedAt) VALUES (?, ?)",
                 params![s.id.0, now],
             )?;
-            tx.execute(
-                "DELETE FROM history WHERE songId NOT IN (SELECT songId FROM history ORDER BY playedAt DESC LIMIT ?)",
-                [HISTORY_KEEP],
-            )
-            .map(|_| ())
+            trim_history_in(tx)
         })
     }
 
@@ -310,6 +306,15 @@ impl ListenLog {
     pub fn write(&self, w: ListenWrite) {
         let _ = self.tx.send(w);
     }
+}
+
+/// Keeps the newest rows.
+pub(crate) fn trim_history_in(c: &Connection) -> rusqlite::Result<()> {
+    c.execute(
+        "DELETE FROM history WHERE songId NOT IN (SELECT songId FROM history ORDER BY playedAt DESC LIMIT ?)",
+        [HISTORY_KEEP],
+    )
+    .map(|_| ())
 }
 
 pub(crate) fn all_history_in(c: &Connection) -> rusqlite::Result<Vec<HistoryEntry>> {

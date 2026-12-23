@@ -1,5 +1,9 @@
 //! Shared types used by every crate.
 
+mod add_on;
+
+pub use add_on::{add_on_base, is_home_host, parse_http};
+
 use rand::seq::SliceRandom;
 use rand::{Rng, RngExt};
 use serde::{Deserialize, Serialize};

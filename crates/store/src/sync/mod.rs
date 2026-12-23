@@ -1,8 +1,12 @@
 //! Wi-Fi sync: the library as flat `(kind, key)` items, compared with the copy both devices had after the last sync.
 
+mod apply;
+mod check;
 mod items;
 mod merge;
 
+pub(crate) use apply::Questions;
+pub use apply::{Outgoing, Plan, Reply, Sent};
 pub(crate) use items::PictureHashes;
 pub use merge::{Loss, Merged, Op, Side, loss, merge};
 
@@ -10,6 +14,7 @@ use crate::db::songs::songs_by_ids_in;
 use crate::{Result, Store, is_path_safe_id};
 use model::{Song, SongId};
 use rusqlite::Connection;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -17,13 +22,17 @@ pub type Items = BTreeMap<(String, String), Value>;
 
 /// Kept beside Room's tables in `music.db`, which ignores them; the version stays 9.
 pub(crate) const TABLES: &str = "
-CREATE TABLE IF NOT EXISTS sync_peers (peer TEXT PRIMARY KEY, name TEXT, syncId TEXT, pending TEXT, lastAt INTEGER);
+CREATE TABLE IF NOT EXISTS sync_peers (peer TEXT PRIMARY KEY, name TEXT, syncId TEXT, stamp TEXT, pending TEXT, lastAt INTEGER);
 CREATE TABLE IF NOT EXISTS sync_copy (peer TEXT, kind TEXT, key TEXT, value TEXT NOT NULL, PRIMARY KEY (peer, kind, key));
 CREATE TABLE IF NOT EXISTS sync_playlists (peer TEXT, uid TEXT, localId INTEGER NOT NULL, PRIMARY KEY (peer, uid));
 CREATE TABLE IF NOT EXISTS sync_local (peer TEXT, uid TEXT, count INTEGER NOT NULL, PRIMARY KEY (peer, uid));
 CREATE TABLE IF NOT EXISTS sync_todo (id INTEGER PRIMARY KEY, body TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS sync_cleared (id TEXT NOT NULL, at INTEGER NOT NULL);
 ";
+
+/// Starts the key that a first sync leaves in each settings file, one per device. A file that lacks it was lost, reset
+/// or restored since, so what it doesn't hold was not removed by the user.
+pub(crate) const STAMP: &str = "sync_stamp_";
 
 /// Kinds whose key is a song id.
 const SONG_KEYED: [&str; 8] = [
@@ -39,13 +48,110 @@ const SONG_KEYED: [&str; 8] = [
 const MAX_TEXT: usize = 16 * 1024;
 const MAX_PROFILE_TEXT: usize = 4 * 1024;
 
-#[derive(Debug, Clone, Default, PartialEq)]
+/// Serializes to the lists of the message format.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Changes {
+    #[serde(with = "item_list")]
     pub set: Items,
+    #[serde(with = "key_list")]
     pub gone: BTreeSet<(String, String)>,
     /// Playlists that gained `local:` songs, which keeps the other side from removing them.
     pub keep: BTreeSet<String>,
+    #[serde(with = "song_list")]
     pub songs: Vec<Song>,
+}
+
+mod item_list {
+    use super::Items;
+    use serde::{Deserialize, Deserializer, Serialize, Serializer};
+    use serde_json::Value;
+
+    #[derive(Serialize, Deserialize)]
+    struct Item {
+        kind: String,
+        key: String,
+        value: Value,
+    }
+
+    pub fn serialize<S: Serializer>(items: &Items, s: S) -> Result<S::Ok, S::Error> {
+        s.collect_seq(items.iter().map(|((kind, key), value)| Item {
+            kind: kind.clone(),
+            key: key.clone(),
+            value: value.clone(),
+        }))
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<Items, D::Error> {
+        let list = Vec::<Item>::deserialize(d)?;
+        Ok(list.into_iter().map(|i| ((i.kind, i.key), i.value)).collect())
+    }
+}
+
+mod key_list {
+    use serde::{Deserialize, Deserializer, Serialize, Serializer};
+    use std::collections::BTreeSet;
+
+    #[derive(Serialize, Deserialize)]
+    struct Key {
+        kind: String,
+        key: String,
+    }
+
+    pub fn serialize<S: Serializer>(keys: &BTreeSet<(String, String)>, s: S) -> Result<S::Ok, S::Error> {
+        s.collect_seq(keys.iter().map(|(kind, key)| Key {
+            kind: kind.clone(),
+            key: key.clone(),
+        }))
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<BTreeSet<(String, String)>, D::Error> {
+        let list = Vec::<Key>::deserialize(d)?;
+        Ok(list.into_iter().map(|k| (k.kind, k.key)).collect())
+    }
+}
+
+mod song_list {
+    use model::{Song, SongId};
+    use serde::{Deserialize, Deserializer, Serialize, Serializer};
+
+    #[derive(Serialize, Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    struct Details {
+        id: SongId,
+        title: String,
+        artist: String,
+        duration_sec: u32,
+        thumbnail_url: Option<String>,
+    }
+
+    pub fn serialize<S: Serializer>(songs: &[Song], s: S) -> Result<S::Ok, S::Error> {
+        s.collect_seq(songs.iter().map(|s| Details {
+            id: s.id.clone(),
+            title: s.title.clone(),
+            artist: s.artist.clone(),
+            duration_sec: s.duration_sec,
+            thumbnail_url: s.thumbnail_url.clone(),
+        }))
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<Song>, D::Error> {
+        let list = Vec::<Details>::deserialize(d)?;
+        Ok(list
+            .into_iter()
+            .map(|s| Song {
+                id: s.id,
+                title: s.title,
+                artist: s.artist,
+                duration_sec: s.duration_sec,
+                thumbnail_url: s.thumbnail_url,
+                saved_at: None,
+                file_path: None,
+                thumb_path: None,
+                album: None,
+            })
+            .collect())
+    }
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -66,7 +172,30 @@ fn passes(kind: &str, key: &str, value: &Value) -> bool {
         "listen" => value["songId"].as_str(),
         k => SONG_KEYED.contains(&k).then_some(key),
     };
-    song.is_none_or(is_path_safe_id) && key.len() <= MAX_TEXT && short(value, limit)
+    let stamp = kind == "trim" && key.starts_with(STAMP);
+    !stamp && song.is_none_or(is_path_safe_id) && key.len() <= MAX_TEXT && short(value, limit)
+}
+
+/// A song this device knows only by its id.
+fn is_placeholder(s: &Song) -> bool {
+    s.title == s.id.0 && s.artist.is_empty() && s.duration_sec == 0 && s.thumbnail_url.is_none()
+}
+
+fn is_short_song(s: &Song) -> bool {
+    [Some(&s.title), Some(&s.artist), s.thumbnail_url.as_ref()]
+        .into_iter()
+        .flatten()
+        .all(|t| t.len() <= MAX_TEXT)
+}
+
+/// What this device can tell the other about these songs.
+fn details_in(c: &Connection, ids: BTreeSet<SongId>) -> rusqlite::Result<Vec<Song>> {
+    let mut songs = songs_by_ids_in(c, &ids.into_iter().collect::<Vec<_>>())?;
+    songs.retain(|s| !is_placeholder(s) && is_short_song(s));
+    for s in &mut songs {
+        (s.saved_at, s.file_path, s.thumb_path) = (None, None, None);
+    }
+    Ok(songs)
 }
 
 fn short(v: &Value, limit: usize) -> bool {
@@ -183,24 +312,27 @@ impl Store {
     /// What this device has to tell `peer` since their last sync.
     pub fn sync_changes(&self, peer: &str) -> Result<Changes> {
         self.cache_pictures()?;
-        self.db.snapshot(|c| {
-            let local_before: BTreeMap<String, u32> = c
-                .prepare("SELECT uid, count FROM sync_local WHERE peer = ?")?
-                .query_map([peer], |r| Ok((r.get(0)?, r.get(1)?)))?
-                .collect::<rusqlite::Result<_>>()?;
-            let mut changes = differences(&sync_copy_in(c, peer)?, &self.library_in(c, peer)?, &local_before);
-            let ids: BTreeSet<SongId> = changes
-                .set
-                .iter()
-                .flat_map(|((kind, key), v)| songs_in(kind, key, v))
-                .map(|id| SongId(id.to_string()))
-                .collect();
-            changes.songs = songs_by_ids_in(c, &ids.into_iter().collect::<Vec<_>>())?;
-            for s in &mut changes.songs {
-                (s.saved_at, s.file_path, s.thumb_path) = (None, None, None);
-            }
-            Ok(changes)
-        })
+        self.db.snapshot(|c| Ok(self.changes_in(c, peer)?.0))
+    }
+
+    /// `sync_changes` and the library it saw. The same rules as for `library_in`.
+    fn changes_in(&self, c: &Connection, peer: &str) -> rusqlite::Result<(Changes, Library)> {
+        let local_before: BTreeMap<String, u32> = c
+            .prepare("SELECT uid, count FROM sync_local WHERE peer = ?")?
+            .query_map([peer], |r| Ok((r.get(0)?, r.get(1)?)))?
+            .collect::<rusqlite::Result<_>>()?;
+        let library = self.library_in(c, peer)?;
+        let mut changes = differences(&sync_copy_in(c, peer)?, &library, &local_before);
+        // the other side doesn't know a playlist without a uid, so it can't remove it
+        changes.keep.retain(|uid| !uid.starts_with("new:"));
+        let ids = changes
+            .set
+            .iter()
+            .flat_map(|((kind, key), v)| songs_in(kind, key, v))
+            .map(|id| SongId(id.to_string()))
+            .collect();
+        changes.songs = details_in(c, ids)?;
+        Ok((changes, library))
     }
 }
 

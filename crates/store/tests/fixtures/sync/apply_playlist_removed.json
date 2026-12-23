@@ -1,0 +1,27 @@
+{
+  "sent": [
+    {"kind": "playlist", "key": "11111111111111111111111111111111", "value": {"name": "Mix", "createdAt": 1, "nameStyle": null, "nameShow": null, "logoTint": true, "cover": null, "nameLogo": null}},
+    {"kind": "order", "key": "11111111111111111111111111111111", "value": ["a", "b"]},
+    {"kind": "member", "key": "11111111111111111111111111111111/a", "value": {"addedAt": 1}},
+    {"kind": "member", "key": "11111111111111111111111111111111/b", "value": {"addedAt": 1}},
+    {"kind": "playlist", "key": "22222222222222222222222222222222", "value": {"name": "Mix", "createdAt": 1, "nameStyle": null, "nameShow": null, "logoTint": true, "cover": null, "nameLogo": null}},
+    {"kind": "order", "key": "22222222222222222222222222222222", "value": ["local:/m/x.mp3"]}
+  ],
+  "now": [
+    {"kind": "playlist", "key": "11111111111111111111111111111111", "value": {"name": "Mix", "createdAt": 1, "nameStyle": null, "nameShow": null, "logoTint": true, "cover": null, "nameLogo": null}},
+    {"kind": "order", "key": "11111111111111111111111111111111", "value": ["a", "b"]},
+    {"kind": "member", "key": "11111111111111111111111111111111/a", "value": {"addedAt": 1}},
+    {"kind": "member", "key": "11111111111111111111111111111111/b", "value": {"addedAt": 1}},
+    {"kind": "playlist", "key": "22222222222222222222222222222222", "value": {"name": "Mix", "createdAt": 1, "nameStyle": null, "nameShow": null, "logoTint": true, "cover": null, "nameLogo": null}},
+    {"kind": "order", "key": "22222222222222222222222222222222", "value": ["local:/m/x.mp3"]}
+  ],
+  "ops": [
+    {"kind": "member", "key": "11111111111111111111111111111111/a", "old": {"addedAt": 1}, "new": null},
+    {"kind": "member", "key": "11111111111111111111111111111111/b", "old": {"addedAt": 1}, "new": null},
+    {"kind": "order", "key": "11111111111111111111111111111111", "old": ["a", "b"], "new": null},
+    {"kind": "order", "key": "22222222222222222222222222222222", "old": [], "new": null},
+    {"kind": "playlist", "key": "11111111111111111111111111111111", "old": {"name": "Mix", "createdAt": 1, "nameStyle": null, "nameShow": null, "logoTint": true, "cover": null, "nameLogo": null}, "new": null},
+    {"kind": "playlist", "key": "22222222222222222222222222222222", "old": {"name": "Mix", "createdAt": 1, "nameStyle": null, "nameShow": null, "logoTint": true, "cover": null, "nameLogo": null}, "new": null}
+  ],
+  "after": []
+}

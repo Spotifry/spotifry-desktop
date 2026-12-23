@@ -40,7 +40,9 @@ pub use settings::PickedArtist;
 pub use settings::{Accent, FrameId, Settings, about_this_device, setting_types};
 pub use stats::*;
 pub use storage::{StorageUse, measure_storage, size_text};
-pub use sync::{Changes, Items, Library, Loss, Merged, Op, Side, differences, loss, merge};
+pub use sync::{Changes, Items, Library, Loss, Merged, Op, Plan, Reply, Side, differences, loss, merge};
+#[doc(hidden)]
+pub use sync::{Outgoing, Sent};
 pub use text::{BIO_MAX, NAME_MAX, NOTE_MAX, clean_name, clean_note, cut_name};
 
 /// Everything opened from one data folder. Cheap to clone (all fields are handles).
@@ -61,6 +63,7 @@ pub struct Store {
     pub error_log: ErrorLog,
     pub listen_log: ListenLog,
     pictures: sync::PictureHashes,
+    questions: sync::Questions,
     /// Keeps the temp folder of `in_memory` alive as long as any clone of the store.
     _folder: Option<std::sync::Arc<tempfile::TempDir>>,
 }
@@ -71,7 +74,7 @@ impl Store {
         paths.ensure()?;
         let prefs = PrefsFile::open(paths.settings());
         let db = Db::open(&paths.music_db())?;
-        Ok(Store {
+        let store = Store {
             settings: Settings::new(prefs.clone()),
             trims: PrefsFile::open(paths.trims()),
             smart_trims: PrefsFile::open(paths.smart_trims()),
@@ -89,8 +92,14 @@ impl Store {
             db,
             paths,
             pictures: Default::default(),
+            questions: Default::default(),
             _folder: None,
-        })
+        };
+        // the next sync tries again before it compares anything
+        if let Err(e) = store.sync_finish_leftovers() {
+            log::warn!("could not finish the last sync: {e}");
+        }
+        Ok(store)
     }
 
     /// Makes and reads backups of this store; `app_version` comes from the app crate.
@@ -133,6 +142,7 @@ impl Store {
             db,
             paths,
             pictures: Default::default(),
+            questions: Default::default(),
             _folder: Some(std::sync::Arc::new(dir)),
         }
     }

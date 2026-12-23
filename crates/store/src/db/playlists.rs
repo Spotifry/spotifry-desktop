@@ -117,23 +117,11 @@ impl Db {
 
     /// Appends at the end; a song already in the playlist stays where it is.
     pub fn add_to_playlist(&self, id: PlaylistId, song_id: &str, now: i64) -> Result<()> {
-        self.write(|tx| {
-            tx.execute(
-                "INSERT OR IGNORE INTO playlist_songs (playlistId, songId, position, addedAt) SELECT ?1, ?2, COALESCE(MAX(position), -1) + 1, ?3 FROM playlist_songs WHERE playlistId = ?1",
-                params![id.0, song_id, now],
-            )
-            .map(|_| ())
-        })
+        self.write(|tx| add_to_playlist_in(tx, id, song_id, now))
     }
 
     pub fn set_playlist_order(&self, id: PlaylistId, song_ids: &[SongId]) -> Result<()> {
-        self.write(|tx| {
-            let mut st = tx.prepare("UPDATE playlist_songs SET position = ? WHERE playlistId = ? AND songId = ?")?;
-            for (i, s) in song_ids.iter().enumerate() {
-                st.execute(params![i as i64, id.0, s.0])?;
-            }
-            Ok(())
-        })
+        self.write(|tx| set_playlist_order_in(tx, id, song_ids))
     }
 
     pub fn remove_from_playlist(&self, id: PlaylistId, song_id: &str) -> Result<()> {
@@ -250,6 +238,22 @@ impl Db {
     fn songs_of(&self, sql: &str, id: PlaylistId) -> Result<Vec<Song>> {
         self.read(|c| c.prepare(sql)?.query_map([id.0], song_from_row)?.collect())
     }
+}
+
+pub(crate) fn add_to_playlist_in(c: &Connection, id: PlaylistId, song_id: &str, now: i64) -> rusqlite::Result<()> {
+    c.execute(
+        "INSERT OR IGNORE INTO playlist_songs (playlistId, songId, position, addedAt) SELECT ?1, ?2, COALESCE(MAX(position), -1) + 1, ?3 FROM playlist_songs WHERE playlistId = ?1",
+        params![id.0, song_id, now],
+    )
+    .map(|_| ())
+}
+
+pub(crate) fn set_playlist_order_in(c: &Connection, id: PlaylistId, song_ids: &[SongId]) -> rusqlite::Result<()> {
+    let mut st = c.prepare("UPDATE playlist_songs SET position = ? WHERE playlistId = ? AND songId = ?")?;
+    for (i, s) in song_ids.iter().enumerate() {
+        st.execute(params![i as i64, id.0, s.0])?;
+    }
+    Ok(())
 }
 
 pub(crate) fn all_playlists_in(c: &Connection) -> rusqlite::Result<Vec<Playlist>> {

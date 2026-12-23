@@ -1,0 +1,21 @@
+{
+  "pictures": {"ea42ea6c51e8eae9d737a5e99e89ebc661375c534103544b35e5af2529df45dc": "/9j/4AE=", "a7110b2aec91d96aa6f991705d24c2e5bba432289015dc25e736eab94a018958": "/9j/4AI=", "a3bea3f99d910d4fda4433c0a3794b718278c6485e1e2dddac8f346357ba0d27": "iVBORw0KGgpvbmU="},
+  "sent": [
+    {"kind": "playlist", "key": "11111111111111111111111111111111", "value": {"name": "Mix", "createdAt": 1, "nameStyle": "neon", "nameShow": null, "logoTint": true, "cover": "ea42ea6c51e8eae9d737a5e99e89ebc661375c534103544b35e5af2529df45dc", "nameLogo": null}},
+    {"kind": "order", "key": "11111111111111111111111111111111", "value": ["a"]},
+    {"kind": "member", "key": "11111111111111111111111111111111/a", "value": {"addedAt": 1}}
+  ],
+  "now": [
+    {"kind": "playlist", "key": "11111111111111111111111111111111", "value": {"name": "Renamed here", "createdAt": 1, "nameStyle": "neon", "nameShow": null, "logoTint": true, "cover": "ea42ea6c51e8eae9d737a5e99e89ebc661375c534103544b35e5af2529df45dc", "nameLogo": null}},
+    {"kind": "order", "key": "11111111111111111111111111111111", "value": ["a"]},
+    {"kind": "member", "key": "11111111111111111111111111111111/a", "value": {"addedAt": 1}}
+  ],
+  "ops": [
+    {"kind": "playlist", "key": "11111111111111111111111111111111", "old": {"name": "Mix", "createdAt": 1, "nameStyle": "neon", "nameShow": null, "logoTint": true, "cover": "ea42ea6c51e8eae9d737a5e99e89ebc661375c534103544b35e5af2529df45dc", "nameLogo": null}, "new": {"name": "Renamed there", "createdAt": 1, "nameStyle": "neon", "nameShow": "own", "logoTint": false, "cover": "a7110b2aec91d96aa6f991705d24c2e5bba432289015dc25e736eab94a018958", "nameLogo": "a3bea3f99d910d4fda4433c0a3794b718278c6485e1e2dddac8f346357ba0d27"}}
+  ],
+  "after": [
+    {"kind": "playlist", "key": "11111111111111111111111111111111", "value": {"name": "Renamed here", "createdAt": 1, "nameStyle": "neon", "nameShow": "own", "logoTint": false, "cover": "a7110b2aec91d96aa6f991705d24c2e5bba432289015dc25e736eab94a018958", "nameLogo": "a3bea3f99d910d4fda4433c0a3794b718278c6485e1e2dddac8f346357ba0d27"}},
+    {"kind": "order", "key": "11111111111111111111111111111111", "value": ["a"]},
+    {"kind": "member", "key": "11111111111111111111111111111111/a", "value": {"addedAt": 1}}
+  ]
+}

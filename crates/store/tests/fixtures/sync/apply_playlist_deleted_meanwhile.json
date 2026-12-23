@@ -1,0 +1,28 @@
+{
+  "sent": [
+    {"kind": "playlist", "key": "11111111111111111111111111111111", "value": {"name": "Mix", "createdAt": 1, "nameStyle": null, "nameShow": null, "logoTint": true, "cover": null, "nameLogo": null}},
+    {"kind": "order", "key": "11111111111111111111111111111111", "value": ["a"]},
+    {"kind": "member", "key": "11111111111111111111111111111111/a", "value": {"addedAt": 1}},
+    {"kind": "playlist", "key": "22222222222222222222222222222222", "value": {"name": "Mix", "createdAt": 1, "nameStyle": null, "nameShow": null, "logoTint": true, "cover": null, "nameLogo": null}},
+    {"kind": "order", "key": "22222222222222222222222222222222", "value": ["a"]},
+    {"kind": "member", "key": "22222222222222222222222222222222/a", "value": {"addedAt": 1}}
+  ],
+  "now": [
+    {"kind": "playlist", "key": "22222222222222222222222222222222", "value": {"name": "Mix", "createdAt": 1, "nameStyle": null, "nameShow": null, "logoTint": true, "cover": null, "nameLogo": null}},
+    {"kind": "order", "key": "22222222222222222222222222222222", "value": ["a"]},
+    {"kind": "member", "key": "22222222222222222222222222222222/a", "value": {"addedAt": 1}}
+  ],
+  "ops": [
+    {"kind": "member", "key": "11111111111111111111111111111111/b", "old": null, "new": {"addedAt": 1}},
+    {"kind": "member", "key": "22222222222222222222222222222222/b", "old": null, "new": {"addedAt": 1}},
+    {"kind": "order", "key": "11111111111111111111111111111111", "old": ["a"], "new": ["a", "b"]},
+    {"kind": "order", "key": "22222222222222222222222222222222", "old": ["a"], "new": ["b", "a"]},
+    {"kind": "playlist", "key": "11111111111111111111111111111111", "old": {"name": "Mix", "createdAt": 1, "nameStyle": null, "nameShow": null, "logoTint": true, "cover": null, "nameLogo": null}, "new": {"name": "Other", "createdAt": 1, "nameStyle": null, "nameShow": null, "logoTint": true, "cover": null, "nameLogo": null}}
+  ],
+  "after": [
+    {"kind": "playlist", "key": "22222222222222222222222222222222", "value": {"name": "Mix", "createdAt": 1, "nameStyle": null, "nameShow": null, "logoTint": true, "cover": null, "nameLogo": null}},
+    {"kind": "order", "key": "22222222222222222222222222222222", "value": ["b", "a"]},
+    {"kind": "member", "key": "22222222222222222222222222222222/b", "value": {"addedAt": 1}},
+    {"kind": "member", "key": "22222222222222222222222222222222/a", "value": {"addedAt": 1}}
+  ]
+}

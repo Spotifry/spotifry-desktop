@@ -2,12 +2,13 @@
 
 use super::{Changes, Items, differs};
 use crate::LISTEN_SEC;
+use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
 
-type Key = (String, String);
+pub(super) type Key = (String, String);
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Op {
     pub kind: String,
     pub key: String,
@@ -60,15 +61,15 @@ pub fn loss(ops: &[Op]) -> Loss {
     loss
 }
 
-fn id(kind: &str, key: &str) -> Key {
+pub(super) fn id(kind: &str, key: &str) -> Key {
     (kind.into(), key.into())
 }
 
-fn marker() -> Key {
+pub(super) fn marker() -> Key {
     id("cleared", "listening")
 }
 
-fn is_playlist_kind(kind: &str) -> bool {
+pub(super) fn is_playlist_kind(kind: &str) -> bool {
     matches!(kind, "playlist" | "member" | "order")
 }
 
@@ -76,7 +77,7 @@ fn has_uid(uid: &str) -> bool {
     !uid.starts_with("new:")
 }
 
-fn number(v: &Value, field: &str) -> i64 {
+pub(super) fn number(v: &Value, field: &str) -> i64 {
     v[field].as_i64().unwrap_or(0)
 }
 
@@ -185,7 +186,7 @@ impl Device {
     }
 }
 
-fn members<'a>(items: &'a Items, uid: &str) -> impl Iterator<Item = &'a Key> {
+pub(super) fn members<'a>(items: &'a Items, uid: &str) -> impl Iterator<Item = &'a Key> {
     let start = format!("{uid}/");
     items
         .range(id("member", &start)..)
@@ -193,13 +194,13 @@ fn members<'a>(items: &'a Items, uid: &str) -> impl Iterator<Item = &'a Key> {
         .take_while(move |k| k.0 == "member" && k.1.starts_with(&start))
 }
 
-fn songs(order: Option<&Value>) -> Vec<&str> {
+pub(super) fn songs(order: Option<&Value>) -> Vec<&str> {
     let list = order.and_then(Value::as_array);
     list.into_iter().flatten().filter_map(Value::as_str).collect()
 }
 
 /// Whether the songs in both lists are in a different relative order. Adding or removing is not reordering.
-fn reordered(copy: Option<&Value>, now: Option<&Value>) -> bool {
+pub(super) fn reordered(copy: Option<&Value>, now: Option<&Value>) -> bool {
     let (copy, now) = (songs(copy), songs(now));
     let (in_copy, in_now): (HashSet<_>, HashSet<_>) = (copy.iter().collect(), now.iter().collect());
     !copy

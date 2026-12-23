@@ -1,7 +1,7 @@
 //! Songs a restore found on the other device, waiting to be saved here.
 //! One typed key, `restore_pending`: song ids joined by `\n`.
 
-use crate::{Db, PrefsFile, Result};
+use crate::{Db, PrefValue, PrefsFile, Result};
 use model::{Song, SongId};
 use std::sync::Arc;
 use tokio::sync::watch;
@@ -15,6 +15,16 @@ pub enum RestoreStatus {
     Running,
     NeedsWifi,
     Failed(u32),
+}
+
+fn ids_in(stored: Option<&PrefValue>) -> Vec<SongId> {
+    let Some(PrefValue::Str(s)) = stored else {
+        return Vec::new();
+    };
+    s.split('\n')
+        .filter(|s| !s.is_empty())
+        .map(|s| SongId(s.to_string()))
+        .collect()
 }
 
 #[derive(Clone)]
@@ -37,29 +47,28 @@ impl RestoreQueue {
     }
 
     pub fn ids(&self) -> Vec<SongId> {
-        self.prefs
-            .get_string(KEY)
-            .unwrap_or_default()
-            .split('\n')
-            .filter(|s| !s.is_empty())
-            .map(|s| SongId(s.to_string()))
-            .collect()
+        ids_in(self.prefs.get(KEY).as_ref())
     }
 
-    fn write(&self, ids: &[SongId]) -> Result<()> {
-        let joined = ids.iter().map(|i| i.0.as_str()).collect::<Vec<_>>().join("\n");
-        self.prefs.edit().put_string(KEY, Some(&joined)).commit()
+    /// One lock over the read and the write: sync can add songs while a walk drops them.
+    fn change(&self, f: impl FnOnce(&mut Vec<SongId>)) -> Result<()> {
+        self.prefs.update(|map| {
+            let mut ids = ids_in(map.get(KEY));
+            f(&mut ids);
+            let joined = ids.iter().map(|i| i.0.as_str()).collect::<Vec<_>>().join("\n");
+            map.insert(KEY.into(), PrefValue::Str(joined));
+        })
     }
 
     /// Keeps order, skips ids already waiting.
     pub fn add(&self, ids: &[SongId]) -> Result<()> {
-        let mut all = self.ids();
-        for id in ids {
-            if !all.contains(id) {
-                all.push(id.clone());
+        self.change(|all| {
+            for id in ids {
+                if !all.contains(id) {
+                    all.push(id.clone());
+                }
             }
-        }
-        self.write(&all)
+        })
     }
 
     pub fn forget(&self) {
@@ -69,8 +78,7 @@ impl RestoreQueue {
     }
 
     fn drop_id(&self, id: &SongId) {
-        let rest: Vec<SongId> = self.ids().into_iter().filter(|i| i != id).collect();
-        if let Err(e) = self.write(&rest) {
+        if let Err(e) = self.change(|all| all.retain(|i| i != id)) {
             log::warn!("could not update the restore list: {e}");
         }
     }

@@ -1,0 +1,32 @@
+{
+  "sent": [
+    {"kind": "cleared", "key": "listening", "value": {"id": "m1", "at": 5}},
+    {"kind": "history", "key": "a", "value": {"playedAt": 10}},
+    {"kind": "history", "key": "b", "value": {"playedAt": 60}},
+    {"kind": "listen", "key": "10", "value": {"songId": "a", "secondsHeard": 40, "skipped": false}},
+    {"kind": "listen", "key": "60", "value": {"songId": "a", "secondsHeard": 40, "skipped": false}},
+    {"kind": "play", "key": "a", "value": {"count": 2, "lastPlayedAt": 60}},
+    {"kind": "note", "key": "a", "value": {"text": "o", "editedAt": 1}}
+  ],
+  "now": [
+    {"kind": "cleared", "key": "listening", "value": {"id": "m9", "at": 70}},
+    {"kind": "listen", "key": "80", "value": {"songId": "a", "secondsHeard": 40, "skipped": false}},
+    {"kind": "history", "key": "a", "value": {"playedAt": 80}},
+    {"kind": "play", "key": "a", "value": {"count": 1, "lastPlayedAt": 80}},
+    {"kind": "note", "key": "a", "value": {"text": "o", "editedAt": 1}}
+  ],
+  "ops": [
+    {"kind": "cleared", "key": "listening", "old": {"id": "m1", "at": 5}, "new": {"id": "m2", "at": 90}},
+    {"kind": "history", "key": "b", "old": {"playedAt": 60}, "new": {"playedAt": 95}},
+    {"kind": "listen", "key": "95", "old": null, "new": {"songId": "a", "secondsHeard": 40, "skipped": false}},
+    {"kind": "note", "key": "a", "old": {"text": "o", "editedAt": 1}, "new": {"text": "n", "editedAt": 2}},
+    {"kind": "play", "key": "a", "old": {"count": 2, "lastPlayedAt": 60}, "new": {"count": 3, "lastPlayedAt": 95}}
+  ],
+  "after": [
+    {"kind": "cleared", "key": "listening", "value": {"id": "m9", "at": 70}},
+    {"kind": "listen", "key": "80", "value": {"songId": "a", "secondsHeard": 40, "skipped": false}},
+    {"kind": "history", "key": "a", "value": {"playedAt": 80}},
+    {"kind": "play", "key": "a", "value": {"count": 1, "lastPlayedAt": 80}},
+    {"kind": "note", "key": "a", "value": {"text": "n", "editedAt": 2}}
+  ]
+}

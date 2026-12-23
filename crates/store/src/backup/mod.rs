@@ -4,6 +4,7 @@ mod file;
 
 pub use file::*;
 
+use crate::sync::STAMP;
 use crate::{
     Db, NAME_MAX, PlaylistOrders, PrefValue, PrefsFile, RestoreQueue, Result, StoreError, about_this_device,
     clean_name, decode_artist_names, setting_types,
@@ -140,7 +141,7 @@ impl Backups {
                 .trims
                 .all()
                 .into_iter()
-                .filter(|(k, _)| !k.starts_with(crate::LOCAL_PREFIX))
+                .filter(|(k, _)| !k.starts_with(crate::LOCAL_PREFIX) && !k.starts_with(STAMP))
                 .filter_map(|(k, v)| if let PrefValue::Str(s) = v { Some((k, s)) } else { None })
                 .collect(),
             notes: self.db.all_notes()?.into_iter().filter(|n| here(&n.song_id)).collect(),
@@ -185,17 +186,19 @@ impl Backups {
             .collect();
         self.restore.add(&waiting)?;
 
-        let mut t = self.trims.edit();
-        for (k, v) in b.trims.iter().filter(|(k, _)| !self.trims.contains(k)) {
-            t = t.put_string(k, Some(v));
-        }
-        t.commit()?;
+        // without its stamps, the next sync starts over instead of reporting what the backup lacks as removed
+        self.trims.update(|map| {
+            map.retain(|k, _| !k.starts_with(STAMP));
+            for (k, v) in b.trims.iter().filter(|(k, _)| !k.starts_with(STAMP)) {
+                map.entry(k.clone()).or_insert_with(|| PrefValue::Str(v.clone()));
+            }
+        })?;
 
         let unusable = self.unusable_settings(b);
         let mut e = self.app.edit();
         for k in self.app.all().keys() {
             let keeps_name = PROFILE.contains(&k.as_str()) && !b.settings.contains_key(k);
-            if !(about_this_device(k) || unusable.contains(k) || keeps_name) {
+            if k.starts_with(STAMP) || !(about_this_device(k) || unusable.contains(k) || keeps_name) {
                 e = e.remove(k);
             }
         }
