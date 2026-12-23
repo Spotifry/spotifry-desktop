@@ -4,7 +4,7 @@ use super::apply::{Pending, Picture, Place, Todo, same, sent};
 use super::items::line_entries;
 use super::merge::{id, is_playlist_kind, marker, members, number, reordered, songs};
 use super::outside::can_store;
-use super::{Items, Library, Op, passes};
+use super::{Items, Library, Op};
 use crate::db::history::trim_history_in;
 use crate::db::playlists::{add_to_playlist_in, all_playlist_songs_in, set_playlist_order_in};
 use crate::{Store, is_path_safe_id};
@@ -175,8 +175,7 @@ fn apply_listening(tx: &Connection, ops: &[Op], now: &Items) -> rusqlite::Result
     for op in ops {
         match (op.kind.as_str(), &op.new) {
             ("play", new) => {
-                // a damaged count was never sent, so it counts as none
-                let row = now.get(&id("play", &op.key)).filter(|v| passes("play", &op.key, v));
+                let row = now.get(&id("play", &op.key));
                 let count = |v: Option<&Value>| v.map_or(0, |v| number(v, "count"));
                 let (had, has) = (count(op.old.as_ref()), count(row));
                 let total = (has + count(new.as_ref()) - had).clamp(0, i64::from(i32::MAX));

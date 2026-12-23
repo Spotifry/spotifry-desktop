@@ -66,6 +66,27 @@ fn sid(s: &str) -> SongId {
     SongId(s.into())
 }
 
+#[test]
+fn damaged_counts_are_left_out_of_a_backup() {
+    let dir = tempfile::tempdir().unwrap();
+    let one = device(Some(dir.path()));
+    for id in ["a", "b", "c"] {
+        one.db.upsert_song(&song(id)).unwrap();
+    }
+    rusqlite::Connection::open(dir.path().join("music.db"))
+        .unwrap()
+        .execute_batch(
+            "INSERT INTO plays (songId, count, lastPlayedAt) VALUES ('a', -5, 1), ('b', 3000000000, 1), ('c', 2, 1);
+             INSERT INTO listens (startedAt, songId, secondsHeard, skipped)
+             VALUES (1, 'a', -1, 0), (2, 'a', 3000000000, 0), (3, 'a', 40, 0);",
+        )
+        .unwrap();
+    let file = zip_round(&one.backups.build(1).unwrap());
+    assert_eq!(file.songs.len(), 3);
+    assert_eq!(file.plays.iter().map(|p| p.count).collect::<Vec<_>>(), [2]);
+    assert_eq!(file.listens.iter().map(|l| l.started_at).collect::<Vec<_>>(), [3]);
+}
+
 fn zip_round(b: &BackupFile) -> BackupFile {
     let mut buf = std::io::Cursor::new(Vec::new());
     write_backup(b, &mut buf).unwrap();

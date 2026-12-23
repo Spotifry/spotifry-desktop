@@ -328,28 +328,43 @@ pub(crate) fn all_history_in(c: &Connection) -> rusqlite::Result<Vec<HistoryEntr
         .collect()
 }
 
+/// `None` for a damaged count. Android stores these as 32-bit numbers.
+pub(crate) fn usable_count(n: i64) -> Option<u32> {
+    i32::try_from(n).ok()?.try_into().ok()
+}
+
+/// Leaves out rows with a damaged count.
 pub(crate) fn all_plays_in(c: &Connection) -> rusqlite::Result<Vec<PlayCount>> {
     c.prepare("SELECT songId, count, lastPlayedAt FROM plays")?
         .query_map([], |r| {
-            Ok(PlayCount {
+            let Some(count) = usable_count(r.get(1)?) else {
+                return Ok(None);
+            };
+            Ok(Some(PlayCount {
                 song_id: SongId(r.get(0)?),
-                count: r.get(1)?,
+                count,
                 last_played_at: r.get(2)?,
-            })
+            }))
         })?
+        .filter_map(|row| row.transpose())
         .collect()
 }
 
+/// Leaves out rows with a damaged length.
 pub(crate) fn plain_listens_in(c: &Connection) -> rusqlite::Result<Vec<Listen>> {
     c.prepare("SELECT startedAt, songId, secondsHeard, skipped FROM listens ORDER BY startedAt")?
         .query_map([], |r| {
-            Ok(Listen {
+            let Some(seconds_heard) = usable_count(r.get(2)?) else {
+                return Ok(None);
+            };
+            Ok(Some(Listen {
                 started_at: r.get(0)?,
                 song_id: SongId(r.get(1)?),
-                seconds_heard: r.get(2)?,
+                seconds_heard,
                 skipped: r.get(3)?,
-            })
+            }))
         })?
+        .filter_map(|row| row.transpose())
         .collect()
 }
 

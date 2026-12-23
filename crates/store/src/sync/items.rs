@@ -1,7 +1,7 @@
 //! Lists the library as sync items. Text and settings go out as stored, never cleaned or typed.
 
 use super::{Items, Library, SONG_KEYED, STAMP, sync_copy_in};
-use crate::db::history::{all_history_in, all_notes_in};
+use crate::db::history::{all_history_in, all_notes_in, all_plays_in, plain_listens_in};
 use crate::db::playlists::{all_playlist_songs_in, all_playlists_in};
 use crate::db::songs::all_songs_in;
 use crate::{
@@ -182,21 +182,17 @@ impl Store {
                 json!({"text": n.text, "editedAt": n.edited_at}),
             );
         }
-        // counts are read as stored: `passes` leaves out a damaged one
-        let plays: Vec<(String, i64, i64)> = c
-            .prepare("SELECT songId, count, lastPlayedAt FROM plays")?
-            .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?
-            .collect::<rusqlite::Result<_>>()?;
-        for (song, count, last) in plays {
-            put(&mut items, "play", song, json!({"count": count, "lastPlayedAt": last}));
+        for p in all_plays_in(c)? {
+            put(
+                &mut items,
+                "play",
+                p.song_id.0,
+                json!({"count": p.count, "lastPlayedAt": p.last_played_at}),
+            );
         }
-        let listens: Vec<(i64, String, i64, bool)> = c
-            .prepare("SELECT startedAt, songId, secondsHeard, skipped FROM listens")?
-            .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)))?
-            .collect::<rusqlite::Result<_>>()?;
-        for (at, song, seconds, skipped) in listens.into_iter().filter(|l| !l.1.starts_with(LOCAL_PREFIX)) {
-            let value = json!({"songId": song, "secondsHeard": seconds, "skipped": skipped});
-            put(&mut items, "listen", at.to_string(), value);
+        for l in plain_listens_in(c)?.into_iter().filter(|l| !l.song_id.is_local()) {
+            let value = json!({"songId": l.song_id.0, "secondsHeard": l.seconds_heard, "skipped": l.skipped});
+            put(&mut items, "listen", l.started_at.to_string(), value);
         }
         for h in all_history_in(c)? {
             put(&mut items, "history", h.song_id.0, json!({"playedAt": h.played_at}));

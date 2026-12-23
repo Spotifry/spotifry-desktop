@@ -16,6 +16,7 @@ pub(crate) use outside::{stored_list, write_line};
 pub(crate) use state::NoNews;
 pub use state::SyncPeer;
 
+use crate::db::history::usable_count;
 use crate::db::songs::songs_by_ids_in;
 use crate::{Result, Store, is_path_safe_id};
 use model::{Song, SongId};
@@ -190,14 +191,13 @@ fn times_fit(kind: &str, key: &str, value: &Value) -> bool {
     time.as_i64().is_some_and(|t| (0..=LAST_TIME).contains(&t))
 }
 
-/// Android stores these as 32-bit numbers.
 fn counts_fit(kind: &str, value: &Value) -> bool {
     let count = match kind {
         "play" => &value["count"],
         "listen" => &value["secondsHeard"],
         _ => return true,
     };
-    count.as_i64().is_some_and(|n| (0..=i64::from(i32::MAX)).contains(&n))
+    count.as_i64().and_then(usable_count).is_some()
 }
 
 /// The format's checks; an item that fails them is never sent.
