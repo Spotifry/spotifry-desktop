@@ -33,6 +33,7 @@ async fn services_start_in_a_temp_folder() {
         post,
         store::DataPaths::at(root.clone()),
         audio::OutputMode::Headless(48_000),
+        app::testkit::sync_options(),
         |s| SourceParts::fake(sources::FakeSources::sample(), &s.paths.cache_root),
     )
     .expect("start");

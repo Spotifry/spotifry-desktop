@@ -1,0 +1,454 @@
+//! Wi-Fi sync with the phone: pairing, when the port is open, and what the Sync page shows.
+
+mod host;
+
+use crate::services::now_ms;
+use host::Host;
+use platform::sync::{Identity, KeyId, PORT, PairingState, SyncServer, Tuning, computer_name};
+use std::net::{Ipv4Addr, SocketAddr};
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::time::Duration;
+use store::{Loss, Store};
+use tokio::sync::{mpsc, watch};
+use tokio::time::Instant;
+
+const RETRY: Duration = Duration::from_secs(5);
+/// A phone that waits for an answer asks for it once a second.
+const LINGER: Duration = Duration::from_secs(3);
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub enum SyncStatus {
+    /// No phone is paired and no code is shown, so the port is closed.
+    #[default]
+    Off,
+    Listening,
+    Syncing,
+    /// Another program has the port. It is tried again every 5 s while a phone is paired.
+    PortTaken,
+    /// A sentence for the user. After a failed sync the port is still open.
+    Failed(String),
+}
+
+/// Why the last try to pair ended without a pairing.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PairProblem {
+    /// This computer has no address on a home network, so no code can be shown.
+    NoAddress,
+    /// The backup made before pairing couldn't be written.
+    NoBackup,
+    /// The phone couldn't be saved.
+    NotSaved,
+}
+
+#[derive(Clone, PartialEq)]
+pub struct SyncView {
+    pub status: SyncStatus,
+    /// Key, name, and when it last synced in ms. In the order they were paired.
+    pub phones: Vec<(KeyId, String, Option<i64>)>,
+    pub pairing: PairingState,
+    /// What a sync would remove here; `SyncCmd::Remove` answers. The question first asked comes first.
+    pub asking: Option<Loss>,
+    /// The text of the QR code, only while `pairing` is `Showing`.
+    pub code: Option<String>,
+    pub problem: Option<PairProblem>,
+}
+
+impl Default for SyncView {
+    fn default() -> SyncView {
+        SyncView {
+            status: SyncStatus::Off,
+            phones: vec![],
+            pairing: PairingState::Closed,
+            asking: None,
+            code: None,
+            problem: None,
+        }
+    }
+}
+
+/// Without the code, the digits and the phones, so none of them can reach a log.
+impl std::fmt::Debug for SyncView {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        let pairing = match self.pairing {
+            PairingState::Closed => "Closed",
+            PairingState::Showing => "Showing",
+            PairingState::Confirm { .. } => "Confirm",
+            PairingState::Expired => "Expired",
+        };
+        f.debug_struct("SyncView")
+            .field("status", &self.status)
+            .field("phones", &self.phones.len())
+            .field("pairing", &pairing)
+            .field("asking", &self.asking)
+            .field("problem", &self.problem)
+            .finish_non_exhaustive()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SyncCmd {
+    /// Shows a new code.
+    Pair,
+    /// Whether the digits of this phone were the same.
+    AnswerPairing(KeyId, bool),
+    CancelPairing,
+    /// The answer to `SyncView::asking`.
+    Remove(bool),
+    Unpair(KeyId),
+}
+
+/// Where to listen, and as whom.
+#[derive(Clone)]
+pub struct SyncOptions {
+    pub at: SocketAddr,
+    pub name: String,
+    pub tuning: Tuning,
+}
+
+impl Default for SyncOptions {
+    fn default() -> SyncOptions {
+        SyncOptions {
+            at: (Ipv4Addr::UNSPECIFIED, PORT).into(),
+            name: computer_name(),
+            tuning: Tuning::default(),
+        }
+    }
+}
+
+/// The app's end of sync. Dropping it ends sync and closes the port.
+pub struct PhoneSync {
+    commands: mpsc::UnboundedSender<SyncCmd>,
+    view: watch::Receiver<SyncView>,
+    options: SyncOptions,
+}
+
+impl PhoneSync {
+    pub fn start(rt: &tokio::runtime::Handle, store: Store, options: SyncOptions) -> PhoneSync {
+        let (host, view) = Host::new(store);
+        let (commands, inbox) = mpsc::unbounded_channel();
+        let desk = Desk {
+            host: Arc::new(host),
+            options: options.clone(),
+            server: None,
+            next: None,
+            asked: false,
+        };
+        rt.spawn(desk.run(inbox));
+        PhoneSync {
+            commands,
+            view,
+            options,
+        }
+    }
+
+    pub fn send(&self, c: SyncCmd) {
+        let _ = self.commands.send(c);
+    }
+
+    pub fn view(&self) -> watch::Receiver<SyncView> {
+        self.view.clone()
+    }
+
+    pub fn options(&self) -> &SyncOptions {
+        &self.options
+    }
+}
+
+/// Carries out the commands one after another and opens and closes the port.
+struct Desk {
+    host: Arc<Host>,
+    options: SyncOptions,
+    server: Option<(SyncServer, watch::Receiver<PairingState>)>,
+    /// When to close a port nobody needs any more, or to try again to open one.
+    next: Option<Instant>,
+    /// A phone waited for the user's answer since the last code.
+    asked: bool,
+}
+
+impl Desk {
+    async fn run(mut self, mut inbox: mpsc::UnboundedReceiver<SyncCmd>) {
+        // before the first phone gets in: a sync compares with what these change
+        let finished = self.host.with_store(|s| s.sync_finish_leftovers()).await;
+        if let Err(e) = finished {
+            log::warn!("sync: couldn't finish the last sync, the next one tries again: {e}");
+        }
+        self.host.read_phones().await;
+        loop {
+            self.tidy().await;
+            tokio::select! {
+                command = inbox.recv() => match command {
+                    Some(c) => self.carry_out(c).await,
+                    None => return,
+                },
+                () = pairing_changed(&mut self.server) => {}
+                () = passed(self.next) => {}
+            }
+        }
+    }
+
+    /// Shows the pairing as it is now, and makes the port fit: open while a phone is paired or being paired.
+    async fn tidy(&mut self) {
+        if let Some((_, pairing)) = &mut self.server {
+            let now = pairing.borrow_and_update().clone();
+            let asking = matches!(now, PairingState::Confirm { .. });
+            self.host.set_pairing(now);
+            self.asked = asking || (self.asked && !self.host.needs_port());
+        }
+        let needed = self.host.needs_port();
+        let due = self.next.is_none_or(|at| at <= Instant::now());
+        match (self.server.is_some(), needed) {
+            (true, true) => self.next = None,
+            (true, false) if self.next.is_none() && self.asked => self.next = Some(Instant::now() + LINGER),
+            (true, false) if due => {
+                self.server = None;
+                self.next = None;
+                self.host.set_door(SyncStatus::Off);
+            }
+            (false, true) if due => self.open(false).await,
+            (false, false) => self.next = None,
+            _ => {}
+        }
+    }
+
+    async fn open(&mut self, to_pair: bool) {
+        let status = match self.listen(to_pair).await {
+            Ok(None) => SyncStatus::Off,
+            Ok(Some(server)) => {
+                let pairing = server.pairing();
+                self.server = Some((server, pairing));
+                self.next = None;
+                SyncStatus::Listening
+            }
+            Err(e) => {
+                self.next = Some(Instant::now() + RETRY);
+                match e.downcast_ref::<std::io::Error>().map(|e| e.kind()) {
+                    Some(std::io::ErrorKind::AddrInUse) => SyncStatus::PortTaken,
+                    _ => SyncStatus::Failed(format!("Sync couldn't start: {e}")),
+                }
+            }
+        };
+        self.host.set_door(status);
+    }
+
+    /// `None` when no phone is left to listen for.
+    async fn listen(&self, to_pair: bool) -> anyhow::Result<Option<SyncServer>> {
+        let identity = self
+            .host
+            .with_store(|s| {
+                let identity = Identity::open(&s.paths.sync_key())?;
+                s.sync_use_key(&peer(&identity.id))?;
+                anyhow::Ok(identity)
+            })
+            .await?;
+        // the key can be a new one, which ends every pairing
+        self.host.read_phones().await;
+        if !to_pair && !self.host.needs_port() {
+            return Ok(None);
+        }
+        let SyncOptions { at, name, tuning } = self.options.clone();
+        Ok(Some(
+            SyncServer::start_with(identity, name, self.host.clone(), at, tuning).await?,
+        ))
+    }
+
+    async fn carry_out(&mut self, c: SyncCmd) {
+        match c {
+            SyncCmd::Pair => self.pair().await,
+            SyncCmd::AnswerPairing(phone, yes) => self.answer_pairing(phone, yes).await,
+            SyncCmd::CancelPairing => {
+                match &self.server {
+                    Some((server, _)) => server.close_pairing(),
+                    None => self.host.set_pairing(PairingState::Closed),
+                }
+                self.host.set_problem(None);
+                self.forget_failure();
+            }
+            SyncCmd::Remove(yes) => self.host.answer_question(yes).await,
+            SyncCmd::Unpair(phone) => {
+                self.host.unpair(phone).await;
+                self.forget_failure();
+            }
+        }
+    }
+
+    /// A port that couldn't be opened no longer matters once nothing needs it.
+    fn forget_failure(&self) {
+        if self.server.is_none() && !self.host.needs_port() {
+            self.host.set_door(SyncStatus::Off);
+        }
+    }
+
+    async fn pair(&mut self) {
+        self.host.set_problem(None);
+        self.asked = false;
+        self.next = None;
+        if self.server.is_none() {
+            self.open(true).await;
+        }
+        let Some((server, _)) = &self.server else {
+            return self.host.set_pairing(PairingState::Closed);
+        };
+        match server.open_pairing() {
+            Some(code) => self.host.show_code(code),
+            None => self.host.set_problem(Some(PairProblem::NoAddress)),
+        }
+    }
+
+    async fn answer_pairing(&self, phone: KeyId, yes: bool) {
+        let Some((server, pairing)) = &self.server else { return };
+        // cloned first: a borrow held across a call into the server blocks it for good
+        let now = pairing.borrow().clone();
+        let PairingState::Confirm {
+            phone: asking, name, ..
+        } = now
+        else {
+            return;
+        };
+        if asking != phone {
+            return;
+        }
+        if !yes {
+            server.answer_pairing(phone, false);
+            return;
+        }
+        let saved = self.host.with_store(|s| save_backup(&s)).await;
+        if let Err(e) = saved {
+            log::warn!("sync: no pairing, because the backup couldn't be saved: {e}");
+            self.host.set_problem(Some(PairProblem::NoBackup));
+            server.answer_pairing(phone, false);
+            return;
+        }
+        let is_new = !self.host.knows(&phone);
+        if let Err(e) = self.host.add(phone, name).await {
+            log::warn!("sync: couldn't save the phone: {e}");
+            self.host.set_problem(Some(PairProblem::NotSaved));
+            server.answer_pairing(phone, false);
+            return;
+        }
+        if !server.answer_pairing(phone, true) && is_new {
+            self.host.unpair(phone).await;
+        }
+    }
+}
+
+async fn pairing_changed(server: &mut Option<(SyncServer, watch::Receiver<PairingState>)>) {
+    if let Some((_, pairing)) = server
+        && pairing.changed().await.is_ok()
+    {
+        return;
+    }
+    std::future::pending().await
+}
+
+async fn passed(at: Option<Instant>) {
+    match at {
+        Some(at) => tokio::time::sleep_until(at).await,
+        None => std::future::pending().await,
+    }
+}
+
+/// How the store names a phone: its key id in lowercase hex.
+fn peer(id: &KeyId) -> String {
+    id.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+fn key_id(peer: &str) -> Option<KeyId> {
+    let byte = |i: usize| u8::from_str_radix(peer.get(2 * i..2 * i + 2)?, 16).ok();
+    let id: Vec<u8> = (0..32).map_while(byte).collect();
+    id.try_into().ok()
+}
+
+fn save_backup(store: &Store) -> store::Result<()> {
+    let folder = store.paths.root.join("sync-backups");
+    std::fs::create_dir_all(&folder)?;
+    let name = store::backup_file_name(jiff::Zoned::now().date());
+    let file = free_name(&folder, &name);
+    store.backups(env!("CARGO_PKG_VERSION")).save_to(&file, now_ms())?;
+    Ok(())
+}
+
+/// `name`, or with "-2", "-3" and so on before ".zip": an earlier backup is never replaced.
+fn free_name(folder: &Path, name: &str) -> PathBuf {
+    let numbered = (2..).map(|n| name.replace(".zip", &format!("-{n}.zip")));
+    std::iter::once(name.to_string())
+        .chain(numbered)
+        .map(|n| folder.join(n))
+        .find(|p| !p.exists())
+        .expect("the numbers don't end")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_key_id_survives_the_store() {
+        let id: KeyId = std::array::from_fn(|i| i as u8 * 7);
+        assert_eq!(key_id(&peer(&id)), Some(id));
+        assert_eq!(key_id("a1a1"), None);
+        assert_eq!(key_id(&"é".repeat(32)), None);
+    }
+
+    /// The phone stops waiting while the backup is written, so nothing may be left of it.
+    #[tokio::test]
+    async fn a_phone_that_no_longer_waits_is_not_kept() {
+        use rcgen::{CertificateParams, KeyPair, PKCS_ECDSA_P256_SHA256};
+        let store = Store::in_memory();
+        let (host, view) = Host::new(store.clone());
+        let mut desk = Desk {
+            host: Arc::new(host),
+            options: crate::testkit::sync_options(),
+            server: None,
+            next: None,
+            asked: false,
+        };
+        desk.pair().await;
+        let code = view.borrow().code.clone().unwrap();
+        let key = KeyPair::generate_for(&PKCS_ECDSA_P256_SHA256).unwrap();
+        let certificate = CertificateParams::new(vec!["phone".into()])
+            .unwrap()
+            .self_signed(&key)
+            .unwrap();
+        let pem = certificate.pem() + &key.serialize_pem();
+        let client = reqwest::Client::builder()
+            .use_rustls_tls()
+            .identity(reqwest::Identity::from_pem(pem.as_bytes()).unwrap())
+            .danger_accept_invalid_certs(true)
+            .no_proxy()
+            .build()
+            .unwrap();
+        let secret = code.split_once("&s=").unwrap().1;
+        let hello = serde_json::json!({"v": 1, "secret": secret, "name": "Pixel"});
+        let url = format!("https://{}/v1/pair", desk.options.at);
+        assert_eq!(client.post(url).json(&hello).send().await.unwrap().status(), 200);
+        let now = desk.server.as_ref().unwrap().1.borrow().clone();
+        let PairingState::Confirm { phone, .. } = now else {
+            panic!("no digits")
+        };
+
+        let gives_up = async { desk.server.as_ref().unwrap().0.close_pairing() };
+        tokio::join!(biased; desk.answer_pairing(phone, true), gives_up);
+        assert!(!desk.host.knows(&phone));
+        assert_eq!(store.sync_peers().unwrap(), []);
+    }
+
+    #[test]
+    fn nothing_secret_is_printed() {
+        let view = SyncView {
+            phones: vec![([1; 32], "Anna's Pixel".into(), None)],
+            pairing: PairingState::Confirm {
+                phone: [1; 32],
+                name: "Anna's Pixel".into(),
+                digits: "123456".into(),
+            },
+            code: Some("spotifry-secret".into()),
+            ..SyncView::default()
+        };
+        let printed = format!("{view:?}");
+        assert!(printed.contains("Confirm"));
+        for secret in ["123456", "secret", "Anna"] {
+            assert!(!printed.contains(secret), "{printed}");
+        }
+    }
+}

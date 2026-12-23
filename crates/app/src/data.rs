@@ -27,6 +27,7 @@ pub enum DataMsg {
     BatchDone(audio::saving::bulk::BatchDone),
     Note(SongId, Option<String>),
     Output(Option<audio::SoundOutput>),
+    Sync(crate::SyncView),
 }
 
 /// The settings the views read every frame; 06.3 adds the fields as pages need them.
@@ -86,6 +87,7 @@ pub struct LibraryData {
     pub batch_done: Option<audio::saving::bulk::BatchDone>,
     pub notes: HashMap<SongId, String>,
     pub output: Option<audio::SoundOutput>,
+    pub sync: crate::SyncView,
 }
 
 pub(crate) fn update(state: &mut AppState, m: DataMsg) -> Vec<Effect> {
@@ -101,14 +103,20 @@ pub(crate) fn update(state: &mut AppState, m: DataMsg) -> Vec<Effect> {
         DataMsg::Recent(songs) => d.recent = songs,
         DataMsg::Playlists(rows) => {
             let first = std::mem::replace(&mut d.playlists_loaded, true);
-            d.playlists = rows;
+            let before = std::mem::replace(&mut d.playlists, rows);
             // the open playlist was deleted elsewhere: leave it at once (not before the first load, and a stale
             // snapshot right after Create/SaveAs may lack the new one: only a snapshot that had it counts)
             if first
                 && let crate::Route::Playlist(id) = state.nav.current()
                 && !state.data.playlists.iter().any(|p| p.playlist.id == *id)
             {
-                return crate::update(state, crate::Msg::Nav(crate::NavMsg::Back));
+                let gone = before.into_iter().find(|p| p.playlist.id == *id);
+                let mut fx = crate::update(state, crate::Msg::Nav(crate::NavMsg::Back));
+                fx.extend(gone.map(|p| Effect::Toast {
+                    text: format!("“{}” was deleted", p.playlist.name),
+                    action: None,
+                }));
+                return fx;
             }
         }
         DataMsg::CoverRows(rows) => d.cover_rows = rows,
@@ -134,6 +142,7 @@ pub(crate) fn update(state: &mut AppState, m: DataMsg) -> Vec<Effect> {
             d.notes.remove(&id);
         }
         DataMsg::Output(o) => d.output = o,
+        DataMsg::Sync(v) => d.sync = v,
     }
     vec![]
 }

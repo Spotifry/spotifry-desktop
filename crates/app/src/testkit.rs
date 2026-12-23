@@ -209,6 +209,10 @@ impl Harness {
         self.live().services.store.paths.root.clone()
     }
 
+    pub fn services(&mut self) -> &Services {
+        &self.live().services
+    }
+
     pub fn settings(&mut self) -> store::Settings {
         self.live().services.store.settings.clone()
     }
@@ -440,6 +444,19 @@ pub fn fixture_lyrics() -> Lyrics {
     }
 }
 
+/// Sync on a free port that only this computer reaches.
+pub fn sync_options() -> crate::SyncOptions {
+    let free = std::net::TcpListener::bind((std::net::Ipv4Addr::LOCALHOST, 0)).expect("a free port");
+    crate::SyncOptions {
+        at: free.local_addr().expect("bound"),
+        name: "my-pc".into(),
+        tuning: platform::sync::Tuning {
+            addresses: || vec![std::net::Ipv4Addr::new(192, 168, 1, 20)],
+            ..Default::default()
+        },
+    }
+}
+
 /// An empty in-memory store, `fake_sources()` and the fake player with the sample songs queued and paused.
 pub fn fake_services(rt: &tokio::runtime::Handle) -> (Services, UnboundedReceiver<UserEvent>) {
     // some of audio's constructors spawn on the current runtime
@@ -514,6 +531,7 @@ pub fn fake_services(rt: &tokio::runtime::Handle) -> (Services, UnboundedReceive
         add_ons: None,
         real: None,
         open_url: platform::fake::fake_opener(),
+        sync: crate::PhoneSync::start(rt, store.clone(), sync_options()),
         post: Post::new(tx, Arc::new(|| {})),
     };
     (services, inbox)

@@ -36,7 +36,10 @@ tokio = { workspace = true, features = ["rt-multi-thread", "macros", "sync", "ti
 [dev-dependencies]
 app = { path = ".", features = ["testkit"] }
 platform = { path = "../platform", features = ["fake"] }
+# the test phone's certificate and key id; both are already in the lockfile through platform
+rcgen = { version = "0.14", default-features = false, features = ["ring", "pem"] }
 rusqlite.workspace = true
+sha2.workspace = true
 tempfile.workspace = true
 
 [lints]

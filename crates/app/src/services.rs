@@ -30,6 +30,7 @@ pub struct Services {
     pub real: Option<Arc<sources::Sources>>,
     /// Opens a link in the browser; the fakes only record it.
     pub open_url: platform::updates::Opener,
+    pub sync: crate::PhoneSync,
     pub post: Post,
 }
 
@@ -170,7 +171,7 @@ impl sources::ImportSource for NoImport {
     }
 }
 
-fn now_ms() -> i64 {
+pub(crate) fn now_ms() -> i64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |d| d.as_millis() as i64)
@@ -185,9 +186,8 @@ impl Services {
             data_dir: paths.root.clone(),
             cache_dir: paths.cache_root.clone(),
         };
-        Self::start_at(rt, post, paths, OutputMode::Device(None), move |s| {
-            SourceParts::real(s, config)
-        })
+        let (output, sync) = (OutputMode::Device(None), crate::SyncOptions::default());
+        Self::start_at(rt, post, paths, output, sync, move |s| SourceParts::real(s, config))
     }
 
     /// `make_sources` runs once the store is open and the runtime is entered.
@@ -196,6 +196,7 @@ impl Services {
         post: Post,
         paths: store::DataPaths,
         output: OutputMode,
+        sync: crate::SyncOptions,
         make_sources: impl FnOnce(&store::Store) -> SourceParts,
     ) -> anyhow::Result<Services> {
         // some of audio's constructors spawn on the current runtime
@@ -340,6 +341,7 @@ impl Services {
             sources::PlaylistImport::with_source(Arc::new(NoImport(src.catalog.clone())), sink, rt.clone())
         });
 
+        let sync = crate::PhoneSync::start(rt, store.clone(), sync);
         let services = Services {
             rt: rt.clone(),
             output: audio::OutputWatch::spawn(rt),
@@ -358,6 +360,7 @@ impl Services {
             real: src.real.then(|| src.sources.clone()),
             import,
             open_url: Arc::new(platform::files::open_url),
+            sync,
             post,
         };
         spawn_watchers(&services);
@@ -397,6 +400,7 @@ pub fn spawn_watchers(s: &Services) {
     mirror(rt, post, s.folder.reading(), |v| vec![DataMsg::FolderReading(*v)]);
     mirror(rt, post, s.for_you.shown(), |v| vec![DataMsg::ForYou(v.clone())]);
     mirror(rt, post, s.output.clone(), |v| vec![DataMsg::Output(v.clone())]);
+    mirror(rt, post, s.sync.view(), |v| vec![DataMsg::Sync(v.clone())]);
 
     let (post_p, mut pos) = (post.clone(), s.player.position.clone());
     rt.spawn(async move {
@@ -411,7 +415,6 @@ pub fn spawn_watchers(s: &Services) {
     });
 
     let db = s.store.db.clone();
-    let restore = s.store.restore.clone();
     mirror(rt, post, db.changes(), move |_| {
         let mut out = vec![];
         match db.saved_songs() {
@@ -438,12 +441,16 @@ pub fn spawn_watchers(s: &Services) {
         {
             out.push(DataMsg::WeekSongs(ids.len() as u32));
         }
-        // the restore run changes the database with every song it saves; the status is not a watch yet (requests.md)
-        out.push(DataMsg::Restore(RestoreView {
+        out
+    });
+
+    // a restore run or a sync changed the list; the status is not a watch yet (requests.md)
+    let restore = s.store.restore.clone();
+    mirror(rt, post, restore.changes(), move |_| {
+        vec![DataMsg::Restore(RestoreView {
             ids: restore.ids(),
             status: None,
-        }));
-        out
+        })]
     });
 
     let settings = s.store.settings.clone();
@@ -452,6 +459,18 @@ pub fn spawn_watchers(s: &Services) {
             DataMsg::Settings(SettingsView::read(&settings)),
             DataMsg::Folder(settings.music_folder()),
         ]
+    });
+
+    // "Don't suggest" can also come from the phone, and then the shelf doesn't know yet
+    let (shelf, settings) = (s.for_you.clone(), s.store.settings.clone());
+    let mut changes = settings.changes();
+    let mut hidden = settings.not_suggested();
+    rt.spawn(async move {
+        while changes.changed().await.is_ok() {
+            let now = settings.not_suggested();
+            now.difference(&hidden).for_each(|id| shelf.dont_suggest(id));
+            hidden = now;
+        }
     });
 
     // For you builds on start and whenever the listening changes; the shelf decides if a rebuild is due
