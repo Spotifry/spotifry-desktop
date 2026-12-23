@@ -53,31 +53,65 @@ pub fn qr_text(addresses: &[Ipv4Addr], desktop: &KeyId, secret: &[u8; 32]) -> Op
     })
 }
 
-/// The addresses a phone on the same network may reach, the default route's first.
+/// The addresses a phone on the same network may reach, the likeliest first.
 pub fn private_addresses() -> Vec<Ipv4Addr> {
     let first = default_route_address();
-    let all: Vec<IpAddr> = match if_addrs::get_if_addrs() {
-        Ok(all) => all.iter().filter(|i| i.is_oper_up()).map(|i| i.ip()).collect(),
+    let all: Vec<(String, IpAddr)> = match if_addrs::get_if_addrs() {
+        Ok(all) => all
+            .iter()
+            .filter(|i| i.is_oper_up())
+            .map(|i| (i.name.clone(), i.ip()))
+            .collect(),
         Err(e) => {
             tracing::warn!("couldn't list this computer's network addresses: {e}");
-            first.map(IpAddr::V4).into_iter().collect()
+            first.map(|a| (String::new(), IpAddr::V4(a))).into_iter().collect()
         }
     };
     usable(all.into_iter(), first)
 }
 
-fn usable(all: impl Iterator<Item = IpAddr>, first: Option<Ipv4Addr>) -> Vec<Ipv4Addr> {
-    let mut found: Vec<Ipv4Addr> = all
-        .filter_map(|a| match a {
-            IpAddr::V4(a) => Some(a),
+fn usable(all: impl Iterator<Item = (String, IpAddr)>, first: Option<Ipv4Addr>) -> Vec<Ipv4Addr> {
+    let mut found: Vec<(u8, Ipv4Addr)> = all
+        .filter_map(|(name, a)| match a {
+            IpAddr::V4(a) => Some((rank(&name), a)),
             IpAddr::V6(_) => None,
         })
-        .filter(accepted)
+        .filter(|(_, a)| accepted(a))
         .collect();
-    found.sort_unstable();
-    found.dedup();
-    found.sort_by_key(|a| Some(*a) != first);
-    found
+    found.sort_unstable_by_key(|&(rank, a)| (a, rank));
+    found.dedup_by_key(|&mut (_, a)| a);
+    found.sort_by_key(|&(rank, a)| (rank, Some(a) != first));
+    found.into_iter().map(|(_, a)| a).collect()
+}
+
+/// How unlikely a phone is to get through: real or unknown, then bridge, then Docker and VPN.
+fn rank(name: &str) -> u8 {
+    const VIRTUAL: [&str; 11] = [
+        "docker",
+        "tun",
+        "tap",
+        "utun",
+        "wg",
+        "tailscale",
+        "zt",
+        "zerotier",
+        "ppp",
+        "nordlynx",
+        "proton",
+    ];
+    let name = name.to_ascii_lowercase();
+    let hex = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_hexdigit());
+    // hex only, so Windows' "vEthernet (...)", which can be the real network, isn't taken for veth
+    if VIRTUAL.iter().any(|p| name.starts_with(p))
+        || name.strip_prefix("veth").is_some_and(hex)
+        || name.strip_prefix("br-").is_some_and(|id| id.len() == 12 && hex(id))
+    {
+        2
+    } else if name.starts_with("virbr") || (name.starts_with("br") && name.len() > 2) {
+        1
+    } else {
+        0
+    }
 }
 
 fn default_route_address() -> Option<Ipv4Addr> {
@@ -157,10 +191,95 @@ mod tests {
             "10.0.0.2",
             "203.0.113.9",
         ];
-        let all = || all.iter().map(|a| a.parse::<IpAddr>().unwrap());
+        let all = || all.iter().map(|a| (String::new(), a.parse::<IpAddr>().unwrap()));
         let (lan, other) = (Ipv4Addr::new(192, 168, 1, 5), Ipv4Addr::new(10, 0, 0, 2));
         assert_eq!(usable(all(), Some(lan)), [lan, other]);
         assert_eq!(usable(all(), None), [other, lan]);
         assert_eq!(usable(all(), Some(Ipv4Addr::new(100, 100, 0, 1))), [other, lan]);
+    }
+
+    fn order(all: &[(&str, &str)], first: &str) -> Vec<String> {
+        let all = all.iter().map(|(n, a)| (n.to_string(), a.parse().unwrap()));
+        usable(all, first.parse().ok())
+            .iter()
+            .map(Ipv4Addr::to_string)
+            .collect()
+    }
+
+    #[test]
+    fn wifi_comes_before_docker_and_the_vpn_with_the_default_route() {
+        let all = [
+            ("br-0123456789ab", "172.18.0.1"),
+            ("br-abcdef012345", "172.19.0.1"),
+            ("br-00ff00ff00ff", "172.23.0.1"),
+            ("tun0", "10.255.0.2"),
+            ("wlan0", "192.168.1.30"),
+        ];
+        assert_eq!(
+            order(&all, "10.255.0.2"),
+            ["192.168.1.30", "10.255.0.2", "172.18.0.1", "172.19.0.1", "172.23.0.1"]
+        );
+    }
+
+    #[test]
+    fn a_bridge_goes_between_real_interfaces_and_virtual_ones() {
+        for bridge in ["br0", "virbr0", "bridge100", "br-lan"] {
+            let all = [("docker0", "10.0.0.1"), ("wg0", "10.0.0.2"), (bridge, "192.168.1.2")];
+            assert_eq!(
+                order(&all, "10.0.0.2"),
+                ["192.168.1.2", "10.0.0.2", "10.0.0.1"],
+                "{bridge}"
+            );
+            let all = [(bridge, "10.0.0.1"), ("enp3s0", "192.168.1.2")];
+            assert_eq!(order(&all, "10.0.0.1"), ["192.168.1.2", "10.0.0.1"], "{bridge}");
+        }
+    }
+
+    #[test]
+    fn docker_veth_and_tunnel_names_go_last() {
+        let names = [
+            "docker0",
+            "br-0123456789ab",
+            "veth1a2b3c4",
+            "tun0",
+            "tap0",
+            "wg0-mullvad",
+            "tailscale0",
+            "Tailscale",
+            "utun4",
+            "ztabcdefgh",
+            "ZeroTier One [abc]",
+            "ppp0",
+            "nordlynx",
+            "proton0",
+        ];
+        for name in names {
+            let all = [(name, "10.0.0.1"), ("virbr0", "192.168.1.2")];
+            assert_eq!(order(&all, "10.0.0.1"), ["192.168.1.2", "10.0.0.1"], "{name}");
+        }
+    }
+
+    #[test]
+    fn two_real_networks_put_the_default_route_first() {
+        let all = [("eth0", "10.0.0.5"), ("wlan0", "192.168.1.30")];
+        assert_eq!(order(&all, "192.168.1.30"), ["192.168.1.30", "10.0.0.5"]);
+    }
+
+    #[test]
+    fn an_unknown_name_counts_as_real() {
+        for name in ["mystery7", "Wi-Fi", "vEthernet (External Switch)", "br"] {
+            let all = [("docker0", "10.0.0.1"), (name, "192.168.1.2")];
+            assert_eq!(order(&all, "10.0.0.1"), ["192.168.1.2", "10.0.0.1"], "{name}");
+        }
+    }
+
+    #[test]
+    fn an_address_on_two_interfaces_appears_once_in_its_best_place() {
+        let all = [
+            ("docker0", "192.168.1.2"),
+            ("virbr0", "10.0.0.1"),
+            ("wlan0", "192.168.1.2"),
+        ];
+        assert_eq!(order(&all, ""), ["192.168.1.2", "10.0.0.1"]);
     }
 }
