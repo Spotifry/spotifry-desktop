@@ -24,6 +24,10 @@ pub struct Tuning {
     pub stall: Duration,
     /// How long a key that never gets paired may stay connected.
     pub stranger: Duration,
+    /// How often a connection's key is checked again, so a removed phone can't stay.
+    pub recheck: Duration,
+    /// Connections at once from one address.
+    pub per_address: usize,
     pub addresses: fn() -> Vec<Ipv4Addr>,
 }
 
@@ -36,6 +40,8 @@ impl Default for Tuning {
             stall: Duration::from_secs(30),
             // the code's lifetime, and as long again for the user to compare the digits
             stranger: 2 * LIFETIME,
+            recheck: Duration::from_secs(5),
+            per_address: 3,
             addresses: private_addresses,
         }
     }

@@ -113,10 +113,11 @@ impl Desk {
         self.state.send_replace(PairingState::Closed);
     }
 
-    /// The user's answer. False if no phone was waiting for one.
-    pub fn answer(&self, yes: bool) -> bool {
+    /// The user's answer to `phone`. False if it isn't the one waiting.
+    pub fn answer(&self, phone: &KeyId, yes: bool) -> bool {
         let mut open = self.current();
-        let waiting = |o: &&mut Open| o.pairing.waiting().is_some() && o.outcome == Outcome::Waiting;
+        let waiting =
+            |o: &&mut Open| o.pairing.waiting().is_some_and(|(p, _)| p == *phone) && o.outcome == Outcome::Waiting;
         let Some(o) = open.as_mut().filter(waiting) else {
             return false;
         };
@@ -248,7 +249,7 @@ mod tests {
         assert!(desk.outcome(&PHONE) == Some(Outcome::Waiting));
         is_expired_after(&mut state, 120).await;
         assert!(desk.outcome(&PHONE) == Some(Outcome::Refused));
-        assert!(!desk.answer(true));
+        assert!(!desk.answer(&PHONE, true));
         assert!(desk.outcome(&PHONE) == Some(Outcome::Refused));
     }
 
@@ -257,7 +258,7 @@ mod tests {
         let (desk, state) = desk();
         for (yes, outcome) in [(true, Outcome::Paired), (false, Outcome::Refused)] {
             confirming(&desk);
-            assert!(desk.answer(yes));
+            assert!(desk.answer(&PHONE, yes));
             desk.close();
             sleep(Duration::from_secs(119)).await;
             assert!(desk.outcome(&PHONE) == Some(outcome));
@@ -276,6 +277,6 @@ mod tests {
         desk.close();
         assert!(*state.borrow() == PairingState::Closed);
         assert!(desk.outcome(&PHONE) == Some(Outcome::Refused));
-        assert!(!desk.answer(true));
+        assert!(!desk.answer(&PHONE, true));
     }
 }

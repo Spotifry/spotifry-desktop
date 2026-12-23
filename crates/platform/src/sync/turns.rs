@@ -1,14 +1,13 @@
 use std::collections::HashMap;
-use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, LazyLock, Mutex};
 
-use tokio::sync::OwnedMutexGuard;
+use tokio::sync::{OwnedMutexGuard, watch};
 
 use super::KeyId;
 
 #[derive(Default)]
 struct Line {
-    newest: AtomicU64,
+    newest: watch::Sender<u64>,
     turn: Arc<tokio::sync::Mutex<()>>,
 }
 
@@ -24,20 +23,26 @@ pub(super) struct Ticket {
 impl Ticket {
     pub fn take(phone: KeyId) -> Ticket {
         let line = LINES.lock().unwrap().entry(phone).or_default().clone();
-        let number = line.newest.fetch_add(1, Ordering::SeqCst) + 1;
+        let mut number = 0;
+        line.newest.send_modify(|newest| {
+            *newest += 1;
+            number = *newest;
+        });
         Ticket { line, number }
     }
 
-    /// Waits until no other request of this phone is in the host. `None` if a newer one has started by then.
+    /// Waits until no other request of this phone has the turn. `None` as soon as a newer one has started.
     pub async fn turn(&self) -> Option<OwnedMutexGuard<()>> {
-        if self.is_overtaken() {
-            return None;
+        let mut newest = self.line.newest.subscribe();
+        tokio::select! {
+            // in this order, so a free turn never goes to an overtaken request
+            biased;
+            _ = newest.wait_for(|newest| *newest != self.number) => None,
+            turn = self.line.turn.clone().lock_owned() => Some(turn),
         }
-        let turn = self.line.turn.clone().lock_owned().await;
-        (!self.is_overtaken()).then_some(turn)
     }
 
-    fn is_overtaken(&self) -> bool {
-        self.line.newest.load(Ordering::SeqCst) != self.number
+    pub fn is_overtaken(&self) -> bool {
+        *self.line.newest.borrow() != self.number
     }
 }

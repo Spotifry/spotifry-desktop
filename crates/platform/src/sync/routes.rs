@@ -7,6 +7,8 @@ use hyper::header::{CONNECTION, CONTENT_TYPE, HeaderValue};
 use hyper::http::request::Parts;
 use hyper::{Method, Request, Response, StatusCode};
 use serde_json::{Value, json};
+use tokio::sync::OwnedMutexGuard;
+use tokio::task::spawn_blocking;
 
 use super::KeyId;
 use super::desk::{Desk, Outcome};
@@ -68,7 +70,7 @@ impl Reach {
                 Ok(json_answer(&json!({"state": state})))
             }
             Method::POST => {
-                let message = message(read(body, SMALL, clock).await?).await?;
+                let message = message(&read(body, SMALL, clock).await?)?;
                 right_version(&message)?;
                 let (secret, name) = (text(&message, "secret")?, text(&message, "name")?);
                 if !is_name(name) {
@@ -91,10 +93,14 @@ impl Reach {
             ("/v1/hello", &Method::GET) => Ok(json_answer(&call(async move { host.hello(phone).await }).await?)),
             ("/v1/sync", &Method::POST) => {
                 let ticket = Ticket::take(phone);
-                let message = message(read(body, SYNC, clock).await?).await?;
+                let body = read(body, SYNC, clock).await?;
+                let (message, turn) = self.in_turn(&ticket, &phone, body).await?;
                 right_version(&message)?;
-                let sync = async move { host.sync(phone, message).await };
-                match self.in_turn(&ticket, &phone, sync).await? {
+                let sync = async move {
+                    let _turn = turn;
+                    host.sync(phone, message).await
+                };
+                match call(sync).await? {
                     Ok(answer) => Ok(json_answer(&answer)),
                     Err(SyncRefused::BadMessage) => Err(StatusCode::BAD_REQUEST),
                     Err(SyncRefused::Failed) => Err(StatusCode::INTERNAL_SERVER_ERROR),
@@ -102,10 +108,14 @@ impl Reach {
             }
             ("/v1/done", &Method::POST) => {
                 let ticket = Ticket::take(phone);
-                let message = message(read(body, SMALL, clock).await?).await?;
+                let body = read(body, SMALL, clock).await?;
+                let (message, turn) = self.in_turn(&ticket, &phone, body).await?;
                 let sync_id = text(&message, "syncId")?.to_owned();
-                let done = async move { host.done(phone, sync_id).await };
-                succeeded(self.in_turn(&ticket, &phone, done).await?)
+                let done = async move {
+                    let _turn = turn;
+                    host.done(phone, sync_id).await
+                };
+                succeeded(call(done).await?)
             }
             ("/v1/hello" | "/v1/sync" | "/v1/done", _) => Err(StatusCode::METHOD_NOT_ALLOWED),
             _ => {
@@ -132,20 +142,23 @@ impl Reach {
         }
     }
 
-    /// Runs `work` when no other `sync` or `done` of this phone runs, unless a newer one has started.
-    async fn in_turn<T: Send + 'static>(
+    /// Waits for the phone's turn and only then parses the body. The turn is free again when it is dropped.
+    async fn in_turn(
         &self,
         ticket: &Ticket,
         phone: &KeyId,
-        work: impl Future<Output = T> + Send + 'static,
-    ) -> Result<T, StatusCode> {
+        body: Bytes,
+    ) -> Result<(Value, OwnedMutexGuard<()>), StatusCode> {
         let turn = ticket.turn().await.ok_or(StatusCode::CONFLICT)?;
+        // off the async threads because it can be 32 MB; the turn goes along, so a dropped connection can't free it early
+        let (message, turn) = spawn_blocking(move || (message(&body), turn))
+            .await
+            .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+        if ticket.is_overtaken() {
+            return Err(StatusCode::CONFLICT);
+        }
         self.still_paired(phone)?;
-        call(async move {
-            let _turn = turn;
-            work.await
-        })
-        .await
+        Ok((message?, turn))
     }
 }
 
@@ -169,12 +182,9 @@ async fn read(body: Incoming, limit: usize, clock: &Clock) -> Result<Bytes, Stat
     }
 }
 
-/// Parses a JSON object, off the async threads because it can be 32 MB.
-async fn message(bytes: Bytes) -> Result<Value, StatusCode> {
-    tokio::task::spawn_blocking(move || serde_json::from_slice(&bytes).ok().filter(Value::is_object))
-        .await
-        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?
-        .ok_or(StatusCode::BAD_REQUEST)
+fn message(body: &[u8]) -> Result<Value, StatusCode> {
+    let message = serde_json::from_slice(body).ok();
+    message.filter(Value::is_object).ok_or(StatusCode::BAD_REQUEST)
 }
 
 fn right_version(message: &Value) -> Result<(), StatusCode> {

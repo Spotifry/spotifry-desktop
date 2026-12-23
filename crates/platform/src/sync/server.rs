@@ -1,6 +1,6 @@
 use std::convert::Infallible;
 use std::io;
-use std::net::SocketAddr;
+use std::net::{IpAddr, SocketAddr};
 use std::sync::{Arc, Mutex};
 use std::task::{Context, Poll};
 use std::time::Duration;
@@ -12,7 +12,7 @@ use serde_json::Value;
 use tokio::net::{TcpListener, TcpStream, UdpSocket};
 use tokio::sync::{Semaphore, watch};
 use tokio::task::JoinSet;
-use tokio::time::{sleep, timeout};
+use tokio::time::{Instant, sleep, timeout};
 use tokio_rustls::TlsAcceptor;
 
 use super::desk::{Desk, PairingState};
@@ -36,7 +36,7 @@ pub enum SyncRefused {
 /// The library side of the listener. A call that has started always runs to its end.
 #[async_trait::async_trait]
 pub trait SyncHost: Send + Sync + 'static {
-    /// Asked in every handshake and several times per request, so it must not wait for the disk.
+    /// Asked in every handshake, several times per request and every 5 s per connection, so it must not wait for the disk.
     fn is_paired(&self, phone: &KeyId) -> bool;
     async fn hello(&self, phone: KeyId) -> Value;
     /// `body` is a JSON object with the right `v`, and otherwise unchecked.
@@ -130,6 +130,7 @@ impl SyncServer {
             reach: reach.clone(),
             tls: TlsAcceptor::from(Arc::new(tls)),
             tuning,
+            guests: Mutex::default(),
         });
         let mut tasks = JoinSet::new();
         tasks.spawn(accept(tcp.clone(), door));
@@ -163,14 +164,15 @@ impl SyncServer {
         code
     }
 
+    /// Clone the state out of `borrow()` before calling anything here: a held borrow blocks the next change for good.
     pub fn pairing(&self) -> watch::Receiver<PairingState> {
         self.reach.desk.state()
     }
 
-    /// Before a yes, the caller must have saved the phone, so that `is_paired` is true once it reads "paired".
-    /// False if the phone no longer waits for an answer; a phone saved for a yes must then be removed again.
-    pub fn answer_pairing(&self, yes: bool) -> bool {
-        self.reach.desk.answer(yes)
+    /// `phone` is the one in `Confirm`. Before a yes, the caller must have saved the phone, so that `is_paired` is true once it reads "paired".
+    /// False if that phone isn't waiting for an answer; a phone saved for a yes must then be removed again.
+    pub fn answer_pairing(&self, phone: KeyId, yes: bool) -> bool {
+        self.reach.desk.answer(&phone, yes)
     }
 
     /// Ends the code. A phone still waiting for an answer is refused.
@@ -183,6 +185,7 @@ impl SyncServer {
 
 impl Drop for SyncServer {
     fn drop(&mut self) {
+        self.close_pairing();
         // aborted tasks end a little later, and the port must be free now
         self.tcp.close();
         if let Some(udp) = &self.udp {
@@ -230,13 +233,57 @@ struct Door {
     reach: Arc<Reach>,
     tls: TlsAcceptor,
     tuning: Tuning,
+    /// The address of every open connection.
+    guests: Mutex<Vec<IpAddr>>,
+}
+
+/// One connection's entry in `Door::guests`, removed when it ends.
+struct Guest<'a> {
+    door: &'a Door,
+    address: IpAddr,
+}
+
+impl Drop for Guest<'_> {
+    fn drop(&mut self) {
+        let mut guests = self.door.guests.lock().unwrap();
+        if let Some(i) = guests.iter().position(|a| *a == self.address) {
+            guests.swap_remove(i);
+        }
+    }
 }
 
 impl Door {
+    /// `None` if this address has all the connections it may have.
+    fn welcome(&self, address: IpAddr) -> Option<Guest<'_>> {
+        let mut guests = self.guests.lock().unwrap();
+        if guests.iter().filter(|a| **a == address).count() >= self.tuning.per_address {
+            return None;
+        }
+        guests.push(address);
+        Some(Guest { door: self, address })
+    }
+
+    /// Ends when the phone is removed, or was not paired in time.
+    async fn unwelcome(&self, phone: &KeyId) {
+        let start = Instant::now();
+        let mut was_paired = false;
+        loop {
+            if self.reach.host.is_paired(phone) {
+                was_paired = true;
+            } else if was_paired || start.elapsed() >= self.tuning.stranger {
+                return;
+            }
+            sleep(self.tuning.recheck).await;
+        }
+    }
+
     async fn serve(&self, tcp: TcpStream, from: SocketAddr) {
         if !is_private(from.ip()) {
             return;
         }
+        let Some(_guest) = self.welcome(from.ip()) else {
+            return;
+        };
         let clock = Clock::new(self.tuning);
         // answers are small and the phone waits for them
         _ = tcp.set_nodelay(true);
@@ -263,16 +310,10 @@ impl Door {
             .max_buf_size(2 * HEADERS)
             .header_read_timeout(None)
             .serve_connection(TokioIo::new(stream), service);
-        let still_a_stranger = async {
-            sleep(self.tuning.stranger).await;
-            if self.reach.host.is_paired(&phone) {
-                std::future::pending::<()>().await;
-            }
-        };
         tokio::select! {
             _ = connection => {}
             () = clock.ran_out() => {}
-            () = still_a_stranger => {}
+            () = self.unwelcome(&phone) => {}
         }
     }
 }
@@ -322,6 +363,7 @@ mod tests {
             reach,
             tls: TlsAcceptor::from(Arc::new(tls)),
             tuning: Tuning::default(),
+            guests: Mutex::default(),
         })
     }
 

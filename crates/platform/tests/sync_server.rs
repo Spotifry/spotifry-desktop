@@ -109,6 +109,8 @@ struct Desktop {
 fn tuning() -> Tuning {
     Tuning {
         addresses: || vec![Ipv4Addr::new(192, 168, 1, 20)],
+        // every test phone comes from 127.0.0.1
+        per_address: 8,
         ..Tuning::default()
     }
 }
@@ -291,7 +293,10 @@ impl Answer {
 }
 
 async fn connect(at: SocketAddr, config: ClientConfig) -> std::io::Result<Link> {
-    let tcp = TcpStream::connect(at).await?;
+    connect_over(TcpStream::connect(at).await?, config).await
+}
+
+async fn connect_over(tcp: TcpStream, config: ClientConfig) -> std::io::Result<Link> {
     let name = ServerName::try_from("spotifry-sync").unwrap();
     Ok(Link(TlsConnector::from(Arc::new(config)).connect(name, tcp).await?))
 }
@@ -546,11 +551,11 @@ async fn paired_only_after_yes() {
     assert_eq!(state().await, json!({"state": "waiting"}));
     d.host.paired.lock().unwrap().insert(phone.id);
     assert_eq!(state().await, json!({"state": "waiting"}));
-    assert!(d.server.answer_pairing(true));
+    assert!(d.server.answer_pairing(phone.id, true));
     assert!(d.is(PairingState::Closed));
     assert_eq!(state().await, json!({"state": "paired"}));
     assert_eq!(phone.ask(d.at, "GET", "/v1/hello", "").await.unwrap().status, 200);
-    assert!(!d.server.answer_pairing(false));
+    assert!(!d.server.answer_pairing(phone.id, false));
     assert_eq!(state().await, json!({"state": "paired"}));
 }
 
@@ -560,7 +565,7 @@ async fn no_means_refused() {
     let phone = Phone::new();
     let secret = d.show_code();
     assert_eq!(phone.pair(d.at, &secret).await.unwrap().status, 200);
-    assert!(d.server.answer_pairing(false));
+    assert!(d.server.answer_pairing(phone.id, false));
     let answer = phone.ask(d.at, "GET", "/v1/pair", "").await.unwrap();
     assert_eq!(answer.json(), json!({"state": "refused"}));
     assert_eq!(phone.pair(d.at, &secret).await.unwrap().status, 403);
@@ -642,6 +647,37 @@ async fn a_new_code_replaces_the_old_one_and_closing_ends_it() {
     d.server.close_pairing();
     assert!(d.is(PairingState::Closed));
     assert!(phone.pair(d.at, &new).await.is_err());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_answer_counts_only_for_the_phone_it_was_given_for() {
+    let d = desktop().await;
+    let (first, second) = (Phone::new(), Phone::new());
+    assert_eq!(first.pair(d.at, &d.show_code()).await.unwrap().status, 200);
+    let secret = d.show_code();
+    assert!(!d.server.answer_pairing(first.id, true));
+    assert_eq!(second.pair(d.at, &secret).await.unwrap().status, 200);
+    for yes in [true, false] {
+        assert!(!d.server.answer_pairing(first.id, yes));
+        let answer = second.ask(d.at, "GET", "/v1/pair", "").await.unwrap();
+        assert_eq!(answer.json(), json!({"state": "waiting"}));
+    }
+    assert!(d.server.pairing().borrow().clone() != PairingState::Closed);
+    assert!(d.server.answer_pairing(second.id, true));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn stopping_closes_the_pairing() {
+    for confirm in [false, true] {
+        let d = desktop().await;
+        let state = d.server.pairing();
+        let secret = d.show_code();
+        if confirm {
+            assert_eq!(Phone::new().pair(d.at, &secret).await.unwrap().status, 200);
+        }
+        d.server.stop();
+        assert!(*state.borrow() == PairingState::Closed);
+    }
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -827,8 +863,9 @@ async fn slow_client_is_dropped() {
 #[tokio::test(flavor = "multi_thread")]
 async fn the_shipped_limits() {
     let t = Tuning::default();
-    let seconds = [t.handshake, t.first_request, t.idle, t.stall].map(|d| d.as_secs());
-    assert_eq!(seconds, [10, 10, 60, 30]);
+    let limits = [t.handshake, t.first_request, t.idle, t.stall, t.stranger, t.recheck];
+    assert_eq!(limits.map(|d| d.as_secs()), [10, 10, 60, 30, 240, 5]);
+    assert_eq!(t.per_address, 3);
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -909,6 +946,7 @@ async fn a_client_that_reads_nothing_is_dropped() {
 async fn a_stranger_cannot_keep_a_connection() {
     let d = desktop_with(Tuning {
         stranger: Duration::from_secs(1),
+        recheck: Duration::from_millis(200),
         ..tuning()
     })
     .await;
@@ -923,6 +961,74 @@ async fn a_stranger_cannot_keep_a_connection() {
     kept.closed().await;
     // the one that was paired meanwhile stays
     assert_eq!(link.ask("GET", "/v1/hello", "").await.unwrap().status, 200);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_removed_phone_cannot_keep_its_connections() {
+    let d = desktop_with(Tuning {
+        recheck: Duration::from_millis(200),
+        ..tuning()
+    })
+    .await;
+    let (phone, other) = (d.phone(), d.phone());
+    let mut busy = phone.connect(d.at).await.unwrap();
+    busy.send(head("POST", "/v1/sync", held("a").len()) + &held("a"))
+        .await
+        .unwrap();
+    d.host.called("start a").await;
+    let mut kept = vec![busy];
+    for _ in 0..7 {
+        let mut link = phone.connect(d.at).await.unwrap();
+        link.send(head("POST", "/v1/sync", 32 * MB) + "{").await.unwrap();
+        kept.push(link);
+    }
+    // paired phones stay, however often they are checked
+    sleep(Duration::from_secs(1)).await;
+    for link in &mut kept {
+        link.send(" ").await.unwrap();
+        assert!(timeout(Duration::from_millis(20), link.0.read_u8()).await.is_err());
+    }
+    d.unpair(&phone);
+    for link in &mut kept {
+        link.closed().await;
+    }
+    let answer = timeout(Duration::from_secs(5), other.ask(d.at, "GET", "/v1/hello", "")).await;
+    assert_eq!(answer.expect("no free place").unwrap().status, 200);
+    // the host call that had started still ends
+    d.host.go.add_permits(1);
+    d.host.called("end a").await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn at_most_three_connections_from_one_address() {
+    let d = desktop_with(Tuning {
+        per_address: Tuning::default().per_address,
+        ..tuning()
+    })
+    .await;
+    let phone = d.phone();
+    let mut open = Vec::new();
+    for _ in 0..3 {
+        // silent ones count too, before any TLS
+        open.push(TcpStream::connect(d.at).await.unwrap());
+    }
+    settle().await;
+    let mut fourth = TcpStream::connect(d.at).await.unwrap();
+    let end = timeout(Duration::from_secs(5), fourth.read(&mut [0; 16])).await;
+    assert!(matches!(end.expect("still open"), Ok(0) | Err(_)));
+    // only Linux lets a client use the rest of 127/8 as it is
+    #[cfg(target_os = "linux")]
+    {
+        let socket = tokio::net::TcpSocket::new_v4().unwrap();
+        socket.bind((Ipv4Addr::new(127, 0, 0, 2), 0).into()).unwrap();
+        let tcp = socket.connect(d.at).await.unwrap();
+        let config = phone.config(BOTH, ANY_GROUP, Some(&phone.key));
+        let mut link = connect_over(tcp, config).await.unwrap();
+        assert_eq!(link.ask("GET", "/v1/hello", "").await.unwrap().status, 200);
+    }
+    open.pop();
+    settle().await;
+    assert_eq!(phone.ask(d.at, "GET", "/v1/hello", "").await.unwrap().status, 200);
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -972,6 +1078,29 @@ async fn an_overtaken_request_never_reaches_the_host() {
         d.host.calls(),
         ["start a", "start other", "end other", "end a", "done c"]
     );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_waiting_request_is_parsed_in_its_turn_and_told_at_once_when_overtaken() {
+    let d = desktop().await;
+    let phone = d.phone();
+    let mut a = phone.connect(d.at).await.unwrap();
+    a.send(head("POST", "/v1/sync", held("a").len()) + &held("a"))
+        .await
+        .unwrap();
+    d.host.called("start a").await;
+    let mut b = phone.connect(d.at).await.unwrap();
+    b.send(head("POST", "/v1/sync", 8) + "nonsense").await.unwrap();
+    // not 400 yet: nothing is parsed before its turn
+    assert!(timeout(Duration::from_millis(500), b.0.read_u8()).await.is_err());
+    let mut c = phone.connect(d.at).await.unwrap();
+    c.send(head("POST", "/v1/sync", 8) + "nonsense").await.unwrap();
+    let answer = timeout(Duration::from_secs(2), b.answer()).await;
+    assert_eq!(answer.expect("still waiting").unwrap().status, 409);
+    assert_eq!(d.host.calls(), ["start a"]);
+    d.host.go.add_permits(1);
+    assert_eq!(a.answer().await.unwrap().status, 200);
+    assert_eq!(c.answer().await.unwrap().status, 400);
 }
 
 #[tokio::test(flavor = "multi_thread")]
