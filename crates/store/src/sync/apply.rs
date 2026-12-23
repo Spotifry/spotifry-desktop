@@ -4,7 +4,7 @@
 use super::check::checked;
 use super::database::store_copy;
 use super::merge::{Key, id, marker};
-use super::{Changes, Library, Loss, Merged, Op, STAMP, Side, details_in, loss, merge, songs_in, without_nulls};
+use super::{Changes, Library, Loss, Merged, Op, STAMP, Side, details_in, equal, loss, merge, songs_in};
 use crate::{BADGES_SEEN_ALL, MAX_COVER_BYTES, Result, Store, StoreError, is_jpeg, is_png};
 use model::{Song, SongId};
 use rusqlite::{Connection, OptionalExtension, params};
@@ -14,6 +14,9 @@ use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard};
+
+const NOT_PAIRED: &str = "this device is not paired";
+const REPLACED: &str = "this sync was replaced by a newer one";
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Reply {
@@ -214,7 +217,10 @@ pub(super) fn to_json(v: &impl Serialize) -> rusqlite::Result<String> {
 }
 
 pub(super) fn same(a: Option<&Value>, b: Option<&Value>) -> bool {
-    a.map(without_nulls) == b.map(without_nulls)
+    match (a, b) {
+        (Some(a), Some(b)) => equal(a, b),
+        _ => a == b,
+    }
 }
 
 /// On disk under its name only when it is whole.
@@ -256,7 +262,7 @@ impl Store {
             c.query_row(sql, [peer], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
                 .optional()
         })?;
-        let (sync_id, stamp, pending) = row.ok_or(StoreError::Sync("this device is not paired"))?;
+        let (sync_id, stamp, pending) = row.ok_or(StoreError::Sync(NOT_PAIRED))?;
         Ok(Peer {
             sync_id,
             stamp,
@@ -303,6 +309,20 @@ impl Store {
         answer: Option<(String, bool)>,
         now: i64,
     ) -> Result<Plan> {
+        self.sync_plan_with(peer, sync_id, phone, answer, now, || {})
+    }
+
+    /// `meanwhile` runs during the merge, for tests.
+    #[doc(hidden)]
+    pub fn sync_plan_with(
+        &self,
+        peer: &str,
+        sync_id: Option<&str>,
+        phone: Changes,
+        answer: Option<(String, bool)>,
+        now: i64,
+        meanwhile: impl FnOnce(),
+    ) -> Result<Plan> {
         let phone = checked(phone)?;
         let mut all_questions = self.questions();
         self.finish_leftovers()?;
@@ -332,65 +352,94 @@ impl Store {
         }
 
         self.cache_pictures()?;
-        let mut pending = None;
-        let mut plan = self.db.write_quietly(|tx| {
+        let (base, desktop, library, copy) = self.db.write_quietly(|tx| {
             tx.execute("UPDATE sync_peers SET pending = NULL WHERE peer = ?", [peer])?;
             let (desktop, library, copy) = self.changes_in(tx, peer)?;
-            let merged = |ignore: &[Side]| merge(&copy, &phone, &desktop, first, ignore, &mut random_id);
-            let mut m = merged(&[]);
-            let mut ignore = Vec::new();
-            let sides = [
-                (Side::Phone, &m.phone, Side::Desktop),
-                (Side::Desktop, &m.desktop, Side::Phone),
-            ];
-            for ((side, ops, other), question) in sides.into_iter().zip(questions.iter_mut()) {
-                match (decide(question, side, ops), &question) {
-                    (Decision::Keep, _) => ignore.push(other),
-                    (Decision::Ask, Some(q)) if side == Side::Phone => {
-                        return Ok(Plan::AskPhone {
+            Ok((base_in(tx, peer)?, desktop, library, copy))
+        })?;
+        // merged with the database free for the app: what it writes from here on is like an edit after the plan
+        meanwhile();
+        let merged = |ignore: &[Side]| merge(&copy, &phone, &desktop, first, ignore, &mut random_id);
+        let mut m = merged(&[]);
+        let mut ignore = Vec::new();
+        let mut asks = None;
+        let sides = [
+            (Side::Phone, &m.phone, Side::Desktop),
+            (Side::Desktop, &m.desktop, Side::Phone),
+        ];
+        for ((side, ops, other), question) in sides.into_iter().zip(questions.iter_mut()) {
+            match (decide(question, side, ops), &question) {
+                (Decision::Keep, _) => ignore.push(other),
+                (Decision::Ask, Some(q)) => {
+                    asks = Some(match side {
+                        Side::Phone => Plan::AskPhone {
                             token: q.token.clone(),
                             loss: loss(ops),
-                        });
-                    }
-                    (Decision::Ask, Some(q)) => return Ok(Plan::AskHere { loss: q.loss }),
-                    _ => {}
+                        },
+                        Side::Desktop => Plan::AskHere { loss: q.loss },
+                    });
+                    break;
                 }
+                _ => {}
             }
-            if !ignore.is_empty() {
-                m = merged(&ignore);
+        }
+        if asks.is_none() && !ignore.is_empty() {
+            m = merged(&ignore);
+        }
+
+        let mut pending = None;
+        let mut songs = BTreeSet::new();
+        let mut plan = match asks {
+            Some(asks) => asks,
+            None if !first && is_nothing(&m) => Plan::Same,
+            None => {
+                songs = m
+                    .phone
+                    .iter()
+                    .filter_map(|op| Some(songs_in(&op.kind, &op.key, op.new.as_ref()?)))
+                    .flatten()
+                    .map(|s| SongId(s.to_string()))
+                    .collect();
+                let reply = Reply {
+                    sync_id: random_id(),
+                    ops: m.phone,
+                    copy: m.copy.clone(),
+                    assign: m.assign_phone,
+                    songs: Vec::new(),
+                    want: Vec::new(),
+                };
+                pending = Some(Pending {
+                    id: reply.sync_id.clone(),
+                    ops: m.desktop,
+                    copy: Changes {
+                        songs: phone.songs,
+                        ..m.copy
+                    },
+                    assign: m.assign_desktop,
+                    sent: sent(&library),
+                });
+                Plan::Apply(Box::new(reply))
             }
-            if !first && is_nothing(&m) {
-                tx.execute("UPDATE sync_peers SET lastAt = ? WHERE peer = ?", params![now, peer])?;
-                return Ok(Plan::Same);
+        };
+        let json = pending.as_ref().map(to_json).transpose()?;
+        let refused = self.db.write_quietly(|tx| {
+            let refused = refused_in(tx, peer, sync_id, base.as_ref())?;
+            match (&mut plan, &json) {
+                _ if refused.is_some() => {}
+                (Plan::Same, _) => {
+                    tx.execute("UPDATE sync_peers SET lastAt = ? WHERE peer = ?", params![now, peer])?;
+                }
+                (Plan::Apply(reply), Some(json)) => {
+                    reply.songs = details_in(tx, songs)?;
+                    store_pending(tx, peer, json)?;
+                }
+                _ => {}
             }
-            let ids = m
-                .phone
-                .iter()
-                .filter_map(|op| Some(songs_in(&op.kind, &op.key, op.new.as_ref()?)))
-                .flatten()
-                .map(|s| SongId(s.to_string()))
-                .collect();
-            let reply = Reply {
-                sync_id: random_id(),
-                ops: m.phone,
-                copy: m.copy.clone(),
-                assign: m.assign_phone,
-                songs: details_in(tx, ids)?,
-                want: Vec::new(),
-            };
-            let p = pending.insert(Pending {
-                id: reply.sync_id.clone(),
-                ops: m.desktop,
-                copy: Changes {
-                    songs: phone.songs.clone(),
-                    ..m.copy
-                },
-                assign: m.assign_desktop,
-                sent: sent(&library),
-            });
-            store_pending(tx, peer, p)?;
-            Ok(Plan::Apply(Box::new(reply)))
+            Ok(refused)
         })?;
+        if let Some(refused) = refused {
+            return refused;
+        }
         match (&mut plan, &pending) {
             (Plan::Apply(reply), Some(p)) => reply.want = self.stage_known(p)?,
             (Plan::Same, _) => _ = all_questions.remove(peer),
@@ -419,7 +468,7 @@ impl Store {
                 Ok(())
             }
             _ if row.sync_id.as_deref() == Some(sync_id) => Ok(()),
-            _ => Err(StoreError::Sync("this sync was replaced by a newer one")),
+            _ => Err(StoreError::Sync(REPLACED)),
         }
     }
 
@@ -494,7 +543,8 @@ impl Store {
             sent: out.sent,
         };
         self.cache_pictures()?;
-        self.db.write_quietly(|tx| store_pending(tx, peer, &p))?;
+        let json = to_json(&p)?;
+        self.db.write_quietly(|tx| store_pending(tx, peer, &json))?;
         self.stage_known(&p)
     }
 
@@ -632,10 +682,56 @@ pub(super) fn sent(library: &Library) -> Sent {
     }
 }
 
-fn store_pending(tx: &Connection, peer: &str, p: &Pending) -> rusqlite::Result<()> {
-    tx.execute(
-        "UPDATE sync_peers SET pending = ? WHERE peer = ?",
-        params![to_json(p)?, peer],
-    )
-    .map(|_| ())
+fn store_pending(tx: &Connection, peer: &str, json: &str) -> rusqlite::Result<()> {
+    tx.execute("UPDATE sync_peers SET pending = ? WHERE peer = ?", [json, peer])
+        .map(|_| ())
+}
+
+/// What a plan rests on besides the library.
+struct Base {
+    sync_id: Option<String>,
+    stamp: Option<String>,
+    /// This device's.
+    key: Option<String>,
+}
+
+fn base_in(c: &Connection, peer: &str) -> rusqlite::Result<Option<Base>> {
+    let sql = "SELECT syncId, stamp, (SELECT id FROM sync_key) FROM sync_peers WHERE peer = ?";
+    c.query_row(sql, [peer], |r| {
+        Ok(Base {
+            sync_id: r.get(0)?,
+            stamp: r.get(1)?,
+            key: r.get(2)?,
+        })
+    })
+    .optional()
+}
+
+/// The answer to a plan that no longer fits, because of what happened since `base` was read.
+fn refused_in(
+    c: &Connection,
+    peer: &str,
+    sync_id: Option<&str>,
+    base: Option<&Base>,
+) -> rusqlite::Result<Option<Result<Plan>>> {
+    let now = base_in(c, peer)?;
+    let (Some(now), Some(base)) = (now, base) else {
+        return Ok(Some(Err(StoreError::Sync(NOT_PAIRED))));
+    };
+    Ok(if now.key != base.key {
+        Some(Err(StoreError::Sync(NOT_PAIRED)))
+    } else if now.sync_id.as_deref() != sync_id || now.stamp != base.stamp {
+        Some(Ok(Plan::Restart))
+    } else if unfinished_in(c, peer)? {
+        Some(Err(StoreError::Sync(REPLACED)))
+    } else {
+        None
+    })
+}
+
+/// Whether a planned sync with `peer`, or a record of any sync, still waits to be applied.
+pub(super) fn unfinished_in(c: &Connection, peer: &str) -> rusqlite::Result<bool> {
+    let sql = "SELECT EXISTS (SELECT 1 FROM sync_todo) \
+               OR EXISTS (SELECT 1 FROM sync_peers WHERE peer = ? AND pending IS NOT NULL)";
+    c.query_row(sql, [peer], |r| r.get(0))
 }

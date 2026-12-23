@@ -1633,6 +1633,127 @@ fn stamps_are_written_before_the_library_is_read() {
     }
 }
 
+/// A sync of which only the plan is made here, with `meanwhile` during its merge.
+fn plan_while(phone: &Device, desktop: &Device, meanwhile: impl FnOnce()) -> (store::Result<Plan>, Outgoing) {
+    let out = phone.sync_send(DESKTOP, false).unwrap();
+    let id = out.sync_id.as_deref();
+    let plan = desktop.sync_plan_with(PHONE, id, out.changes.clone(), None, 5, meanwhile);
+    (plan, out)
+}
+
+fn finish(phone: &Device, desktop: &Device, plan: Plan, sent: Outgoing) {
+    let r = reply(plan);
+    phone_applies(phone, desktop, &r, sent);
+    desktop.sync_done(PHONE, &r.sync_id, 6).unwrap();
+}
+
+#[test]
+fn an_edit_during_the_merge_goes_with_the_next_sync() {
+    let (phone, desktop) = synced_pair(everything);
+    phone.note(A, "phone", 700);
+    phone.trims.edit().put_string(A, Some("3000,4000")).commit().unwrap();
+    phone.picture(phone.paths.playlist_covers(), "p.jpg", JPEG_2);
+    let theirs = phone.named("Road  trip ").unwrap();
+    phone.db.set_cover(theirs, Some("p.jpg")).unwrap();
+    let ours = desktop.named("Road  trip ").unwrap();
+    let (plan, sent) = plan_while(&phone, &desktop, || {
+        desktop.note(A, "desktop", 800);
+        desktop.trims.edit().put_string(A, Some("5000,6000")).commit().unwrap();
+        desktop.db.rename_playlist(ours, "Renamed").unwrap();
+        desktop.playlist("New", &[C]);
+    });
+    finish(&phone, &desktop, plan.unwrap(), sent);
+    assert_eq!(desktop.db.note(A).unwrap().as_deref(), Some("desktop"));
+    assert_eq!(desktop.trims.get_string(A).as_deref(), Some("5000,6000"));
+    assert!(desktop.named("Renamed").is_some() && desktop.named("New").is_some());
+    assert!(phone.named("New").is_none());
+
+    sync(&phone, &desktop).unwrap();
+    for d in [&phone, &desktop] {
+        assert_eq!(d.db.note(A).unwrap().as_deref(), Some("desktop"));
+        assert_eq!(d.trims.get_string(A).as_deref(), Some("5000,6000"));
+        assert!(d.named("Renamed").is_some() && d.named("New").is_some());
+    }
+    assert_settled(&phone, &desktop);
+}
+
+#[test]
+fn a_delete_during_the_merge_goes_with_the_next_sync() {
+    let (phone, desktop) = synced_pair(everything);
+    phone.note(C, "new", 700);
+    let ours = desktop.named("Road  trip ").unwrap();
+    let (plan, sent) = plan_while(&phone, &desktop, || {
+        desktop.db.delete_playlist(ours).unwrap();
+        desktop.db.delete_note(A).unwrap();
+    });
+    finish(&phone, &desktop, plan.unwrap(), sent);
+    assert!(desktop.named("Road  trip ").is_none() && desktop.db.note(A).unwrap().is_none());
+    assert!(phone.named("Road  trip ").is_some());
+
+    sync(&phone, &desktop).unwrap();
+    for d in [&phone, &desktop] {
+        assert!(d.named("Road  trip ").is_none() && d.db.note(A).unwrap().is_none());
+        assert_eq!(d.db.note(C).unwrap().as_deref(), Some("new"));
+    }
+    assert_settled(&phone, &desktop);
+}
+
+#[test]
+fn a_clear_during_the_merge_is_kept() {
+    let (phone, desktop) = synced_pair(everything);
+    phone.db.insert_listen(&listen(9500, B, 40)).unwrap();
+    phone.db.count_play(B, 9500).unwrap();
+    let (plan, sent) = plan_while(&phone, &desktop, || desktop.db.clear_listening().unwrap());
+    finish(&phone, &desktop, plan.unwrap(), sent);
+    for table in ["listens", "plays", "history"] {
+        assert_eq!(desktop.count(table), 0, "{table}");
+    }
+    sync(&phone, &desktop).unwrap();
+    for table in ["listens", "plays", "history"] {
+        assert_eq!((phone.count(table), desktop.count(table)), (0, 0), "{table}");
+    }
+    assert_settled(&phone, &desktop);
+}
+
+/// Without the app's lock, as another program or window could do it.
+#[test]
+fn a_plan_that_no_longer_fits_is_not_stored() {
+    let not_paired = "this device is not paired";
+    let replaced = "this sync was replaced by a newer one";
+    for (change, answer) in [
+        ("DELETE FROM sync_peers", Err(not_paired)),
+        ("INSERT INTO sync_key (id) VALUES ('another')", Err(not_paired)),
+        ("UPDATE sync_peers SET syncId = 'another'", Ok(Plan::Restart)),
+        ("UPDATE sync_peers SET stamp = 'another'", Ok(Plan::Restart)),
+        ("UPDATE sync_peers SET pending = '{}'", Err(replaced)),
+        ("INSERT INTO sync_todo (body) VALUES ('{}')", Err(replaced)),
+    ] {
+        for edited in [true, false] {
+            let (phone, desktop) = synced_pair(everything);
+            if edited {
+                phone.note(C, "new", 700);
+            }
+            let row = |d: &Device| -> Vec<(Option<String>, Option<i64>)> {
+                let sql = d.sql();
+                let mut rows = sql.prepare("SELECT pending, lastAt FROM sync_peers").unwrap();
+                let rows = rows.query_map([], |r| Ok((r.get(0)?, r.get(1)?))).unwrap();
+                rows.map(|r| r.unwrap()).collect()
+            };
+            let mut before = vec![];
+            let (plan, _) = plan_while(&phone, &desktop, || {
+                desktop.sql().execute_batch(change).unwrap();
+                before = row(&desktop);
+            });
+            match (plan, &answer) {
+                (Ok(plan), Ok(expected)) => assert_eq!(plan, *expected, "{change}"),
+                (Err(StoreError::Sync(why)), Err(expected)) => assert_eq!(why, *expected, "{change}"),
+                other => panic!("{change}: {other:?}"),
+            }
+            assert_eq!(row(&desktop), before, "{change}");
+        }
+    }
+}
+
 #[test]
 fn restore_never_removes_on_the_phone() {
     let (phone, desktop) = synced_pair(everything);

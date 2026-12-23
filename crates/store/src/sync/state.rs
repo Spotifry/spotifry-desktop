@@ -1,5 +1,6 @@
 //! What the app asks about sync between two syncs: who is paired, whether there is news, and whose rows these are.
 
+use super::apply::unfinished_in;
 use super::items::{PictureStates, file_state};
 use super::{Items, Library, STAMP, differences, sync_copy_in};
 use crate::{Result, Store};
@@ -65,11 +66,7 @@ impl Store {
             return Ok((Some(quiet.id.clone()), false));
         }
         let id = self.finished_sync(peer, &self.sync_peer(peer)?);
-        let unfinished: bool = self.db.read(|c| {
-            let sql = "SELECT EXISTS (SELECT 1 FROM sync_todo) \
-                       OR EXISTS (SELECT 1 FROM sync_peers WHERE peer = ? AND pending IS NOT NULL)";
-            c.query_row(sql, [peer], |r| r.get(0))
-        })?;
+        let unfinished = self.db.read(|c| unfinished_in(c, peer))?;
         let id = match id {
             Some(id) if !unfinished => id,
             id => return Ok((id, true)),

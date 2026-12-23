@@ -237,16 +237,17 @@ fn short(v: &Value, limit: usize) -> bool {
 }
 
 /// An absent field equals null.
-fn without_nulls(v: &Value) -> Value {
-    match v {
-        Value::Object(o) => o
-            .iter()
-            .filter(|(_, v)| !v.is_null())
-            .map(|(k, v)| (k.clone(), without_nulls(v)))
-            .collect::<serde_json::Map<_, _>>()
-            .into(),
-        Value::Array(a) => a.iter().map(without_nulls).collect(),
-        v => v.clone(),
+fn equal(a: &Value, b: &Value) -> bool {
+    match (a, b) {
+        (Value::Object(a), Value::Object(b)) => {
+            let filled = |o: &serde_json::Map<String, Value>| o.values().filter(|v| !v.is_null()).count();
+            filled(a) == filled(b)
+                && a.iter()
+                    .filter(|(_, v)| !v.is_null())
+                    .all(|(k, v)| b.get(k).is_some_and(|w| equal(v, w)))
+        }
+        (Value::Array(a), Value::Array(b)) => a.len() == b.len() && a.iter().zip(b).all(|(a, b)| equal(a, b)),
+        _ => a == b,
     }
 }
 
@@ -254,7 +255,7 @@ fn differs(kind: &str, old: Option<&Value>, new: &Value) -> bool {
     old.is_none_or(|old| match kind {
         // a phone paired after a clear has the desktop's marker with another `at`
         "cleared" => old["id"] != new["id"],
-        _ => without_nulls(old) != without_nulls(new),
+        _ => !equal(old, new),
     })
 }
 
@@ -380,8 +381,28 @@ impl Store {
 
 #[cfg(test)]
 mod tests {
-    use super::Items;
+    use super::{Items, equal};
     use crate::{DataPaths, Store};
+    use serde_json::json;
+
+    #[test]
+    fn an_absent_field_equals_null() {
+        let v = json!({"a": 1, "b": [{"c": "x"}, null]});
+        assert!(equal(
+            &v,
+            &json!({"a": 1, "b": [{"c": "x", "d": null}, null], "e": null})
+        ));
+        for other in [
+            json!({"a": 1}),
+            json!({"a": 1, "b": null}),
+            json!({"a": 1, "b": [{"c": "x"}]}),
+            json!({"a": 1, "b": [{"c": "x"}, null], "e": 1}),
+            json!({"a": 1, "b": [{"d": "x"}, null]}),
+            json!(null),
+        ] {
+            assert!(!equal(&v, &other) && !equal(&other, &v), "{other}");
+        }
+    }
 
     #[test]
     fn an_edit_from_outside_does_not_change_an_open_snapshot() {
