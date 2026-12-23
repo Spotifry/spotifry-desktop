@@ -121,6 +121,7 @@ mod key_list {
 mod song_list {
     use model::{Song, SongId};
     use serde::{Deserialize, Deserializer, Serialize, Serializer};
+    use serde_json::Number;
 
     #[derive(Serialize, Deserialize)]
     #[serde(rename_all = "camelCase")]
@@ -128,7 +129,8 @@ mod song_list {
         id: SongId,
         title: String,
         artist: String,
-        duration_sec: u32,
+        /// Any number, as one that doesn't fit counts as 0 instead of refusing the message.
+        duration_sec: Number,
         thumbnail_url: Option<String>,
     }
 
@@ -137,7 +139,7 @@ mod song_list {
             id: s.id.clone(),
             title: s.title.clone(),
             artist: s.artist.clone(),
-            duration_sec: s.duration_sec,
+            duration_sec: s.duration_sec.into(),
             thumbnail_url: s.thumbnail_url.clone(),
         }))
     }
@@ -150,7 +152,7 @@ mod song_list {
                 id: s.id,
                 title: s.title,
                 artist: s.artist,
-                duration_sec: s.duration_sec,
+                duration_sec: s.duration_sec.as_u64().and_then(|n| n.try_into().ok()).unwrap_or(0),
                 thumbnail_url: s.thumbnail_url,
                 saved_at: None,
                 file_path: None,
@@ -188,6 +190,16 @@ fn times_fit(kind: &str, key: &str, value: &Value) -> bool {
     time.as_i64().is_some_and(|t| (0..=LAST_TIME).contains(&t))
 }
 
+/// Android stores these as 32-bit numbers.
+fn counts_fit(kind: &str, value: &Value) -> bool {
+    let count = match kind {
+        "play" => &value["count"],
+        "listen" => &value["secondsHeard"],
+        _ => return true,
+    };
+    count.as_i64().is_some_and(|n| (0..=i64::from(i32::MAX)).contains(&n))
+}
+
 /// The format's checks; an item that fails them is never sent.
 fn passes(kind: &str, key: &str, value: &Value) -> bool {
     let short_text = kind == "profile" && matches!(key, "user_name" | "user_bio");
@@ -200,6 +212,7 @@ fn passes(kind: &str, key: &str, value: &Value) -> bool {
     let stamp = kind == "trim" && key.starts_with(STAMP);
     !stamp
         && times_fit(kind, key, value)
+        && counts_fit(kind, value)
         && song.is_none_or(is_path_safe_id)
         && key.len() <= MAX_TEXT
         && short(value, limit)

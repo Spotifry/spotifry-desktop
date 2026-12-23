@@ -1338,6 +1338,93 @@ fn new_add_on_starts_off() {
     assert!((1..=24).contains(&k.len()) && k.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit()));
 }
 
+/// Adds a song that never leaves the device.
+fn add_local(d: &Device, p: PlaylistId, song: &str) {
+    d.song(song);
+    d.db.add_to_playlist(p, song, 9).unwrap();
+}
+
+#[test]
+fn a_sync_without_changes_saves_the_local_counts() {
+    let (phone, desktop) = synced_pair(everything);
+    let ours = desktop.named("Road  trip ").unwrap();
+    add_local(&desktop, ours, LOCAL);
+    assert!(sync(&phone, &desktop).is_none());
+    assert!(desktop.sync_changes(PHONE).unwrap().keep.is_empty());
+    phone.db.delete_playlist(phone.named("Road  trip ").unwrap()).unwrap();
+    sync(&phone, &desktop).unwrap();
+    assert_eq!(desktop.named("Road  trip "), None);
+    assert_settled(&phone, &desktop);
+}
+
+#[test]
+fn a_local_song_added_during_a_sync_without_changes_keeps_its_playlist() {
+    let (phone, desktop) = synced_pair(everything);
+    let ours = desktop.named("Road  trip ").unwrap();
+    add_local(&desktop, ours, LOCAL);
+    let (plan, _) = plan_while(&phone, &desktop, || add_local(&desktop, ours, "local:/m/later.mp3"));
+    assert_eq!(plan.unwrap(), Plan::Same);
+    phone.db.delete_playlist(phone.named("Road  trip ").unwrap()).unwrap();
+    sync(&phone, &desktop).unwrap();
+    assert!(desktop.named("Road  trip ").is_some() && phone.named("Road  trip ").is_some());
+    assert_settled(&phone, &desktop);
+}
+
+/// Damaged rows: a count below 0 and one above what Android can hold.
+#[test]
+fn damaged_counts_stay_here_and_block_nothing() {
+    let (phone, desktop) = new_pair();
+    desktop
+        .sql()
+        .execute_batch(&format!(
+            "INSERT INTO plays VALUES ('{A}', -5, 1), ('{B}', 3000000000, 1), ('{C}', 2, 1);
+             INSERT INTO listens (startedAt, songId, secondsHeard, skipped)
+             VALUES (1, '{A}', -1, 0), (2, '{A}', 3000000000, 0), (3, '{A}', 40, 0);"
+        ))
+        .unwrap();
+    let set = desktop.sync_changes(PHONE).unwrap().set;
+    let keys: Vec<_> = set
+        .keys()
+        .filter(|k| k.0 == "play" || k.0 == "listen")
+        .cloned()
+        .collect();
+    assert_eq!(keys, [key("listen", "3"), key("play", C)]);
+    sync(&phone, &desktop).unwrap();
+    assert_eq!((phone.plays(A), phone.plays(B), phone.plays(C)), (0, 0, 2));
+    assert!(sync(&phone, &desktop).is_none());
+    // what the phone counts replaces a number that can't be used
+    for id in [A, B] {
+        phone.db.count_play(id, 9).unwrap();
+    }
+    sync(&phone, &desktop).unwrap();
+    assert_eq!((desktop.plays(A), desktop.plays(B)), (1, 1));
+}
+
+#[test]
+fn a_song_length_that_does_not_fit_is_zero() {
+    let (_phone, desktop) = new_pair();
+    for (sent, kept) in [
+        (json!(-5), 0),
+        (json!(1i64 << 32), 0),
+        (json!(u64::MAX), 0),
+        (json!(u32::MAX), u32::MAX),
+    ] {
+        let details = json!({"id": A, "title": "T", "artist": "X", "durationSec": sent, "thumbnailUrl": null});
+        let c: Changes = serde_json::from_value(json!({"songs": [details]})).unwrap();
+        assert_eq!(c.songs[0].duration_sec, kept);
+    }
+    let p = desktop.playlist("P", &[A, B]);
+    for (id, stored) in [(A, -5), (B, 1i64 << 32)] {
+        desktop
+            .sql()
+            .execute("UPDATE songs SET durationSec = ? WHERE id = ?", (stored, id))
+            .unwrap();
+    }
+    let sent = desktop.sync_changes(PHONE).unwrap().songs;
+    assert_eq!(sent.iter().map(|s| s.duration_sec).collect::<Vec<_>>(), [0, 0]);
+    assert_eq!(desktop.order(p), [A, B]);
+}
+
 #[test]
 fn new_artists_go_last_and_new_stations_first() {
     let (phone, desktop) = synced_pair(everything);

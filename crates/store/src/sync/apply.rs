@@ -2,7 +2,7 @@
 //! database, then those settings, then the record goes. A crash at any point is finished or repeated later.
 
 use super::check::checked;
-use super::database::store_copy;
+use super::database::{store_copy, store_local};
 use super::merge::{Key, id, marker};
 use super::{Changes, Library, Loss, Merged, Op, STAMP, Side, details_in, equal, loss, merge, songs_in};
 use crate::{BADGES_SEEN_ALL, MAX_COVER_BYTES, Result, Store, StoreError, is_jpeg, is_png};
@@ -428,6 +428,7 @@ impl Store {
                 _ if refused.is_some() => {}
                 (Plan::Same, _) => {
                     tx.execute("UPDATE sync_peers SET lastAt = ? WHERE peer = ?", params![now, peer])?;
+                    store_local(tx, peer, &library.local_counts, &BTreeMap::new())?;
                 }
                 (Plan::Apply(reply), Some(json)) => {
                     reply.songs = details_in(tx, songs)?;

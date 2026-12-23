@@ -4,7 +4,7 @@ use super::apply::{Pending, Picture, Place, Todo, same, sent};
 use super::items::line_entries;
 use super::merge::{id, is_playlist_kind, marker, members, number, reordered, songs};
 use super::outside::can_store;
-use super::{Items, Library, Op};
+use super::{Items, Library, Op, passes};
 use crate::db::history::trim_history_in;
 use crate::db::playlists::{add_to_playlist_in, all_playlist_songs_in, set_playlist_order_in};
 use crate::{Store, is_path_safe_id};
@@ -107,10 +107,19 @@ pub(super) fn store_copy(tx: &Connection, peer: &str, p: &Pending, skipped: &[Op
             None => remove.execute([peer, &op.kind, &op.key])?,
         };
     }
-    // the counts that were sent, so a `local:` song added since still keeps its playlist
+    store_local(tx, peer, &p.sent.local, &p.assign)
+}
+
+/// `local` holds the counts that were sent, so a `local:` song added since still keeps its playlist.
+pub(super) fn store_local(
+    tx: &Connection,
+    peer: &str,
+    local: &BTreeMap<String, u32>,
+    assign: &BTreeMap<String, String>,
+) -> rusqlite::Result<()> {
     tx.execute("DELETE FROM sync_local WHERE peer = ?", [peer])?;
-    for (uid, n) in &p.sent.local {
-        let uid = p.assign.get(uid).unwrap_or(uid);
+    for (uid, n) in local {
+        let uid = assign.get(uid).unwrap_or(uid);
         tx.execute(
             "INSERT OR REPLACE INTO sync_local (peer, uid, count) VALUES (?,?,?)",
             params![peer, uid, n],
@@ -165,7 +174,8 @@ fn apply_listening(tx: &Connection, ops: &[Op], now: &Items) -> rusqlite::Result
     for op in ops {
         match (op.kind.as_str(), &op.new) {
             ("play", new) => {
-                let row = now.get(&id("play", &op.key));
+                // a damaged count was never sent, so it counts as none
+                let row = now.get(&id("play", &op.key)).filter(|v| passes("play", &op.key, v));
                 let count = |v: Option<&Value>| v.map_or(0, |v| number(v, "count"));
                 let (had, has) = (count(op.old.as_ref()), count(row));
                 let total = (has + count(new.as_ref()) - had).clamp(0, i64::from(i32::MAX));

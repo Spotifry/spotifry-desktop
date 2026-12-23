@@ -11,7 +11,8 @@ pub(super) fn song_from_row(r: &Row) -> rusqlite::Result<Song> {
         id: SongId(r.get("id")?),
         title: r.get("title")?,
         artist: r.get("artist")?,
-        duration_sec: r.get("durationSec")?,
+        // a damaged row must not take the whole list with it
+        duration_sec: u32::try_from(r.get::<_, i64>("durationSec")?).unwrap_or(0),
         thumbnail_url: r.get("thumbnailUrl")?,
         saved_at: r.get("savedAt")?,
         file_path: path("filePath")?,

@@ -52,11 +52,6 @@ fn has_fields(v: &Value, fields: &[(&str, Field)]) -> bool {
         })
 }
 
-/// Android stores these as 32-bit numbers.
-fn is_count(v: &Value) -> bool {
-    v.as_i64().is_some_and(|n| (0..=i64::from(i32::MAX)).contains(&n))
-}
-
 fn is_valid(kind: &str, key: &str, v: &Value) -> bool {
     use Field::*;
     let fields = |fields: &[(&str, Field)]| has_fields(v, fields);
@@ -76,10 +71,8 @@ fn is_valid(kind: &str, key: &str, v: &Value) -> bool {
             .is_some_and(|a| a.iter().all(|s| s.as_str().is_some_and(is_path_safe_id))),
         "saved" => fields(&[("savedAt", Int)]),
         "note" => fields(&[("text", Text), ("editedAt", Int)]),
-        "play" => fields(&[("count", Int), ("lastPlayedAt", Int)]) && is_count(&v["count"]),
-        "listen" => {
-            fields(&[("songId", Text), ("secondsHeard", Int), ("skipped", Bool)]) && is_count(&v["secondsHeard"])
-        }
+        "play" => fields(&[("count", Int), ("lastPlayedAt", Int)]),
+        "listen" => fields(&[("songId", Text), ("secondsHeard", Int), ("skipped", Bool)]),
         "history" => fields(&[("playedAt", Int)]),
         "cleared" => fields(&[("id", Text), ("at", Int)]),
         "artist" => {
