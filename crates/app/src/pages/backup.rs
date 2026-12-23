@@ -1,7 +1,7 @@
 //! Backup and restore steps and their dialogs.
 
-use crate::AppCx;
 use crate::pages::kit::Job;
+use crate::{AppCx, Effect, Msg};
 use engine::widgets::{DialogButton, Tone, dialog, spinner};
 use engine::{Overlay, Ui, div, id};
 use store::{BackupFile, StoreError, backup_file_name};
@@ -32,7 +32,7 @@ pub struct BackupFlow {
     pub step: BackupStep,
     saving: Option<Job<Saved>>,
     reading: Option<Job<Read>>,
-    restoring: Option<Job<Result<usize, StoreError>>>,
+    restoring: Option<Job<Option<Failure>>>,
     restored: bool,
 }
 
@@ -101,6 +101,32 @@ pub async fn restore_alone(store: store::Store, sync: crate::PhoneSync, file: Ba
     done
 }
 
+/// Why a restore failed. If no dialog reads it, because that is gone, the message line shows it.
+struct Failure {
+    error: Option<StoreError>,
+    post: crate::Post,
+}
+
+impl Failure {
+    fn read(mut self) -> Option<StoreError> {
+        self.error.take()
+    }
+}
+
+impl Drop for Failure {
+    fn drop(&mut self) {
+        let text = match &self.error {
+            None => return,
+            Some(StoreError::PartlyApplied(_)) => {
+                "The backup was restored only in part. Restoring the same file again is safe."
+            }
+            Some(_) => "Couldn't restore the backup. Nothing was added.",
+        };
+        let (text, action) = (text.into(), None);
+        self.post.send(Msg::Run(Box::new(Effect::Toast { text, action })));
+    }
+}
+
 impl BackupFlow {
     pub fn save(&mut self, cx: &mut AppCx) {
         let store = cx.store.clone();
@@ -130,10 +156,8 @@ impl BackupFlow {
         self.restoring = Some(Job::spawn(cx, async move {
             let done = restore.await;
             // from here, because this dialog can be gone by now
-            if done.is_ok() {
-                post.send(crate::Msg::Restart);
-            }
-            done
+            let error = done.map(|_| post.send(Msg::Restart)).err();
+            error.map(|e| Failure { error: Some(e), post })
         }));
     }
 
@@ -162,9 +186,9 @@ impl BackupFlow {
         }
         if let Some(done) = self.restoring.as_mut().and_then(Job::take) {
             self.restoring = None;
-            match done {
-                Ok(_) => self.restored = true,
-                Err(e) => self.step = restore_failed(&e),
+            match done.and_then(Failure::read) {
+                None => self.restored = true,
+                Some(e) => self.step = restore_failed(&e),
             }
         }
     }
@@ -244,7 +268,7 @@ impl crate::host::Overlay for BackupFlow {
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
-    use crate::{Msg, Services, UserEvent, testkit};
+    use crate::{Services, UserEvent, testkit};
     use std::time::Duration;
     use tokio::sync::mpsc::UnboundedReceiver;
 
@@ -263,10 +287,43 @@ pub(crate) mod tests {
         f(&mut AppCx::new(s, state, &mut overlays, &mut toasts, None))
     }
 
+    /// A restore that never ends.
+    pub(crate) fn endless(cx: &AppCx) -> BackupFlow {
+        BackupFlow {
+            restoring: Some(Job::spawn(cx, std::future::pending())),
+            ..Default::default()
+        }
+    }
+
+    impl BackupFlow {
+        pub(crate) fn is_restoring(&self) -> bool {
+            self.restoring.is_some()
+        }
+    }
+
     pub(crate) fn restarts_once(rt: &tokio::runtime::Runtime, inbox: &mut Inbox) {
         let mut next = |ms| rt.block_on(async { tokio::time::timeout(Duration::from_millis(ms), inbox.recv()).await });
         assert!(matches!(next(10_000), Ok(Some(UserEvent::Msg(Msg::Restart)))));
         assert!(next(300).is_err(), "only one restart");
+    }
+
+    /// The message line speaks only when no dialog did, also if the dialog goes after the restore failed.
+    #[test]
+    fn a_failure_is_told_once() {
+        with_services(|_, s, inbox| {
+            let failure = || Failure {
+                error: Some(StoreError::PartlyApplied(Box::new(StoreError::Io(
+                    std::io::ErrorKind::Other.into(),
+                )))),
+                post: s.post.clone(),
+            };
+            assert!(failure().read().is_some());
+            assert!(inbox.try_recv().is_err());
+            drop(failure());
+            let said = inbox.try_recv().unwrap();
+            assert!(matches!(said, UserEvent::Msg(Msg::Run(e))
+                if matches!(&*e, Effect::Toast { text, .. } if text.contains("only in part"))));
+        });
     }
 
     fn playing(id: &str) -> crate::AppState {
@@ -323,7 +380,7 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn a_failed_restore_without_its_dialog_lets_sync_go_on() {
+    fn a_failed_restore_without_its_dialog_says_so_and_lets_sync_go_on() {
         with_services(|rt, s, inbox| {
             let dir = tempfile::tempdir().unwrap();
             let paths = store::DataPaths::at(dir.path().to_path_buf());
@@ -344,6 +401,13 @@ pub(crate) mod tests {
                 std::thread::sleep(Duration::from_millis(50));
             }
             std::thread::sleep(Duration::from_millis(100));
+            let Ok(UserEvent::Msg(Msg::Run(said))) = inbox.try_recv() else {
+                panic!("nothing said")
+            };
+            let Effect::Toast { text, .. } = *said else {
+                panic!("{said:?}")
+            };
+            assert_eq!(text, "Couldn't restore the backup. Nothing was added.");
             assert!(inbox.try_recv().is_err(), "no restart");
         });
     }

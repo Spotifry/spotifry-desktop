@@ -113,6 +113,8 @@ impl FirstLaunch {
         if restored {
             if ui.clicked(go) {
                 HOLD.set(false);
+                // this page isn't drawn again, so it can't tell of a failure any more
+                self.backup = BackupFlow::default();
             }
         } else if out.submitted || ui.clicked(go) {
             self.continue_(cx);
@@ -490,6 +492,31 @@ mod tests {
                 assert!(HOLD.replace(false));
             });
             restarts_once(rt, inbox);
+        });
+    }
+
+    /// The page isn't drawn after Continue, so it must not keep what a late failure has to say.
+    #[test]
+    fn continue_lets_go_of_the_restore() {
+        testkit::with_fake_cx(|cx| {
+            let mut ui = engine::testing::ui_only();
+            let mut p = FirstLaunch::new();
+            p.restored = true;
+            p.backup = crate::pages::backup::tests::endless(cx);
+            HOLD.set(true);
+            cx.settings.mark_first_launch_seen();
+            for n in 0..200 {
+                engine::testing::layout(&mut ui, 1280.0, 800.0, |ui| p.view(ui, cx));
+                engine::testing::advance(&mut ui, 16);
+                if n == 150 {
+                    let r = ui.rect(id("fl.continue")).expect("shown");
+                    engine::testing::pointer(&mut ui, r.x + r.w / 2.0, r.y + r.h / 2.0);
+                    engine::testing::press(&mut ui, Default::default());
+                    engine::testing::release(&mut ui);
+                }
+            }
+            assert!(!HOLD.get());
+            assert!(!p.backup.is_restoring());
         });
     }
 

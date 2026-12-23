@@ -320,3 +320,31 @@ impl engine::App for SpotifryApp {
         false
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::testkit;
+    use engine::App;
+
+    /// Without a frame, as a hidden window draws none.
+    #[test]
+    fn a_wake_restarts_the_services() {
+        let Some(mut win) = engine::testing::fake_window() else {
+            return;
+        };
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        let (old, inbox) = testkit::fake_services(rt.handle());
+        let folder = old.store.paths.root.clone();
+        let post = old.post.clone();
+        let mut app = SpotifryApp::new(testkit::fake_state(), old, inbox);
+        let mut new = Some(testkit::fake_services(rt.handle()).0);
+        app.restart = Some(Box::new(move || Ok(new.take().expect("one restart"))));
+        post.send(Msg::Restart);
+        app.wake(&mut win);
+        app.wake(&mut win);
+        assert_ne!(app.services.as_ref().unwrap().store.paths.root, folder);
+        drop(app);
+        rt.shutdown_background();
+    }
+}
