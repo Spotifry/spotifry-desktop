@@ -60,7 +60,10 @@ fn station_text_is_kept_as_written() {
     let p = PrefsFile::in_memory();
     let f = RadioFavourites::new(p.clone());
     assert_eq!(f.raw(), None);
-    f.set_raw(r#"[{"a": 1}]"#);
+    p.edit()
+        .put_string("radio_favourites", Some(r#"[{"a": 1}]"#))
+        .commit()
+        .unwrap();
     assert_eq!(RadioFavourites::new(p.clone()).raw().as_deref(), Some(r#"[{"a": 1}]"#));
     let l = LastStation::new(p);
     l.set_raw(Some(r#"{"a":1}"#));

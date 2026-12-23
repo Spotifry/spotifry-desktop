@@ -153,15 +153,14 @@ pub fn seeded(now: i64) -> Store {
     for q in ["nova lane", "rain", "slow lights"] {
         s.recent_searches.add(q);
     }
-    s.radio_favourites.set_raw(
-        &serde_json::json!([
-            {"stationuuid": "fake-radio-1", "name": "Harbor FM", "url_resolved": "https://radio.example/harbor",
-             "favicon": "", "country": "Norway", "tags": "chill,ambient", "codec": "MP3", "bitrate": 128},
-            {"stationuuid": "fake-radio-2", "name": "Dune Radio One", "url_resolved": "https://radio.example/dune",
-             "favicon": "", "country": "Chile", "tags": "indie,pop", "codec": "AAC", "bitrate": 96}
-        ])
-        .to_string(),
-    );
+    s.radio_favourites.change(|l| {
+        l.extend([
+            serde_json::json!({"stationuuid": "fake-radio-1", "name": "Harbor FM", "url_resolved": "https://radio.example/harbor",
+             "favicon": "", "country": "Norway", "tags": "chill,ambient", "codec": "MP3", "bitrate": 128}),
+            serde_json::json!({"stationuuid": "fake-radio-2", "name": "Dune Radio One", "url_resolved": "https://radio.example/dune",
+             "favicon": "", "country": "Chile", "tags": "indie,pop", "codec": "AAC", "bitrate": 96}),
+        ]);
+    });
     s.trims
         .edit()
         .put_string("fake00", Some("15000,"))

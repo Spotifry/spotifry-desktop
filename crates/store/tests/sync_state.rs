@@ -227,7 +227,11 @@ fn stored_lists_change_in_place() {
     s.radio_favourites.change(|l| l.push(json!({"stationuuid": "u"})));
     assert_eq!(s.radio_favourites.raw().unwrap(), r#"[{"stationuuid":"u"}]"#);
     // a list that can't be read is not replaced, or sync would remove its entries from the phone
-    s.radio_favourites.set_raw("{broken");
+    s.prefs
+        .edit()
+        .put_string("radio_favourites", Some("{broken"))
+        .commit()
+        .unwrap();
     s.radio_favourites.change(|l| l.clear());
     assert_eq!(s.radio_favourites.raw().unwrap(), "{broken");
 }

@@ -216,7 +216,7 @@ mod tests {
     #[test]
     fn star_round_trip() {
         with_fake_cx(|cx| {
-            cx.store.radio_favourites.set_raw("[]");
+            cx.store.radio_favourites.change(|l| l.clear());
             let s = st("Japan", "jazz");
             toggle_star(cx, &s);
             assert_eq!(starred(cx).len(), 1);
