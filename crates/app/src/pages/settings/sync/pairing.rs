@@ -209,8 +209,8 @@ impl Pairing {
                 ),
             ];
         } else {
-            title = "The code has expired";
-            lead = "Each code works for 2 minutes. Make a new one and scan it with your phone.";
+            title = "This code no longer works";
+            lead = "Make a new one and scan it with your phone.";
             let opts = ItemOpts {
                 clickable: true,
                 ..Default::default()

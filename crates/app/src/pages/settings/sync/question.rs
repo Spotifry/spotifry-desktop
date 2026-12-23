@@ -5,7 +5,7 @@ use crate::pages::dialogs::button;
 use crate::pages::kit::count;
 use crate::{AppCx, SyncCmd};
 use engine::widgets::{Tone, dialog};
-use engine::{El, TextStyle, Ui, col, id, row, text};
+use engine::{El, TextStyle, Ui, col, id, row, sub, text};
 use platform::sync::KeyId;
 use store::Loss;
 
@@ -83,20 +83,19 @@ impl RemovalQuestion {
         let th = *ui.theme();
         let ink = TextStyle::albert(15.0, 400).color(th.ink);
         let lines = losses(&loss);
-        let digits = lines.iter().map(|(n, _)| n.len()).max().unwrap_or(0);
+        let bold = TextStyle::albert(15.0, 700).color(th.ink).tabular().lines(1);
+        let widest = lines
+            .iter()
+            .map(|(n, _)| ui.measure_text(n, &bold).0)
+            .fold(24.0, f32::max);
         let list: Vec<El> = (lines.into_iter())
-            .map(|(n, what)| {
-                let n = text(n, TextStyle::albert(15.0, 700).color(th.ink).tabular().lines(1));
+            .enumerate()
+            .map(|(i, (n, what))| {
+                let n = text(n, bold.clone()).passive(sub(id("sync.loss"), i as u64));
                 row()
                     .gap(14.0)
                     .pad(6.0, 0.0, 6.0, 0.0)
-                    .child(
-                        row()
-                            .w((digits as f32 * 9.0).max(24.0))
-                            .no_shrink()
-                            .justify_end()
-                            .child(n),
-                    )
+                    .child(row().w(widest.ceil()).no_shrink().justify_end().child(n))
                     .child(text(what, ink.clone()))
             })
             .collect();

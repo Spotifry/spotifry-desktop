@@ -276,14 +276,14 @@ fn the_code_goes_once_it_is_used_or_over() {
     let mut d = Desk::opened(showing(108));
     d.show(pairing(PairingState::Expired));
     assert!(!d.h.shows(shown));
-    d.says(&["The code has expired"]);
+    d.says(&["This code no longer works"]);
 
     // its time is up although nothing has said so yet
     let mut d = Desk::opened(showing(100));
     d.show(showing(2));
     assert!(d.h.shows(shown));
     d.h.wait_until("the code to go", |h| !h.shows(shown));
-    d.says(&["The code has expired"]);
+    d.says(&["This code no longer works"]);
     d.silent(&[" left"]);
 }
 
@@ -311,7 +311,11 @@ fn copy_gives_exactly_the_code() {
 #[test]
 fn an_expired_code_leads_to_help_and_a_new_code() {
     let mut d = Desk::opened(pairing(PairingState::Expired));
-    d.says(&["Each code works for 2 minutes.", "Wi-Fi or a firewall may block it."]);
+    d.says(&[
+        "Make a new one and scan it with your phone.",
+        "Wi-Fi or a firewall may block it.",
+    ]);
+    d.silent(&["2 minutes"]);
     d.by_keys(id("sync.help"));
     d.says(&[
         "If your phone can't connect",
@@ -481,7 +485,7 @@ fn a_new_song_leaves_the_pairing_open() {
     for (view, words) in [
         (showing(100), "Scan this with your phone"),
         (confirm(PIXEL, "Pixel 8"), "Do the digits match?"),
-        (pairing(PairingState::Expired), "The code has expired"),
+        (pairing(PairingState::Expired), "This code no longer works"),
     ] {
         d.show(view);
         d.new_song("first");
@@ -687,6 +691,32 @@ fn losses_are_counted_in_words() {
             ("1".into(), "note, trim, artist or station"),
         ]
     );
+}
+
+#[test]
+fn a_lost_count_is_never_cut() {
+    let style = engine::TextStyle::albert(15.0, 700).tabular().lines(1);
+    let needs = |n: &str| engine::testing::ui_only().measure_text(n, &style).0;
+    for (songs, shown) in [(1, "1"), (334, "334"), (1204, "1,204"), (12_345, "12,345")] {
+        let loss = Loss {
+            songs,
+            playlists: 2,
+            notes: 0,
+        };
+        let mut d = Desk::new(SyncView {
+            asking: Some((PIXEL, loss)),
+            ..paired(&[(PIXEL, "Pixel 8")])
+        });
+        d.says(&[shown]);
+        let [big, small] = [0, 1].map(|i| d.h.rect(sub(id("sync.loss"), i)));
+        assert!(
+            big.w >= needs(shown),
+            "{shown} needs {} and has {}",
+            needs(shown),
+            big.w
+        );
+        assert_eq!(big.x + big.w, small.x + small.w, "{shown}");
+    }
 }
 
 #[test]
