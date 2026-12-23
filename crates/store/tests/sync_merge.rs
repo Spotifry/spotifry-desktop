@@ -1009,6 +1009,10 @@ fn sync(peer: &mut Peer, desktop: &mut Device, ignore: &[Side], new_uid: &mut dy
     }
 
     peer.copy = apply_copy(&peer.copy, &m.copy);
+    for op in m.phone.iter().filter(|op| op.new.is_some()) {
+        let k = id(&op.kind, &op.key);
+        assert!(same(&op.kind, peer.copy.get(&k), op.new.as_ref()), "{k:?}");
+    }
     for (k, v) in &peer.phone.items {
         assert!(
             k.0 == "saved" || same(&k.0, peer.copy.get(k), Some(v)),

@@ -71,6 +71,18 @@ impl Device {
             .unwrap()
     }
 
+    /// This device's own copy of the library it shares with `peer`.
+    fn copy(&self, peer: &str) -> Items {
+        self.sql()
+            .prepare("SELECT kind, key, value FROM sync_copy WHERE peer = ?")
+            .unwrap()
+            .query_map([peer], |r| Ok(((r.get(0)?, r.get(1)?), r.get::<_, String>(2)?)))
+            .unwrap()
+            .map(|r| r.unwrap())
+            .map(|(k, v)| (k, serde_json::from_str(&v).unwrap()))
+            .collect()
+    }
+
     fn items(&self, peer: &str) -> Items {
         self.sync_library(peer).unwrap().items
     }
@@ -300,6 +312,7 @@ fn round_trip() {
     everything(&desktop);
     phone.playlist("Phone only", &[C]);
     phone.note(C, "mine", 5);
+    let all = desktop.sync_changes(PHONE).unwrap();
     let r = sync(&phone, &desktop).unwrap();
     assert!(r.want.is_empty());
     assert_settled(&phone, &desktop);
@@ -308,9 +321,39 @@ fn round_trip() {
     assert_eq!(phone.db.song(A).unwrap().unwrap().title, "Title aaaaaaaaaaa");
     assert_eq!(names_in(phone.paths.artist_logos()), 1);
     assert!(desktop.named("Phone only").is_some());
-    // every kind went through the lists of the message format too
-    let text = serde_json::to_string(&r.copy).unwrap();
-    assert_eq!(serde_json::from_str::<Changes>(&text).unwrap(), r.copy);
+    // every kind goes through the lists of the message format too
+    let text = serde_json::to_string(&all).unwrap();
+    assert_eq!(serde_json::from_str::<Changes>(&text).unwrap(), all);
+}
+
+#[test]
+fn a_first_answer_sends_each_row_once() {
+    let (phone, desktop) = new_pair();
+    everything(&desktop);
+    let (p, sent) = plan(&phone, &desktop, PHONE, None);
+    let r = reply(p);
+    assert_eq!(r.copy, Changes::default());
+    let pending: String = desktop
+        .sql()
+        .query_row("SELECT pending FROM sync_peers", [], |r| r.get(0))
+        .unwrap();
+    let mut pending: Value = serde_json::from_str(&pending).unwrap();
+    let kept: Changes = serde_json::from_value(pending["copy"].take()).unwrap();
+    assert_eq!(kept.set.len(), desktop.items(PHONE).len());
+    phone_applies(&phone, &desktop, &r, sent);
+    desktop.sync_done(PHONE, &r.sync_id, 6).unwrap();
+    assert_eq!(phone.copy(DESKTOP), kept.set);
+    assert_eq!(desktop.copy(PHONE), kept.set);
+}
+
+#[test]
+fn a_row_the_phone_gets_no_op_for_stays_in_the_answer() {
+    let (phone, desktop) = synced_pair(everything);
+    phone.note(A, "from the phone", 700);
+    desktop.note(B, "from the desktop", 700);
+    let r = sync(&phone, &desktop).unwrap();
+    assert_eq!(r.copy.set.into_keys().collect::<Vec<_>>(), [key("note", A)]);
+    assert_eq!(phone.copy(DESKTOP), desktop.copy(PHONE));
 }
 
 #[test]
@@ -2258,6 +2301,33 @@ fn what_cannot_be_stored_stays_on_the_other_side() {
 }
 
 #[test]
+fn what_the_phone_cannot_store_keeps_its_old_row_in_the_copy() {
+    // the two copies hold different logos, so `old` is adjusted
+    let (phone, desktop) = differing_pair(true);
+    let (style, add_on) = (key("artistName", "daft punk"), key("addOn", "http://a.example/x"));
+    let before = phone.copy(DESKTOP);
+    assert_ne!(before[&style], desktop.copy(PHONE)[&style]);
+    set_style(&desktop, "comic");
+    let refused = json!([{"key": "k", "base": add_on.1, "name": "N"}]).to_string();
+    desktop
+        .prefs
+        .edit()
+        .put_string("add_ons", Some(&refused))
+        .commit()
+        .unwrap();
+    let (p, sent) = plan(&phone, &desktop, PHONE, None);
+    let mut r = reply(p);
+    // the desktop's own lines can't hold a tab
+    let op = r.ops.iter_mut().find(|op| op.kind == "artistName").unwrap();
+    op.new.as_mut().unwrap()["style"] = json!("a\tb");
+    assert!(r.ops.iter().any(|op| key(&op.kind, &op.key) == add_on));
+    phone_applies(&phone, &desktop, &r, sent);
+    let after = phone.copy(DESKTOP);
+    assert_eq!(after[&style], before[&style]);
+    assert!(!after.contains_key(&add_on));
+}
+
+#[test]
 fn an_artist_with_another_key_is_accepted_and_left_there() {
     let (phone, desktop) = synced_pair(everything);
     let mut out = phone.sync_send(DESKTOP, false).unwrap();
@@ -2605,16 +2675,7 @@ fn apply_samples() {
             assert_eq!(got.get(k), want.get(k), "{name}: {k:?}");
         }
         if let Some(copy) = f.get("copy") {
-            let rows: Items = d
-                .sql()
-                .prepare("SELECT kind, key, value FROM sync_copy")
-                .unwrap()
-                .query_map([], |r| Ok(((r.get(0)?, r.get(1)?), r.get::<_, String>(2)?)))
-                .unwrap()
-                .map(|r| r.unwrap())
-                .map(|(k, v)| (k, serde_json::from_str(&v).unwrap()))
-                .collect();
-            assert_eq!(rows, items_of(copy).into_iter().collect(), "{name}");
+            assert_eq!(d.copy(PHONE), items_of(copy).into_iter().collect(), "{name}");
         }
         names.push(name);
     }
@@ -2745,6 +2806,24 @@ fn with_uids(items: Items, assign: &BTreeMap<String, String>) -> Items {
     items.into_iter().map(|(k, v)| (rename(k), v)).collect()
 }
 
+/// `sync_with`, checking that the answer alone gives the phone the desktop's copy.
+fn sync_checked(phone: &Device, desktop: &Device, peer: &str, between: impl FnOnce()) -> Option<Reply> {
+    let r = sync_with(phone, desktop, peer, between)?;
+    let by_id = |k: &Key, v: &Value| if k.0 == "cleared" { v["id"].clone() } else { v.clone() };
+    let copies = [phone.copy(DESKTOP), desktop.copy(peer)]
+        .map(|c| c.iter().map(|(k, v)| (k.clone(), by_id(k, v))).collect::<Items>());
+    for k in copies[0].keys().chain(copies[1].keys()) {
+        assert_eq!(copies[0].get(k), copies[1].get(k), "{k:?}");
+    }
+    for op in &r.ops {
+        let k = key(&op.kind, &op.key);
+        if let Some(new) = &op.new {
+            assert_eq!(copies[1].get(&k), Some(&by_id(&k, new)), "{k:?}");
+        }
+    }
+    Some(r)
+}
+
 #[test]
 fn random_round_trips() {
     const SEED: u64 = 20261224;
@@ -2763,7 +2842,7 @@ fn random_round_trips() {
         for (phone, peer) in phones.iter().zip([PHONE, PHONE_2]) {
             phone.sync_add_peer(DESKTOP, "pc").unwrap();
             desktop.sync_add_peer(peer, "x").unwrap();
-            sync_with(phone, &desktop, peer, || {}).unwrap();
+            sync_checked(phone, &desktop, peer, || {}).unwrap();
         }
         let (mut n, mut plays) = (0, 0);
         for _ in 0..rng.random_range(1..4) {
@@ -2777,13 +2856,13 @@ fn random_round_trips() {
             }
             let start = [phone.items(DESKTOP), desktop.items(peer)];
             let mut end = [Items::new(), Items::new()];
-            let done = sync_with(phone, &desktop, peer, || {
+            let done = sync_checked(phone, &desktop, peer, || {
                 for _ in 0..rng.random_range(0..5) {
                     plays += act(phone, &mut rng, &mut n, bases[turn], clears);
                     plays += act(&desktop, &mut rng, &mut n, bases[2], clears);
                 }
                 if rng.random_bool(0.3) {
-                    sync_with(other, &desktop, other_peer, || {});
+                    sync_checked(other, &desktop, other_peer, || {});
                 }
                 end = [phone.items(DESKTOP), desktop.items(peer)];
             });
@@ -2807,7 +2886,7 @@ fn random_round_trips() {
                     );
                 }
             }
-            sync_with(phone, &desktop, peer, || {});
+            sync_checked(phone, &desktop, peer, || {});
             let things = |e: &BTreeMap<(Key, String), Value>| e.keys().map(thing).collect::<BTreeSet<_>>();
             let touched = [things(&phone_edits), things(&desktop_edits)];
             for (side, edits) in [&phone_edits, &desktop_edits].into_iter().enumerate() {
@@ -2823,8 +2902,8 @@ fn random_round_trips() {
         }
         for round in 0.. {
             assert!(round < 5, "run {run} never settles");
-            let a = sync_with(&phones[0], &desktop, PHONE, || {});
-            let b = sync_with(&phones[1], &desktop, PHONE_2, || {});
+            let a = sync_checked(&phones[0], &desktop, PHONE, || {});
+            let b = sync_checked(&phones[1], &desktop, PHONE_2, || {});
             if a.is_none() && b.is_none() {
                 break;
             }

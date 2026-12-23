@@ -11,7 +11,7 @@ use rusqlite::{Connection, OptionalExtension, params};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard};
 
@@ -22,6 +22,7 @@ const REPLACED: &str = "this sync was replaced by a newer one";
 pub struct Reply {
     pub sync_id: String,
     pub ops: Vec<Op>,
+    /// Its `set` leaves out the rows that `ops` hold.
     pub copy: Changes,
     pub assign: BTreeMap<String, String>,
     pub songs: Vec<Song>,
@@ -405,8 +406,8 @@ impl Store {
                     .collect();
                 let reply = Reply {
                     sync_id: random_id(),
+                    copy: without_sent(&m.copy, &m.phone),
                     ops: m.phone,
-                    copy: m.copy.clone(),
                     assign: m.assign_phone,
                     songs: Vec::new(),
                     want: Vec::new(),
@@ -529,11 +530,15 @@ impl Store {
         let mut had = self.db.read(|c| super::sync_copy_in(c, peer))?;
         had.extend(out.changes.set);
         for op in &mut r.ops {
+            let k = id(&op.kind, &op.key);
             // after a picture nobody has, the desktop's copy, and so `old`, can hold another one than this device had
-            if let (Some(old), Some(had)) = (&mut op.old, had.get(&id(&op.kind, &op.key))) {
+            if let (Some(old), Some(had)) = (&mut op.old, had.get(&k)) {
                 for field in Place::of(&op.kind).iter().map(|p| p.field()) {
                     old[field] = had[field].clone();
                 }
+            }
+            if let Some(new) = op.new.as_ref().filter(|_| !r.copy.gone.contains(&k)) {
+                r.copy.set.entry(k).or_insert_with(|| new.clone());
             }
         }
         let p = Pending {
@@ -671,6 +676,23 @@ impl Store {
         })?;
         self.finish_leftovers()?;
         self.clean_staged()
+    }
+}
+
+/// `copy` without the rows that `ops` hold too: with both, the first answer for a large library is too big for the phone.
+fn without_sent(copy: &Changes, ops: &[Op]) -> Changes {
+    let sent: HashMap<_, _> = ops
+        .iter()
+        .filter_map(|op| Some(((&op.kind, &op.key), op.new.as_ref()?)))
+        .collect();
+    let set = copy
+        .set
+        .iter()
+        .filter(|((kind, key), v)| sent.get(&(kind, key)) != Some(v));
+    Changes {
+        set: set.map(|(k, v)| (k.clone(), v.clone())).collect(),
+        gone: copy.gone.clone(),
+        ..Changes::default()
     }
 }
 
