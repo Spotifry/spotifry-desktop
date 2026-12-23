@@ -13,6 +13,7 @@ pub use apply::{Outgoing, Plan, Reply, Sent};
 pub(crate) use items::PictureHashes;
 pub use merge::{Loss, Merged, Op, Side, loss, merge};
 pub(crate) use outside::{stored_list, write_line};
+pub(crate) use state::NoNews;
 pub use state::SyncPeer;
 
 use crate::db::songs::songs_by_ids_in;
@@ -360,8 +361,8 @@ impl Store {
         self.db.snapshot(|c| Ok(self.changes_in(c, peer)?.0))
     }
 
-    /// `sync_changes` and the library it saw. The same rules as for `library_in`.
-    fn changes_in(&self, c: &Connection, peer: &str) -> rusqlite::Result<(Changes, Library)> {
+    /// `sync_changes`, and the library and the copy it saw. The same rules as for `library_in`.
+    fn changes_in(&self, c: &Connection, peer: &str) -> rusqlite::Result<(Changes, Library, Items)> {
         let (copy, library, local_before) = self.compared_in(c, peer)?;
         let mut changes = differences(&copy, &library, &local_before);
         // the other side doesn't know a playlist without a uid, so it can't remove it
@@ -373,12 +374,13 @@ impl Store {
             .map(|id| SongId(id.to_string()))
             .collect();
         changes.songs = details_in(c, ids)?;
-        Ok((changes, library))
+        Ok((changes, library, copy))
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use super::Items;
     use crate::{DataPaths, Store};
 
     #[test]
@@ -390,9 +392,9 @@ mod tests {
         store
             .db
             .snapshot(|c| {
-                let before = store.library_in(c, "p")?;
+                let before = store.library_in(c, "p", &Items::new())?;
                 other.execute("INSERT INTO playlist_songs VALUES (1, 'a', 0, 1)", [])?;
-                assert_eq!(store.library_in(c, "p")?, before);
+                assert_eq!(store.library_in(c, "p", &Items::new())?, before);
                 Ok(())
             })
             .unwrap();

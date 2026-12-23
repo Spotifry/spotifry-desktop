@@ -64,6 +64,7 @@ pub struct Store {
     pub listen_log: ListenLog,
     pictures: sync::PictureHashes,
     questions: sync::Questions,
+    no_news: sync::NoNews,
     /// Keeps the temp folder of `in_memory` alive as long as any clone of the store.
     _folder: Option<std::sync::Arc<tempfile::TempDir>>,
 }
@@ -93,6 +94,7 @@ impl Store {
             paths,
             pictures: Default::default(),
             questions: Default::default(),
+            no_news: Default::default(),
             _folder: None,
         })
     }
@@ -138,6 +140,7 @@ impl Store {
             paths,
             pictures: Default::default(),
             questions: Default::default(),
+            no_news: Default::default(),
             _folder: Some(std::sync::Arc::new(dir)),
         }
     }

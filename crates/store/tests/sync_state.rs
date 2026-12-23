@@ -252,3 +252,131 @@ fn edits_at_the_same_moment_are_all_kept() {
     let stations: Vec<serde_json::Value> = serde_json::from_str(&s.radio_favourites.raw().unwrap()).unwrap();
     assert_eq!(stations.len(), 400);
 }
+
+const JPEG: &[u8] = &[0xFF, 0xD8, 0xFF, 0xE0, 1];
+
+/// A write that doesn't come through the app's own connection.
+fn sql(s: &Store, statement: &str) {
+    let c = rusqlite::Connection::open(s.paths.music_db()).unwrap();
+    c.execute_batch(statement).unwrap();
+}
+
+#[test]
+fn every_change_after_no_news_is_news() {
+    type Change = fn(&Store, model::PlaylistId);
+    fn text(s: &Store, key: &str, value: &str) {
+        s.prefs.edit().put_string(key, Some(value)).commit().unwrap();
+    }
+    let changes: &[(&str, Change)] = &[
+        ("playlist", |s, _| _ = s.db.create_playlist("New", 1).unwrap()),
+        ("playlist name", |s, p| s.db.rename_playlist(p, "Renamed").unwrap()),
+        ("playlist gone", |s, p| s.db.delete_playlist(p).unwrap()),
+        ("member", |s, p| s.db.add_to_playlist(p, "bbb", 1).unwrap()),
+        ("order", |s, p| {
+            let ids = [SongId("ccc".into()), SongId("aaa".into())];
+            s.db.set_playlist_order(p, &ids).unwrap()
+        }),
+        ("saved", |s, _| {
+            s.db.mark_saved("aaa", "/m/a.m4a".as_ref(), None, 5).unwrap()
+        }),
+        ("note", |s, _| note(s, "bbb")),
+        ("note gone", |s, _| s.db.delete_note("aaa").unwrap()),
+        ("play", |s, _| s.db.count_play("aaa", 5).unwrap()),
+        ("listen", |s, _| {
+            let l = Listen {
+                started_at: 5,
+                song_id: SongId("aaa".into()),
+                seconds_heard: 50,
+                skipped: false,
+            };
+            s.db.insert_listen(&l).unwrap()
+        }),
+        ("history", |s, _| s.db.record_played(&song("aaa"), 10).unwrap()),
+        ("cleared", |s, _| s.db.clear_listening().unwrap()),
+        ("name", |s, _| text(s, "user_name", "Ana")),
+        ("bio", |s, _| text(s, "user_bio", "Loud")),
+        ("frame", |s, _| text(s, "user_frame", "vinyl")),
+        ("artist", |s, _| s.settings.change_picked_artists(&[], &[artist("New")])),
+        ("artist name", |s, _| text(s, "artist_names", "abba\tposter\tcomic\t\t")),
+        ("not suggested", |s, _| s.settings.set_not_suggested("bbb", true)),
+        ("add-on", |s, _| {
+            s.settings
+                .change_add_ons(|l| l.push(json!({"key": "one", "base": "https://a.example/one", "name": "One"})))
+        }),
+        ("station", |s, _| {
+            s.radio_favourites
+                .change(|l| l.push(json!({"stationuuid": "s1", "name": "FM", "url": "https://r.example/h"})))
+        }),
+        ("lyrics shift", |s, _| s.settings.set_lyrics_shift("aaa", -250)),
+        ("lyrics pick", |s, _| s.settings.set_lyrics_pick("aaa", Some("Deezer"))),
+        ("trim", |s, _| {
+            s.trims.edit().put_string("aaa", Some("1000,2000")).commit().unwrap()
+        }),
+        ("other cover", |s, p| {
+            std::fs::write(s.paths.playlist_covers().join("d.jpg"), [JPEG, b"d"].concat()).unwrap();
+            s.db.set_cover(p, Some("d.jpg")).unwrap()
+        }),
+        ("cover file replaced", |s, _| {
+            std::fs::write(s.paths.playlist_covers().join("c.jpg"), [JPEG, b"new"].concat()).unwrap()
+        }),
+        ("missing cover file comes back", |s, _| {
+            std::fs::write(s.paths.playlist_covers().join("late.jpg"), [JPEG, b"late"].concat()).unwrap()
+        }),
+        ("another connection", |s, _| {
+            sql(s, "UPDATE song_notes SET text = 'other'")
+        }),
+        ("copy", |s, _| sql(s, "DELETE FROM sync_copy WHERE kind = 'note'")),
+        ("left-over record", |s, _| {
+            sql(s, "INSERT INTO sync_todo (body) VALUES ('{}')")
+        }),
+        ("planned sync", |s, _| sql(s, "UPDATE sync_peers SET pending = '{}'")),
+        ("settings stamp", |s, _| {
+            s.prefs.edit().remove(&format!("sync_stamp_{PHONE}")).commit().unwrap()
+        }),
+        ("trims stamp", |s, _| {
+            s.trims.edit().remove(&format!("sync_stamp_{PHONE}")).commit().unwrap()
+        }),
+    ];
+    for (what, change) in changes {
+        let (phone, pc, _dirs) = synced();
+        let p = pc.db.create_playlist("Trip", 1).unwrap();
+        for id in ["aaa", "bbb", "ccc"] {
+            pc.db.upsert_song(&song(id)).unwrap();
+        }
+        for id in ["aaa", "ccc"] {
+            pc.db.add_to_playlist(p, id, 1).unwrap();
+        }
+        std::fs::create_dir_all(pc.paths.playlist_covers()).unwrap();
+        std::fs::write(pc.paths.playlist_covers().join("c.jpg"), JPEG).unwrap();
+        pc.db.set_cover(p, Some("c.jpg")).unwrap();
+        let q = pc.db.create_playlist("Lost cover", 1).unwrap();
+        pc.db.set_cover(q, Some("late.jpg")).unwrap();
+        let (id, _) = plan(&phone, &pc);
+        phone.sync_done(PC, &id, 8).unwrap();
+        pc.sync_done(PHONE, &id, 8).unwrap();
+        for _ in 0..2 {
+            assert_eq!(pc.sync_news(PHONE).unwrap(), (Some(id.clone()), false), "{what}");
+        }
+        change(&pc, p);
+        for _ in 0..2 {
+            assert!(pc.sync_news(PHONE).unwrap().1, "{what}");
+        }
+    }
+}
+
+#[test]
+fn no_news_is_remembered_for_one_phone_and_ends_with_its_pairing() {
+    let (_, pc, _dirs) = synced();
+    pc.sync_use_key("k1").unwrap();
+    assert!(pc.sync_news(PHONE).is_err(), "another key");
+
+    let (_, pc, _dirs) = synced();
+    pc.sync_add_peer("b2b2", "Other").unwrap();
+    assert!(!pc.sync_news(PHONE).unwrap().1);
+    assert!(pc.sync_news("b2b2").unwrap().1);
+    assert!(!pc.sync_news(PHONE).unwrap().1);
+    pc.sync_forget_peer(PHONE).unwrap();
+    assert!(pc.sync_news(PHONE).is_err());
+    pc.sync_add_peer(PHONE, "Pixel").unwrap();
+    assert_eq!(pc.sync_news(PHONE).unwrap(), (None, true));
+}

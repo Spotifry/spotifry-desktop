@@ -29,7 +29,7 @@ impl Store {
                 params![peer, uid, local.strip_prefix("new:").and_then(|n| n.parse::<i64>().ok())],
             )?;
         }
-        let library = self.library_in(tx, peer)?;
+        let library = self.library_in(tx, peer, &super::sync_copy_in(tx, peer)?)?;
         let now = &library.items;
         for s in &p.copy.songs {
             add_details(tx, s)?;

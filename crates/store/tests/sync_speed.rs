@@ -101,7 +101,10 @@ fn a_very_large_library() {
     pc.sync_add_peer(PHONE, "Pixel").unwrap();
     sync("first", &phone, &pc);
 
-    for _ in 0..3 {
+    for round in ["first", "idle", "after a change"] {
+        if round == "after a change" {
+            pc.db.count_play(&song(9), 1_900_000).unwrap();
+        }
         // another thread asks for the lock over and over, as the screens would
         let stop = std::sync::atomic::AtomicBool::new(false);
         std::thread::scope(|t| {
@@ -115,7 +118,7 @@ fn a_very_large_library() {
                 }
                 longest
             });
-            let (_, news) = timed("light check", || pc.sync_news(PHONE).unwrap());
+            let (_, news) = timed(&format!("light check, {round}"), || pc.sync_news(PHONE).unwrap());
             stop.store(true, std::sync::atomic::Ordering::Relaxed);
             println!(
                 "light check: news {news}, longest wait for the database {:.0} ms",
@@ -130,5 +133,4 @@ fn a_very_large_library() {
             .unwrap();
     }
     sync("later", &phone, &pc);
-    timed("light check", || pc.sync_news(PHONE).unwrap());
 }

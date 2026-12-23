@@ -335,8 +335,7 @@ impl Store {
         let mut pending = None;
         let mut plan = self.db.write_quietly(|tx| {
             tx.execute("UPDATE sync_peers SET pending = NULL WHERE peer = ?", [peer])?;
-            let (desktop, library) = self.changes_in(tx, peer)?;
-            let copy = super::sync_copy_in(tx, peer)?;
+            let (desktop, library, copy) = self.changes_in(tx, peer)?;
             let merged = |ignore: &[Side]| merge(&copy, &phone, &desktop, first, ignore, &mut random_id);
             let mut m = merged(&[]);
             let mut ignore = Vec::new();
@@ -462,7 +461,7 @@ impl Store {
             self.start_over(peer)?;
         }
         self.cache_pictures()?;
-        let (changes, library) = self.db.snapshot(|c| self.changes_in(c, peer))?;
+        let (changes, library, _) = self.db.snapshot(|c| self.changes_in(c, peer))?;
         Ok(Outgoing {
             sync_id,
             changes,

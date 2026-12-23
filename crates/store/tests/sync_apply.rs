@@ -1666,6 +1666,54 @@ fn restore_never_removes_on_the_phone() {
     assert_settled(&phone, &desktop_2);
 }
 
+/// What was deleted since the backup comes back on both, and what is newer on the phone stays and arrives here.
+#[test]
+fn an_older_backup_brings_back_deletions_and_keeps_newer_items() {
+    let (phone, desktop) = synced_pair(everything);
+    let old = desktop.backups("test").build(1).unwrap();
+
+    phone.playlist("Gym", &[C]);
+    phone.note(C, "new", 900);
+    phone.note(A, "edited", 950);
+    phone.settings.set_name("Ana");
+    phone.db.delete_playlist(phone.named("Road  trip ").unwrap()).unwrap();
+    phone.radio_favourites.change(|l| l.clear());
+    phone.trims.edit().remove(A).commit().unwrap();
+    sync(&phone, &desktop).unwrap();
+    assert_settled(&phone, &desktop);
+    // and one that never reached this computer
+    phone.note(B, "not synced yet", 960);
+
+    desktop.backups("test").restore(&old, 5).unwrap();
+    assert_eq!(desktop.settings.name(), "Sam");
+    sync(&phone, &desktop).unwrap();
+    for d in [&phone, &desktop] {
+        assert!(d.named("Road  trip ").is_some() && d.named("Gym").is_some());
+        assert_eq!(d.db.note(A).unwrap().as_deref(), Some("edited"));
+        assert_eq!(d.db.note(B).unwrap().as_deref(), Some("not synced yet"));
+        assert_eq!(d.db.note(C).unwrap().as_deref(), Some("new"));
+        assert_eq!(d.settings.name(), "Ana");
+        assert!(d.radio_favourites.raw().unwrap().contains("Harbor FM"));
+        assert_eq!(d.trims.get_string(A).as_deref(), Some("1000,2000"));
+    }
+    assert_settled(&phone, &desktop);
+}
+
+/// Listening cleared since the backup: the restored listens are here again, and the next sync adds them to the phone.
+#[test]
+fn an_older_backup_brings_back_cleared_listening() {
+    let (phone, desktop) = synced_pair(everything);
+    let old = desktop.backups("test").build(1).unwrap();
+    phone.db.clear_listening().unwrap();
+    sync(&phone, &desktop).unwrap();
+    assert_eq!((desktop.count("listens"), phone.count("listens")), (0, 0));
+    desktop.backups("test").restore(&old, 5).unwrap();
+    assert_eq!(desktop.count("listens"), 1);
+    sync(&phone, &desktop).unwrap();
+    assert_eq!((desktop.count("listens"), phone.count("listens")), (1, 1));
+    assert_settled(&phone, &desktop);
+}
+
 #[test]
 fn leftovers_do_not_stamp_a_lost_file() {
     let (phone, mut desktop) = synced_pair(everything);

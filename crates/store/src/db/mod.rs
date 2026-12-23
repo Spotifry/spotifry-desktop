@@ -106,6 +106,15 @@ impl Db {
         Ok(f(&c)?)
     }
 
+    /// Changes with every write, whichever connection made it: the first number counts this connection's rows, the
+    /// second changes when another one commits.
+    pub(crate) fn writes(&self) -> Result<(i64, i64)> {
+        self.read(|c| {
+            let own = c.query_row("SELECT total_changes()", [], |r| r.get(0))?;
+            Ok((own, c.pragma_query_value(None, "data_version", |r| r.get(0))?))
+        })
+    }
+
     /// Like `read`, in one transaction, so no edit lands between two queries of `f`.
     pub(crate) fn snapshot<T>(&self, f: impl FnOnce(&Connection) -> rusqlite::Result<T>) -> Result<T> {
         self.read(|c| f(&*c.unchecked_transaction()?))

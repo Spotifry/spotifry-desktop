@@ -19,6 +19,14 @@ use std::time::SystemTime;
 /// Hashes of picture files by path, with the size and time they had; `None` for a file that can't be sent.
 pub(crate) type PictureHashes = Arc<Mutex<HashMap<PathBuf, (u64, SystemTime, Option<String>)>>>;
 
+/// Picture files with the size and time they had; `None` for one that isn't there.
+pub(crate) type PictureStates = Vec<(PathBuf, Option<(u64, SystemTime)>)>;
+
+pub(super) fn file_state(path: &Path) -> Option<(u64, SystemTime)> {
+    let meta = std::fs::metadata(path).ok().filter(std::fs::Metadata::is_file)?;
+    Some((meta.len(), meta.modified().ok()?))
+}
+
 /// The readable entries of a stored setting, and whether any of it couldn't be read.
 fn entries<T>(stored: Option<&PrefValue>, read: impl Fn(&str) -> Option<Vec<Option<T>>>) -> (Vec<T>, bool) {
     let all = match stored {
@@ -66,11 +74,7 @@ impl Store {
     /// The hash of `dir/name`, read from disk only when its size or time changed.
     pub(super) fn picture_hash(&self, dir: &Path, name: &str, ok: fn(&[u8]) -> bool) -> Option<String> {
         let path = dir.join(Some(name).filter(|n| is_plain_file_name(n))?);
-        let meta = std::fs::metadata(&path).ok()?;
-        if !meta.is_file() || meta.len() > MAX_COVER_BYTES as u64 {
-            return None;
-        }
-        let (len, time) = (meta.len(), meta.modified().ok()?);
+        let (len, time) = file_state(&path).filter(|(len, _)| *len <= MAX_COVER_BYTES as u64)?;
         let cache = || self.pictures.lock().unwrap_or_else(|e| e.into_inner());
         if let Some((_, _, hash)) = cache().get(&path).filter(|c| (c.0, c.1) == (len, time)) {
             return hash.clone();
@@ -92,32 +96,38 @@ impl Store {
             .unwrap_or(Value::Null)
     }
 
-    /// Hashes the library's pictures, so that `library_in` only has to stat them under the database lock.
-    pub(crate) fn cache_pictures(&self) -> Result<()> {
+    /// Hashes the library's pictures, so that `library_in` only has to stat them under the database lock. Returns each
+    /// file as it was before it was read.
+    pub(crate) fn cache_pictures(&self) -> Result<PictureStates> {
+        let mut states = Vec::new();
+        let mut look = |dir: PathBuf, name: &str, ok| {
+            let path = dir.join(name);
+            states.push((path.clone(), file_state(&path)));
+            self.picture_hash(&dir, name, ok);
+        };
         for p in self.db.all_playlists()? {
             if let Some(n) = p.cover {
-                self.picture_hash(&self.paths.playlist_covers(), &n, is_jpeg);
+                look(self.paths.playlist_covers(), &n, is_jpeg);
             }
             if let Some(n) = p.name_logo {
-                self.picture_hash(&self.paths.playlist_logos(), &n, is_png);
+                look(self.paths.playlist_logos(), &n, is_png);
             }
         }
         for [.., file, _] in line_entries::<5>(self.prefs.get("artist_names").as_ref()).0 {
-            self.picture_hash(&self.paths.artist_logos(), &file, is_png);
+            look(self.paths.artist_logos(), &file, is_png);
         }
-        Ok(())
+        Ok(states)
     }
 
     /// `peer` is the phone's key id; it decides the playlist uids and the hashes of missing pictures.
     pub fn sync_library(&self, peer: &str) -> Result<Library> {
         self.cache_pictures()?;
-        self.db.snapshot(|c| self.library_in(c, peer))
+        self.db.snapshot(|c| self.library_in(c, peer, &sync_copy_in(c, peer)?))
     }
 
     /// `sync_library` on a connection the caller holds; it must not call back into `self.db`, which is locked.
-    /// Call `cache_pictures` before taking the lock.
-    pub(crate) fn library_in(&self, c: &Connection, peer: &str) -> rusqlite::Result<Library> {
-        let copy = sync_copy_in(c, peer)?;
+    /// Call `cache_pictures` before taking the lock. `copy` is `sync_copy_in` for the same peer.
+    pub(crate) fn library_in(&self, c: &Connection, peer: &str, copy: &Items) -> rusqlite::Result<Library> {
         let before = |kind: &str, key: &str, field: &str| copy.get(&(kind.into(), key.into())).map(|v| &v[field]);
         let mut items = Items::new();
         let mut local_counts = BTreeMap::new();
