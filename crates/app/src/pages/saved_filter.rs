@@ -152,7 +152,7 @@ fn songs(n: u32) -> String {
     format!("{n} {}", if n == 1 { "song" } else { "songs" })
 }
 
-/// The card above the list after a backup was restored: title, line and buttons; `None` when nothing waits.
+/// The card above the list after a backup was restored or a sync brought saved songs: title, line and buttons; `None` when nothing waits.
 pub fn restore_card(v: &RestoreView) -> Option<(String, String, Vec<RestoreButton>)> {
     use store::RestoreStatus as S;
     let n = v.ids.len() as u32;
@@ -181,11 +181,13 @@ pub fn restore_card(v: &RestoreView) -> Option<(String, String, Vec<RestoreButto
             "Check your connection, then try again.".to_string(),
         ),
         S::Idle => (
-            format!(
-                "{n} {} saved in your backup",
-                if n == 1 { "song was" } else { "songs were" }
-            ),
-            "Their music files didn't come with the backup. Download them to play without internet.".to_string(),
+            format!("{} {} waiting to download", songs(n), if n == 1 { "is" } else { "are" }),
+            if n == 1 {
+                "Its music file isn't on this computer. Download it to play without internet."
+            } else {
+                "Their music files aren't on this computer. Download them to play without internet."
+            }
+            .to_string(),
         ),
     };
     Some((

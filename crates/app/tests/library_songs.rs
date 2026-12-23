@@ -119,7 +119,17 @@ fn restore_lines() {
         "1 song didn't download"
     );
     let idle = restore_card(&view(3, None)).unwrap();
-    assert_eq!(idle.0, "3 songs were saved in your backup");
+    assert_eq!(idle.0, "3 songs are waiting to download");
+    assert_eq!(
+        idle.1,
+        "Their music files aren't on this computer. Download them to play without internet."
+    );
+    let one = restore_card(&view(1, None)).unwrap();
+    assert_eq!(one.0, "1 song is waiting to download");
+    assert_eq!(
+        one.1,
+        "Its music file isn't on this computer. Download it to play without internet."
+    );
     assert_eq!(idle.2.last().unwrap().label, "Download 3 songs");
     assert_eq!(restore_card(&view(0, None)), None);
 }
