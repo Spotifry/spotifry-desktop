@@ -181,14 +181,20 @@ pub fn remove_add_on(cx: &AppCx, key: &str) {
 }
 
 pub fn add_add_on(cx: &AppCx, a: AddOn) {
-    let (mut order, _) = load(cx);
-    let origin = a.origin();
+    let (mut order, had) = load(cx);
+    // a second one with this link would ask the same add-on twice
+    let is_it = |key: &str, base: &str| key == a.key || base == a.base;
+    order.retain(|o| !had.iter().any(|x| is_it(&x.key, &x.base) && x.origin() == *o));
+    order.push(a.origin());
     cx.settings.change_add_ons(|list| {
-        list.retain(|x| x["key"] != a.key);
+        list.retain(|x| {
+            !is_it(
+                x["key"].as_str().unwrap_or_default(),
+                x["base"].as_str().unwrap_or_default(),
+            )
+        });
         list.push(add_on_json(&a));
     });
-    order.retain(|o| *o != origin);
-    order.push(origin);
     write_order(cx, &order);
 }
 
@@ -587,7 +593,7 @@ mod tests {
     fn addon(name: &str) -> AddOn {
         AddOn {
             key: name.to_lowercase(),
-            base: "https://h.net".into(),
+            base: format!("https://{name}.net"),
             name: name.into(),
             version: "1".into(),
             on: true,
@@ -657,6 +663,24 @@ mod tests {
             assert_eq!(
                 cx.settings.lossless_order_raw().as_deref(),
                 Some(r#"["monochrome","addon-b"]"#)
+            );
+        });
+    }
+
+    #[test]
+    fn the_same_link_is_kept_once() {
+        testkit::with_fake_cx(|cx| {
+            add_add_on(cx, addon("A"));
+            add_add_on(cx, addon("B"));
+            let again = AddOn {
+                key: "a-2".into(),
+                ..addon("A")
+            };
+            add_add_on(cx, again.clone());
+            assert_eq!(load(cx).1, [addon("B"), again]);
+            assert_eq!(
+                cx.settings.lossless_order_raw().as_deref(),
+                Some(r#"["monochrome","addon-b","addon-a-2"]"#)
             );
         });
     }
