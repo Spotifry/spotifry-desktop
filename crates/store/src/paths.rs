@@ -75,7 +75,7 @@ impl DataPaths {
         playlist_covers => "playlist_covers", playlist_logos => "playlist_logos",
         artist_logos => "artist_logos", autoeq_dir => "autoeq", bot_rules => "discord-bot-rules.json",
         bot_token => "discord-bot.token", app_lock => "app.lock", app_port => "app.port",
-        sync_key => "sync.key",
+        sync_key => "sync.key", loudness => "loudness.json",
     }
 
     /// Replay copies are cache, so on Windows they live under the local app data folder.

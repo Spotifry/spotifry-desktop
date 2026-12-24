@@ -254,6 +254,7 @@ impl Services {
                 }),
                 trims: audio::TrimStore::new(Box::new(PrefsAdapter(store.trims.clone()))),
                 smart_trims: audio::SmartTrims::new(Box::new(PrefsAdapter(store.smart_trims.clone()))),
+                levels: audio::LevelStore::new(Box::new(PrefsAdapter(store.loudness.clone()))),
                 replay: replay.clone(),
                 better,
                 buffered_ahead_ms: buffered,

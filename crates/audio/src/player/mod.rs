@@ -13,6 +13,7 @@ use crate::dsp::FineTuneSetting;
 use crate::dsp::spectrum::SpectrumTap;
 use crate::engine::{Engine, EngineCommand, EngineEvent, VoiceDsp, VoiceSource, VoiceSpec};
 use crate::eq::EqDesignInput;
+use crate::levels::{LevelStore, SongLevel};
 use crate::output::device::Output;
 use crate::output::{
     DEVICE_CHECK, Marker, MixSettings, OUTPUT_GIVE_UP, OUTPUT_RETRY, OutputStage, OutputWatch, PICKED_CHECK,
@@ -211,6 +212,7 @@ pub struct PlayerDeps {
     pub library: Arc<dyn PlayerLibrary>,
     pub trims: TrimStore,
     pub smart_trims: SmartTrims,
+    pub levels: LevelStore,
     pub replay: Arc<ReplayStore>,
     pub better: Arc<BetterCopies>,
     /// Shared with `BetterCopies`.
@@ -461,6 +463,9 @@ fn file_bitrate(path: &std::path::Path, secs: u32) -> Option<f64> {
 struct Actor {
     ctx: Arc<Ctx>,
     trims: TrimStore,
+    levels: LevelStore,
+    /// The playing song's level as measured so far, with its id and origin: a new list replaces the queue before this is saved.
+    level: Option<(String, Option<String>, SongLevel)>,
     q: Queue,
     engine: std::sync::mpsc::Sender<EngineCommand>,
     engine_tx: mpsc::UnboundedSender<EngineEvent>,
@@ -567,6 +572,8 @@ pub fn spawn_player(
             grids: Grids::default(),
         }),
         trims: deps.trims,
+        levels: deps.levels,
+        level: None,
         q: Queue::default(),
         engine,
         engine_tx,
@@ -679,6 +686,7 @@ impl Actor {
             }
             self.publish();
         }
+        self.save_level();
         self.save_queue();
         self.send(EngineCommand::Stop);
     }
@@ -720,6 +728,16 @@ impl Actor {
             self.ctx.smart_trims.get(&song.id),
             self.sound.smart_trim,
         )
+    }
+
+    fn level_of(&self, song: &Song, meta: &Meta) -> Option<SongLevel> {
+        self.levels.get(&song.id.0, meta.origin.as_deref())
+    }
+
+    fn save_level(&mut self) {
+        if let Some((id, origin, level)) = self.level.take() {
+            self.levels.offer(&id, origin.as_deref(), level);
+        }
     }
 
     /// The heard position in the kept part.
@@ -1072,6 +1090,7 @@ impl Actor {
 
     /// Song `i` is now the playing one: everything about the one before is let go, and history hears of it.
     fn enter(&mut self, i: usize, by_listener: bool) {
+        self.save_level();
         self.q.move_to(i);
         let Some(qs) = self.current().cloned() else { return };
         let radio = is_radio_id(&qs.song.id.0);
@@ -1128,6 +1147,7 @@ impl Actor {
 
     /// A new voice for the playing song: its sound is looked up, then the engine plays it from `pending_start`.
     fn start_voice(&mut self) {
+        self.save_level();
         let Some(qs) = self.current().cloned() else { return };
         self.abort_tasks();
         self.queued = None;
@@ -1221,6 +1241,7 @@ impl Actor {
                     end_ms: self.trim.as_ref().and_then(|t| t.end_ms).map(u64::from),
                     whole_ms: self.whole_ms,
                     ran_on: self.ran_on,
+                    level: self.level_of(&song, &self.meta),
                 }));
                 self.shared.set_paused(!self.wants);
             }
@@ -1245,6 +1266,7 @@ impl Actor {
                     end_ms: trim.as_ref().and_then(|t| t.end_ms).map(u64::from),
                     whole_ms: u64::from(song.duration_sec) * 1000,
                     ran_on: false,
+                    level: self.level_of(&song, &found.meta),
                 }));
                 self.queued = Some(Queued {
                     voice,
@@ -1339,7 +1361,12 @@ impl Actor {
                     }
                 }
             }
-            EngineEvent::Progress { voice, song_ms } if voice == self.voice => self.join_tick(song_ms),
+            EngineEvent::Progress { voice, song_ms, level } if voice == self.voice => {
+                if let (Some(l), Some(s), false) = (level, self.current(), self.is_radio()) {
+                    self.level = Some((s.song.id.0.clone(), self.meta.origin.clone(), l));
+                }
+                self.join_tick(song_ms);
+            }
             EngineEvent::JoinStarted { voice } => {
                 if let Some(q) = self.joining.take_if(|q| q.voice == voice) {
                     self.join = JoinStage::Watching;
@@ -1479,6 +1506,7 @@ impl Actor {
                 end_ms: trim.as_ref().and_then(|t| t.end_ms).map(u64::from),
                 whole_ms: u64::from(song.duration_sec) * 1000,
                 ran_on: true,
+                level: self.level_of(&song, &found.meta),
             },
             // the engine counts the playing song in whole-song time
             plan: JoinPlan {

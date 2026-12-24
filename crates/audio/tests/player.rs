@@ -1,5 +1,6 @@
 //! The player, headless: pulling sound from the output drives time, as a sound device would.
 use audio::fake::{FakeStreamSource, MemoryPrefs};
+use audio::levels::LevelStore;
 use audio::player::{PlayerDeps, spawn_player};
 use audio::settings::SoundSettings;
 use audio::stream::better::BetterCopies;
@@ -88,6 +89,7 @@ impl Setup {
             library: Arc::new(Lib(self.local)),
             trims: TrimStore::new(Box::new(self.trims)),
             smart_trims: SmartTrims::new(Box::new(self.smart)),
+            levels: LevelStore::new(Box::new(MemoryPrefs::default())),
             replay,
             better,
             buffered_ahead_ms: ahead,

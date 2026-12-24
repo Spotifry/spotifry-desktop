@@ -61,6 +61,7 @@ fn file_names_match_the_kotlin_app() {
         (p.app_lock(), "app.lock"),
         (p.app_port(), "app.port"),
         (p.sync_key(), "sync.key"),
+        (p.loudness(), "loudness.json"),
     ] {
         assert_eq!(got, Path::new("/d").join(want));
     }

@@ -1,5 +1,6 @@
 //! Slow sources, better copies and live sound settings in the player, headless: pulling sound drives time.
 use audio::fake::{FakeStreamSource, MemoryPrefs};
+use audio::levels::LevelStore;
 use audio::player::{PlayerDeps, spawn_player};
 use audio::settings::SoundSettings;
 use audio::stream::better::BetterCopies;
@@ -96,6 +97,7 @@ fn start(dir: &Path, sound: SoundSettings) -> P {
         library: Arc::new(NoLib),
         trims: TrimStore::new(Box::new(MemoryPrefs::default())),
         smart_trims: SmartTrims::new(Box::new(MemoryPrefs::default())),
+        levels: LevelStore::new(Box::new(MemoryPrefs::default())),
         replay,
         better,
         buffered_ahead_ms: ahead,
@@ -358,4 +360,24 @@ async fn a_better_copy_waits_until_its_song_is_not_playing() {
     assert!(!kept.exists(), "the song still plays");
     p.h.send(Command::Next);
     p.until("the copy in place", WAIT, |_, _| kept.exists()).await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_song_played_before_starts_at_its_own_loudness_and_a_new_one_does_not() {
+    let d = dir("loudness");
+    let mut s = sound();
+    s.same_loudness = true;
+    let p = &mut start(&d, s);
+    tone(&d, "long", 14);
+    tone(&d, "other", 14);
+    // the tone peaks at 0.1; the most a quiet song is raised is 6 dB, to 0.2
+    for (id, until_ms, peak) in [("long", 12_000, 0.1), ("other", 500, 0.1), ("long", 500, 0.2)] {
+        p.play(vec![song(id, 14)]);
+        p.until("the song", WAIT, |s, _| {
+            s.playing && s.queue[s.index].id.0 == id && (300..2_000).contains(&s.position_ms)
+        })
+        .await;
+        assert!((p.peak - peak).abs() < 0.02, "{id} starts at {}, not {peak}", p.peak);
+        p.until("enough of it", WAIT, |s, _| s.position_ms >= until_ms).await;
+    }
 }

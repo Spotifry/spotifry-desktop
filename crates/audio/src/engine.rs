@@ -5,8 +5,10 @@
 use crate::AudioError;
 use crate::beats::JoinPlan;
 use crate::decode::{Session, TrackInfo};
+use crate::dsp::loudness::gain_for;
 use crate::dsp::tempo::Tempo;
 use crate::dsp::{Leveler, SilenceSkipper};
+use crate::levels::SongLevel;
 use crate::output::{Marker, StageShared};
 use crate::stream::reader::{FileReader, LiveReader};
 use crate::stream::replay::Copy;
@@ -54,6 +56,8 @@ pub struct VoiceSpec {
     pub whole_ms: u64,
     /// The song ran on from the one before, so a plain fade brings it in too.
     pub ran_on: bool,
+    /// How loud the song is, when it was measured on an earlier play.
+    pub level: Option<SongLevel>,
 }
 
 /// The per-song sound settings.
@@ -112,6 +116,8 @@ pub enum EngineEvent {
     Progress {
         voice: u64,
         song_ms: u64,
+        /// The song's level so far, once enough was heard; None with same loudness off.
+        level: Option<SongLevel>,
     },
     /// Its last frame is in the ring.
     Ended {
@@ -248,6 +254,9 @@ struct Voice {
     tempo: Tempo,
     speed: f64,
     leveler: Option<Leveler>,
+    /// The song's remembered level, and whether it covers the song.
+    level: Option<SongLevel>,
+    level_fixed: bool,
     level_db: f64,
     sweep: SweepFilter,
     /// Frames that went into the tempo stage.
@@ -264,7 +273,7 @@ struct Voice {
 }
 
 impl Voice {
-    fn new(id: u64, session: Session, rate: u32, dsp: &VoiceDsp) -> Self {
+    fn new(id: u64, session: Session, rate: u32, dsp: &VoiceDsp, level: Option<SongLevel>, song_ms: u64) -> Self {
         let mut v = Self {
             id,
             session,
@@ -284,7 +293,9 @@ impl Voice {
             tempo: Tempo::new(rate),
             speed: 1.0,
             leveler: None,
-            level_db: 0.0,
+            level,
+            level_fixed: level.is_some_and(|l| l.covers(song_ms)),
+            level_db: level.map_or(0.0, |l| gain_for(l.lufs)),
             sweep: SweepFilter::new(rate),
             kept: 0,
             anchors: VecDeque::from([(0.0, 0.0)]),
@@ -378,7 +389,14 @@ impl Voice {
         self.tempo.set(d.speed, d.pitch);
         self.speed = self.tempo.ratio();
         match (d.leveling, &self.leveler) {
-            (true, None) => self.leveler = Some(Leveler::with_gain_db(self.rate as u32, self.level_db)),
+            (true, None) => {
+                self.leveler = Some(Leveler::new(
+                    self.rate as u32,
+                    self.level,
+                    self.level_fixed,
+                    self.level_db,
+                ))
+            }
             (false, Some(l)) => {
                 self.level_db = l.gain_db();
                 self.leveler = None;
@@ -549,6 +567,7 @@ impl Sink {
             self.send(EngineEvent::Progress {
                 voice: v.id,
                 song_ms: now as u64,
+                level: v.leveler.as_ref().and_then(Leveler::measured),
             });
         }
     }
@@ -715,6 +734,7 @@ impl Engine {
             end_ms,
             whole_ms,
             ran_on,
+            level,
         } = spec;
         let events = &self.sink.events;
         let (source, hint): (Box<dyn MediaSource>, Option<String>) = match source {
@@ -727,7 +747,8 @@ impl Engine {
             VoiceSource::Live(r) => (Timed::wrap(Box::new(r), voice, events), hint),
         };
         let session = Session::open(source, hint.as_deref(), self.sink.rate)?;
-        let mut v = Voice::new(voice, session, self.sink.rate, &self.dsp);
+        let song_ms = end_ms.or(session.info().duration_ms).unwrap_or(whole_ms);
+        let mut v = Voice::new(voice, session, self.sink.rate, &self.dsp, level, song_ms);
         (v.start_ms, v.end_ms, v.whole_ms, v.ran_on) = (start_ms, end_ms, whole_ms, ran_on);
         v.seek(at_ms);
         Ok(v)
@@ -903,9 +924,10 @@ impl Engine {
         };
         if let Some(l) = &old.leveler
             && next.leveler.is_some()
+            && next.level.is_none()
         {
-            // the next song starts at the loudness this one ended with, so a quiet pair doesn't swell
-            next.leveler = Some(Leveler::with_gain_db(self.sink.rate, l.gain_db()));
+            // a song not heard before starts at the loudness this one ended with, so a quiet pair doesn't swell
+            next.leveler = Some(Leveler::new(self.sink.rate, None, false, l.gain_db()));
         }
         if self.pause_at_end {
             self.pause_at_end = false;

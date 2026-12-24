@@ -1,5 +1,6 @@
 //! The player playing into the Discord bot: the bot pulls a 20 ms frame every 20 ms of real time.
 use audio::fake::{FakeStreamSource, MemoryPrefs};
+use audio::levels::LevelStore;
 use audio::player::{PlayerDeps, spawn_player};
 use audio::settings::SoundSettings;
 use audio::stream::better::BetterCopies;
@@ -64,6 +65,7 @@ fn start(name: &str) -> P {
         library: Arc::new(NoLib),
         trims: TrimStore::new(Box::new(MemoryPrefs::default())),
         smart_trims: SmartTrims::new(Box::new(MemoryPrefs::default())),
+        levels: LevelStore::new(Box::new(MemoryPrefs::default())),
         replay,
         better,
         buffered_ahead_ms: ahead,

@@ -121,6 +121,7 @@ fn spec(voice: u64, path: &std::path::Path, start_ms: u64, end_ms: Option<u64>, 
         end_ms,
         whole_ms,
         ran_on: false,
+        level: None,
     }
 }
 
@@ -386,6 +387,7 @@ fn a_failed_read_reports_failed() {
         end_ms: None,
         whole_ms: 4000,
         ran_on: false,
+        level: None,
     }));
     rig.pull_ms(1000);
     assert!(rig.wait_for(|e| *e

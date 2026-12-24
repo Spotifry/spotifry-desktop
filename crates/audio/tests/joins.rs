@@ -1,5 +1,6 @@
 //! Crossfades and beat joins in the player, headless: pulling sound drives time, as a sound device would.
 use audio::fake::{FakeStreamSource, MemoryPrefs};
+use audio::levels::LevelStore;
 use audio::player::{PlayerDeps, spawn_player};
 use audio::settings::SoundSettings;
 use audio::stream::better::BetterCopies;
@@ -113,6 +114,7 @@ fn start(dir: &Path, sound: SoundSettings) -> P {
         library: Arc::new(NoLib),
         trims: TrimStore::new(Box::new(MemoryPrefs::default())),
         smart_trims: SmartTrims::new(Box::new(MemoryPrefs::default())),
+        levels: LevelStore::new(Box::new(MemoryPrefs::default())),
         replay,
         better,
         buffered_ahead_ms: ahead,
