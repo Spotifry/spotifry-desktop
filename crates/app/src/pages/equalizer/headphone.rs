@@ -359,7 +359,7 @@ pub fn view<'a>(ui: &mut Ui, cx: &mut AppCx, tab: &mut HeadphoneTab) -> El<'a> {
     col()
         .child(top)
         .child(find)
-        .child_opt(status.map(&note))
+        .child_opt(status.map(note))
         .child(body)
         .child(
             words(
