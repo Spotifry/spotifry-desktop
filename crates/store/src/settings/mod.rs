@@ -237,8 +237,15 @@ impl Settings {
         self.prefs.get_bool("first_launch_seen", false)
     }
     pub fn mark_first_launch_seen(&self) {
-        commit(self.prefs.edit().put_bool("first_launch_seen", true));
+        // the New Year thanks is for people who updated, not for a new install
+        commit(
+            self.prefs
+                .edit()
+                .put_bool("first_launch_seen", true)
+                .put_bool("desktop_new_year_shown", true),
+        );
     }
+    flag!(new_year_shown, set_new_year_shown, "desktop_new_year_shown", false);
     pub fn recap_shown_year(&self) -> i32 {
         self.prefs.get_int("recap_shown_year", 0)
     }

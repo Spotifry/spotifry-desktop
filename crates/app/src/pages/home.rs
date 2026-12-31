@@ -297,6 +297,7 @@ pub struct HomePage {
     visible: Option<bool>,
     /// Edit Home is open.
     editing: bool,
+    party: super::new_year::HomeParty,
 }
 
 impl HomePage {
@@ -341,6 +342,9 @@ impl Page for HomePage {
         if matches!(st.loaded.get(&LoadKey::Mixes(hour as u8)), Load::Missing) {
             send(cx, Msg::AskMixes(hour as u8));
         }
+        let today = jiff::Zoned::now().date();
+        let name = cx.settings.name();
+        let hi = super::new_year::greeting(today, &name).unwrap_or_else(|| greeting(hour, &name));
         let hello = |words: String| text(words, TextStyle::albert(14.0, 400).color(th.ink(0.6)).lines(1));
         let (top_edit, foot_edit) = (id("home.edit"), id("home.edit_foot"));
         if ui.clicked(top_edit) || ui.clicked(foot_edit) {
@@ -357,7 +361,7 @@ impl Page for HomePage {
             let mut done = false;
             let body = super::home_edit::view(ui, cx, &mut done);
             self.editing = !done;
-            let greet = hello(greeting(hour, &cx.settings.name()));
+            let greet = hello(hi);
             return col()
                 .passive(pid)
                 .w_full()
@@ -367,14 +371,15 @@ impl Page for HomePage {
         }
         let layout = Layout::read(&cx.settings);
         let shown = st.shown_song();
-        let mut page = col().passive(pid).w_full();
+        let party = if on { self.party.view(ui, cx, today) } else { None };
+        let mut page = col().passive(pid).w_full().child_opt(party);
         match &shown {
             Some((hero, state)) => {
                 let greet = row()
                     .w_full()
                     .align_center()
                     .justify_between()
-                    .child(hello(greeting(hour, &cx.settings.name())))
+                    .child(hello(hi))
                     .child(edit_link(ui, top_edit).margin(-6.0, 0.0, -6.0, 0.0));
                 page = page.child(greet).child(hero_block(ui, cx, hero, state));
             }

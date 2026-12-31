@@ -23,6 +23,7 @@ pub mod lyrics;
 pub mod lyrics_motion;
 pub mod mood;
 pub mod music_bot;
+pub mod new_year;
 pub mod no_lyrics;
 pub mod now_playing;
 pub mod queue;
