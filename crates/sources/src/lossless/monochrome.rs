@@ -100,7 +100,7 @@ impl Monochrome {
 
     fn left_alone(&self, now: i64) -> Option<i64> {
         let until = self.down_until.load(Ordering::SeqCst);
-        (now < until).then(|| (until - now) / 1000)
+        (now < until).then_some((until - now) / 1000)
     }
 
     /// The song as FLAC, or None without a sure match, a refusal or a server that is left alone for now.

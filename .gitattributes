@@ -1,0 +1,2 @@
+# compared byte for byte in tests, and Windows would add a carriage return to each line
+crates/app/tests/fixtures/qr_*.txt text eol=lf

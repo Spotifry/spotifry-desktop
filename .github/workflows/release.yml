@@ -202,7 +202,7 @@ jobs:
         with:
           key: x86_64-pc-windows-msvc
       - run: cargo build --release --locked --target x86_64-pc-windows-msvc -p app
-      - run: cargo test --workspace --locked
+      - run: cargo test --workspace --locked --no-fail-fast
       - name: Build the installer and the portable zip
         shell: pwsh
         env:
